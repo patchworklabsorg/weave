@@ -11,7 +11,7 @@ module Interceptors
       # Already cancelled (e.g. by MailAllowlistInterceptor): nothing to count.
       return unless message.perform_deliveries
 
-      redis = Redis.new(url: ENV["REDIS_CACHE_URL"], ssl_params: { verify_mode: OpenSSL::SSL::VERIFY_NONE })
+      redis = Redis.new(url: ENV["REDIS_CACHE_URL"], ssl_params: { verify_mode: OpenSSL::SSL::VERIFY_PEER })
       today = Date.current.to_s
       key = "email_count:#{today}"
 
