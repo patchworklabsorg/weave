@@ -168,6 +168,12 @@ en:
         digital_id_in_review: "The digital ID provider asks for a manual review of %{link}. Decide it in the provider's console."
         # The use alerts (see DigitalIdUsage). No member and no attempt.
         digital_id_usage: "%{provider} use this month reached %{threshold}%% of the free credit: %{checks} checks started, about %{cost} of %{credit}. The free credit pays for about %{free_checks} checks. After that, %{provider} charges for each check."
+        # The same alert with the provider's own balance.
+        digital_id_balance: "%{provider} use this month reached %{threshold}%% of the free credit: %{cost} of %{credit} is used and %{left} is left, enough for about %{checks_left} more checks. Weave started %{checks} checks this month. %{after}"
+        digital_id_balance_after:
+          stops: "When the credit is used up, %{provider} refuses new checks until next month or a top-up. Weave then closes the digital ID path, and members use the upload."
+          charges: "Automatic top-up is on, so %{provider} charges the card when the balance is low."
+          closed: "The credit can't pay for one more check. Weave closed the digital ID path, and members use the upload until next month or a top-up."
         digital_id_usage_blocked: "%{provider} use this month reached %{threshold}%% of the free credit: %{checks} checks started, about %{cost} of %{credit}. Weave closed the digital ID path until next month, so there is no charge. Members use the upload."
       scheduling_dm: "Hi %{member}, our identity team checked your ID document, and it is OK. %{reviewer} will agree a time for your live call with you here. Tell us the days and times that work for you. If you are under 18, a parent or guardian must join the call."
     reverification_reasons:

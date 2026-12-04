@@ -21,6 +21,8 @@ module Webhooks
       # The session of a guardian's ID check (see GuardianIdCheck).
       consent = GuardianConsent.find_by(digital_id_provider: "didit", digital_id_session_id: session_id) if session_id.present? && !verification
       GuardianIdResultJob.perform_later(consent.id) if consent
+      # Didit takes from the balance when a part of a check finishes.
+      DigitalIdUsageJob.set(wait: 1.minute).perform_later if verification || consent
       head :ok
     rescue JSON::ParserError
       head :bad_request

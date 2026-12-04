@@ -136,6 +136,26 @@ RSpec.describe DigitalIdProvider::Didit do
     end
   end
 
+  describe "#balance" do
+    it "reads the credit in cents and the automatic top-up" do
+      stubs.get("/v3/billing/balance/") { [200, json, { balance: "7.3450", auto_refill_enabled: false }.to_json] }
+
+      expect(provider.balance).to eq(DigitalIdProvider::Balance.new(cents: 734, auto_refill: false))
+    end
+
+    it "raises when the key can't read billing data" do
+      stubs.get("/v3/billing/balance/") { [403, json, "{}"] }
+
+      expect { provider.balance }.to raise_error(DigitalIdProvider::Error)
+    end
+
+    it "raises for an answer with no number" do
+      stubs.get("/v3/billing/balance/") { [200, json, { balance: "n/a" }.to_json] }
+
+      expect { provider.balance }.to raise_error(DigitalIdProvider::Error, "Didit gave no balance")
+    end
+  end
+
   describe ".valid_webhook?" do
     def body = '{"webhook_type": "status.updated", "session_id": "1111-aaaa", "status": "Approved", "score": 100.0, "name": "Española"}'
 

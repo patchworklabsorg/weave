@@ -9,6 +9,7 @@
 #   POST   /v3/session/                  start, gives session_id and url
 #   GET    /v3/session/{id}/decision/    the status and the values from the ID
 #   DELETE /v3/session/{id}/delete/      permanent delete
+#   GET    /v3/billing/balance/          the credit that is left, in USD
 #
 # Keys, from the environment or the credentials (didit.api_key and so on):
 # DIDIT_API_KEY, DIDIT_WORKFLOW_ID (the workflow made in the Didit console)
@@ -108,6 +109,17 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
   def delete(verification)
     request(:delete, "/v3/session/#{session_id(verification)}/delete/", { deletion_instruction: "privacy_erasure" }, missing_ok: true)
     true
+  end
+
+  # The credit of the organization: the free credit of the month and any
+  # top-up. Didit takes from it when a part of a check finishes. The API key
+  # must be able to read billing data (the primary key can).
+  def balance
+    data = request(:get, "/v3/billing/balance/")
+    cents = (BigDecimal(data.fetch("balance").to_s) * 100).floor
+    DigitalIdProvider::Balance.new(cents:, auto_refill: data["auto_refill_enabled"] == true)
+  rescue KeyError, ArgumentError
+    raise DigitalIdProvider::Error, "Didit gave no balance"
   end
 
   private

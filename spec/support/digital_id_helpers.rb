@@ -3,7 +3,7 @@
 # A digital ID provider for specs (see DigitalIdProvider). Set state and
 # reading to choose what the provider answers.
 class FakeDigitalIdProvider < DigitalIdProvider::Base
-  attr_accessor :state, :reading, :error
+  attr_accessor :state, :reading, :error, :balance
   attr_reader :deleted, :started
 
   def initialize

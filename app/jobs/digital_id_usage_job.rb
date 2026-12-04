@@ -2,8 +2,10 @@
 
 # Tells the identity team when the digital ID checks of the month reach a
 # threshold of the provider's free credit (see DigitalIdUsage). It runs after
-# each started check. Each threshold alerts one time per month: the marker is
-# in the cache, and a lost marker only repeats an alert.
+# each started check, after each webhook of the provider and after a start
+# that the provider refused. It reads the provider's balance first. Each
+# threshold alerts one time per month: the marker is in the cache, and a lost
+# marker only repeats an alert.
 class DigitalIdUsageJob < ApplicationJob
   queue_as :default
 
@@ -12,6 +14,7 @@ class DigitalIdUsageJob < ApplicationJob
   retry_on Slack::Web::Api::Errors::ServerError, wait: :polynomially_longer, attempts: 5
 
   def perform
+    DigitalIdUsage.refresh_balance
     threshold = DigitalIdUsage.threshold_reached
     return if threshold.nil?
 
@@ -31,9 +34,26 @@ class DigitalIdUsageJob < ApplicationJob
 
   def message(threshold)
     provider = DigitalIdProvider.current&.name || "The digital ID provider"
-    I18n.t(DigitalIdUsage.blocked? ? "verification.slack.team.digital_id_usage_blocked" : "verification.slack.team.digital_id_usage",
-           provider:, threshold:, checks: DigitalIdUsage.checks_this_month, free_checks: DigitalIdUsage.free_checks,
-           cost: format("$%.2f", DigitalIdUsage.cost_cents / 100.0), credit: format("$%.2f", DigitalIdUsage.free_credit_cents / 100.0))
+    scope = "verification.slack.team"
+    values = { provider:, threshold:, checks: DigitalIdUsage.checks_this_month, free_checks: DigitalIdUsage.free_checks,
+               cost: dollars(DigitalIdUsage.cost_cents), credit: dollars(DigitalIdUsage.free_credit_cents)
+}
+    unless DigitalIdUsage.from_provider?
+      return I18n.t(DigitalIdUsage.blocked? ? "digital_id_usage_blocked" : "digital_id_usage", scope:, **values)
+    end
+
+    I18n.t("digital_id_balance", scope:, **values, left: dollars(DigitalIdUsage.credit_left_cents),
+                                 checks_left: DigitalIdUsage.checks_left, after: I18n.t("digital_id_balance_after.#{after}", scope:, provider:))
   end
+
+  # What follows for the team: the path is closed, the provider charges a
+  # card, or the provider stops.
+  def after
+    return "closed" if DigitalIdUsage.blocked?
+
+    DigitalIdUsage.balance[:auto_refill] ? "charges" : "stops"
+  end
+
+  def dollars(cents) = format("$%.2f", cents / 100.0)
 
 end

@@ -59,6 +59,8 @@ module GuardianIdCheck
       session.url
     rescue DigitalIdProvider::Error => e
       Rails.logger.error("Guardian ID check not started for #{consent.public_id}: #{e.message}")
+      # The provider refuses a start when the credit is used up.
+      DigitalIdUsageJob.perform_later
       nil
     end
 

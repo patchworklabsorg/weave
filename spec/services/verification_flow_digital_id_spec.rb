@@ -87,11 +87,11 @@ RSpec.describe VerificationFlow do
       expect(verification.reload.digital_id_session_id).not_to eq(first)
     end
 
-    it "returns nil when the provider can't be reached" do
+    it "returns nil when the provider can't be reached, and reads the balance again" do
       verification = submit.verification
       provider.error = DigitalIdProvider::Error.new("down")
 
-      expect(described_class.start_digital_id(verification, return_url:)).to be_nil
+      expect { expect(described_class.start_digital_id(verification, return_url:)).to be_nil }.to have_enqueued_job(DigitalIdUsageJob)
       expect(verification.reload.digital_id_session_id).to be_nil
     end
 

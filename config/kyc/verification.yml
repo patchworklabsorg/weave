@@ -90,7 +90,10 @@ shared: &shared
     # Percent of the free credit. One alert for each, one time per month.
     alert_at_percent: [50, 80, 100]
     # true: close the digital ID path when the next check would go over the
-    # free credit. Members then use the upload until the next month.
+    # free credit. Members then use the upload until the next month. The
+    # path closes with false too when the provider's balance can't pay for
+    # one more check and automatic top-up is off: the provider refuses new
+    # checks then (see DigitalIdUsage).
     block_at_limit: false
 
 development:

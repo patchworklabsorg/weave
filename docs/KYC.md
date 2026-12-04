@@ -366,9 +366,16 @@ Didit stores its data in the EU (AWS, Ireland). It has no US region. The data pa
 
 #### Use and cost
 
-Didit gives $10 of free credit each month and charges $0.33 for a full check after that (Didit, 2026-11-27). `DigitalIdUsage` counts the checks that Weave starts in the calendar month (UTC, the `digital_id_started` events) and prices each one as a full check. This is the upper limit: the Didit console has the real numbers.
+Didit gives $10 of free credit each month to an organization that signed up with a work email. Patchwork Labs gets it (checked 2026-12-03). A full check costs $0.33, and the workflow without IP analysis costs $0.30. Didit takes the money from the balance only when a part of a check finishes with a result: a check that the person leaves costs nothing or less, and a declined check costs the same as a pass. When the balance is used up and automatic top-up is off, Didit charges nothing and refuses new checks.
 
-`DigitalIdUsageJob` runs after each started check. It posts to the identity team's Slack channel when the month reaches 50%, 80% and 100% of the free credit, one time for each. The values are in `config/kyc/verification.yml` under `digital_id`. With `block_at_limit: true`, the digital ID path closes when the next check would go over the free credit, and members use the upload until the next month. It is `false` now: the alerts warn, and Didit charges after the free credit.
+`DigitalIdUsage` has two sources:
+
+- The balance from Didit (`GET /v3/billing/balance/`), the real number. `DigitalIdUsageJob` reads it and keeps it in the cache for one hour. The API key must be able to read billing data.
+- Weave's own count, when Weave has no balance or the balance is above the free credit (a top-up). It counts the checks that Weave starts in the calendar month (UTC) and prices each one as a full check. This is the upper limit.
+
+`DigitalIdUsageJob` runs after each started check, after each Didit webhook and after a start that Didit refused. It posts to the identity team's Slack channel when the month reaches 50%, 80% and 100% of the free credit, one time for each. With the balance, 100% means that the credit can't pay for one more check. The values are in `config/kyc/verification.yml` under `digital_id`.
+
+The digital ID path closes, and members use the upload, in two cases. One: the balance can't pay for one more check and automatic top-up is off. Two: `block_at_limit` is `true` and the next check would go over the free credit. `block_at_limit` is `false` now.
 
 ### Open values
 

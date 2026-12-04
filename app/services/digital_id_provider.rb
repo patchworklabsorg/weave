@@ -17,6 +17,7 @@
 #   check(verification)                   # a Check: the state, and the Reading on a pass
 #   delete(verification)                  # deletes the session and its data at the provider
 #   form_action_origins                   # where start sends the member, for the content security policy
+#   balance                               # a Balance: the credit that is left, or nil (see DigitalIdUsage)
 #
 # start, check and delete also take a GuardianConsent (see GuardianIdCheck):
 # they need only public_id and digital_id_session_id.
@@ -37,6 +38,10 @@ module DigitalIdProvider
   # What the provider says about a session. reading is set only when the
   # state is :approved.
   Check = Data.define(:state, :reading)
+
+  # The credit that Weave has at the provider. auto_refill is true when the
+  # provider charges a card by itself to add credit.
+  Balance = Data.define(:cents, :auto_refill)
 
   # The values the provider read from the ID. Weave never stores them.
   # document_type is one of Verification::DOCUMENT_TYPES or nil. The
@@ -89,6 +94,10 @@ module DigitalIdProvider
     # The origins of the pages that the member is redirected to, for the
     # form-action rule of the content security policy.
     def form_action_origins = []
+
+    # The credit that is left at the provider, or nil when the provider has
+    # no such number.
+    def balance = nil
 
   end
 

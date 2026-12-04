@@ -244,7 +244,7 @@ RSpec.describe "Digital ID verification", type: :request do
     end
 
     it "starts the result job for the attempt of the session, with no sign-in" do
-      expect { deliver }.to have_enqueued_job(DigitalIdResultJob).with(verification.id)
+      expect { deliver }.to have_enqueued_job(DigitalIdResultJob).with(verification.id).and have_enqueued_job(DigitalIdUsageJob)
 
       expect(response).to have_http_status(:ok)
     end

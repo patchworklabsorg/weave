@@ -143,6 +143,8 @@ module VerificationFlow
       session.url
     rescue DigitalIdProvider::Error => e
       Rails.logger.error("Digital ID check not started for #{verification.public_id}: #{e.message}")
+      # The provider refuses a start when the credit is used up.
+      DigitalIdUsageJob.perform_later
       nil
     end
 

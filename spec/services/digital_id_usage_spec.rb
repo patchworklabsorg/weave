@@ -60,6 +60,76 @@ RSpec.describe DigitalIdUsage do
     expect(described_class).not_to be_blocked
   end
 
+  describe "with the provider's balance" do
+    let(:provider) { use_fake_digital_id_provider }
+
+    before { allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new) }
+
+    def provider_has(cents, auto_refill: false)
+      provider.balance = DigitalIdProvider::Balance.new(cents:, auto_refill:)
+      described_class.refresh_balance
+    end
+
+    it "uses the balance, not the started checks" do
+      start_checks(20) # $6.60 by Weave's count, and most were not finished
+      provider_has(835)
+
+      expect(described_class).to be_from_provider
+      expect(described_class.cost_cents).to eq(165)
+      expect(described_class.percent_used).to eq(16)
+      expect(described_class.checks_left).to eq(25)
+      expect(described_class.threshold_reached).to be_nil
+    end
+
+    it "does not call the provider when it reads the numbers" do
+      provider_has(835)
+      provider.balance = DigitalIdProvider::Balance.new(cents: 0, auto_refill: false)
+
+      expect(described_class.credit_left_cents).to eq(835)
+    end
+
+    it "is at 100% and closes the path when the balance can't pay for a check" do
+      provider_has(32)
+
+      expect(described_class.percent_used).to eq(100)
+      expect(described_class).to be_out_of_credit
+      expect(described_class).to be_blocked
+    end
+
+    it "keeps the path open while the balance pays for one more check" do
+      provider_has(33)
+
+      expect(described_class.percent_used).to eq(96)
+      expect(described_class).not_to be_blocked
+    end
+
+    it "keeps the path open with automatic top-up" do
+      provider_has(0, auto_refill: true)
+
+      expect(described_class).not_to be_blocked
+    end
+
+    it "uses Weave's count when the balance has a top-up in it" do
+      start_checks(3)
+      provider_has(6000)
+
+      expect(described_class).not_to be_from_provider
+      expect(described_class.cost_cents).to eq(99)
+      expect(described_class).not_to be_blocked
+    end
+
+    it "uses Weave's count when the provider does not answer" do
+      provider_has(32)
+      provider.balance = nil
+      allow(provider).to receive(:balance).and_raise(DigitalIdProvider::Error, "down")
+      start_checks(3)
+
+      expect(described_class.refresh_balance).to be_nil
+      expect(described_class.cost_cents).to eq(99)
+      expect(described_class).not_to be_blocked
+    end
+  end
+
   describe "DigitalIdUsageJob" do
     let(:slack) { instance_double(SlackService, configured?: true, identity_channel: "C1") }
     let(:posted) { [] }
@@ -88,6 +158,25 @@ RSpec.describe DigitalIdUsage do
       DigitalIdUsageJob.perform_now
 
       expect(posted.last).to include("80%")
+    end
+
+    it "alerts with the provider's balance" do
+      provider = use_fake_digital_id_provider
+      provider.balance = DigitalIdProvider::Balance.new(cents: 190, auto_refill: false)
+      start_checks(40)
+
+      DigitalIdUsageJob.perform_now
+
+      expect(posted).to contain_exactly(a_string_including("80%", "$8.10 of $10.00", "$1.90 is left", "about 5 more checks", "refuses new checks"))
+    end
+
+    it "says that the path is closed when the balance is used up" do
+      provider = use_fake_digital_id_provider
+      provider.balance = DigitalIdProvider::Balance.new(cents: 12, auto_refill: false)
+
+      DigitalIdUsageJob.perform_now
+
+      expect(posted.last).to include("100%", "Weave closed the digital ID path")
     end
 
     it "says that the path is closed when block_at_limit stops it" do
