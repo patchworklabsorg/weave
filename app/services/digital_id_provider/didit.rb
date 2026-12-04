@@ -25,8 +25,10 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
     "Approved" => :approved, "Declined" => :declined, "In Review" => :review,
     "Expired" => :expired, "Abandoned" => :expired, "Kyc Expired" => :expired
   }.freeze
-  # Didit names the document in words ("Passport", "Identity Card"). The docs
-  # give no full list, so match on the words.
+  # Didit names the document in words: "Passport", "Identity Card",
+  # "Driver's License", "Residence Permit" (docs.didit.me/reference/data-models,
+  # checked 2026-12-03). Its other types ("Health Insurance Card", "Visa",
+  # "Birth Certificate" and so on) are no ID for Weave and give nil.
   DOCUMENT_TYPES = {
     /passport/i => "passport", /driv/i => "driving_licence", /residen/i => "residence_permit", /identity|id card/i => "national_id_card"
   }.freeze
