@@ -1,0 +1,17 @@
+<%# The guardian came back from the provider's ID check in a browser that
+    does not have their consent link (see GuardianIdChecksController#return). %>
+<% content_for :title, t("guardian_consent.id_check.return_title") %>
+
+<div class="min-h-full flex items-center justify-center p-6">
+  <div class="patch patch-bound patch-tilt-l w-full max-w-lg">
+    <div class="quilt-binding"></div>
+    <div class="p-8 sm:p-9 space-y-6">
+      <div class="text-center space-y-2">
+        <%= render "shared/wordmark", size: :lg, href: nil %>
+        <h1 class="font-display text-2xl font-bold text-ink"><%= t("guardian_consent.id_check.return_title") %></h1>
+      </div>
+      <p class="text-sm text-ink"><%= t("guardian_consent.id_check.return_body") %></p>
+      <p class="text-xs text-ink-faint text-center"><%= t("guardian_consent.page.contact", email: Weave.mail_address) %></p>
+    </div>
+  </div>
+</div>

@@ -770,6 +770,10 @@ class User < ApplicationRecord
     pass.guardian_consent&.granted? || false
   end
 
+  # The guardian passed the provider's ID check, on a consent still granted
+  # (see GuardianIdCheck). With it, a member under 18 needs no call.
+  def guardian_id_checked? = guardian_consents.granted.where.not(id_checked_at: nil).exists?
+
   # The request that stands: pending or granted.
   def current_guardian_consent = guardian_consents.live.order(created_at: :desc).first
 

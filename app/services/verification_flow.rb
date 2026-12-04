@@ -162,6 +162,21 @@ module VerificationFlow
       end
     end
 
+    # A digital ID attempt that waits for its call gets the pass with no call
+    # when the member now qualifies: the guardian of a member under 18 passed
+    # the ID check after the member did (see GuardianIdCheck). An attempt
+    # with a booked call keeps the call. Returns true on a pass.
+    def pass_waiting_digital_id(verification)
+      return false unless verification&.digital_id_call? && verification.awaiting_call?
+      return false if verification.digital_id_session_id.blank? || verification.digital_id_deleted_at.present?
+
+      user = verification.user
+      reading = digital_id_reading(verification)
+      return false if user.nil? || reading.nil? || account_mismatches(user, reading).any?
+
+      pass_digital_id_without_call(verification, user, reading)
+    end
+
     # Ends a digital ID attempt without a call. The member can start a new
     # attempt at once, with the provider or with an upload. reason is a key
     # of verification.digital_id.closed in the locale file. The member sees
@@ -522,7 +537,7 @@ module VerificationFlow
       passed = false
       Verification.transaction do
         verification.lock!
-        next unless verification.digital_id_pending?
+        next unless verification.digital_id_pending? || verification.awaiting_call?
         # A match opens the manual review on the attempt, and the call follows.
         next if KnotLinker.pass_errors(verification, identifiers:, second_verifier: nil).any?
 
@@ -544,15 +559,21 @@ module VerificationFlow
     def record_pass_without_call!(verification, user, reading, identifiers)
       reason = I18n.t("verification.digital_id.automatic_reason", provider: digital_id_provider_name)
       now = Time.current
-      verification.assign_attributes(pre_reviewed_at: now, document_type: reading.document_type, age_consistent: true,
-                                     decision_reason: reason, decided_at: now)
+      waited = verification.awaiting_call?
+      # The consent whose guardian passed the ID check, for a member under 18.
+      consent = (user.guardian_consents.granted.where.not(id_checked_at: nil).order(:granted_at).last if user.minor?)
+      verification.assign_attributes(pre_reviewed_at: verification.pre_reviewed_at || now, document_type: reading.document_type,
+                                     age_consistent: true, decision_reason: reason, decided_at: now, guardian_consent: consent)
       verification.verify_digital_id!
-      VerificationEvent.record!(verification, :digital_id_passed, provider: verification.digital_id_provider,
-                                                                  document_type: reading.document_type)
+      unless waited
+        VerificationEvent.record!(verification, :digital_id_passed, provider: verification.digital_id_provider,
+                                                                    document_type: reading.document_type)
+      end
       VerificationEvent.record!(verification, :decided, outcome: "verified", reason:, automatic: true,
                                                         verification_method: verification.verification_method,
                                                         document_type: reading.document_type, attendees: { member_id: user.id },
-                                                        age_consistent: true)
+                                                        age_consistent: true, guardian_consent_id: consent&.id,
+                                                        guardian_id_checked: consent.present?)
       # A US license or state ID with a US address shows residency. Any other
       # document gives no result: the member uses the residency check.
       if reading.shows_us_residency?

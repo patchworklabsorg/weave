@@ -32,7 +32,10 @@ class GuardianConsentsController < ApplicationController
   end
 
   def destroy
-    GuardianConsentFlow.revoke(@consent) if @consent.granted?
+    if @consent.granted?
+      GuardianConsentFlow.revoke(@consent)
+      DeleteGuardianIdSessionJob.perform_later(@consent.id) if @consent.digital_id_session_id.present?
+    end
     redirect_to guardian_consent_path(token: params[:token])
   end
 

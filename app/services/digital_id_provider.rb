@@ -18,6 +18,9 @@
 #   delete(verification)                  # deletes the session and its data at the provider
 #   form_action_origins                   # where start sends the member, for the content security policy
 #
+# start, check and delete also take a GuardianConsent (see GuardianIdCheck):
+# they need only public_id and digital_id_session_id.
+#
 # Weave stores the session id only. It reads the values from the ID (a
 # Reading) from the provider when it needs them, and never stores them (see
 # VerificationIdentifiers).

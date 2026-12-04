@@ -201,8 +201,10 @@ class Verification < ApplicationRecord
     end
 
     # A pass with no call (see VerificationFlow, "no call for adults").
+    # From awaiting_call: a member under 18 whose guardian passed the ID
+    # check after the member did (see GuardianIdCheck).
     event :verify_digital_id do
-      transitions from: :submitted, to: :verified, guard: :digital_id_call?
+      transitions from: %i[submitted awaiting_call], to: :verified, guard: :digital_id_call?
     end
 
     event :close_digital_id do

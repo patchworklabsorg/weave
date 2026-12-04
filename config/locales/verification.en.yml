@@ -61,13 +61,17 @@ en:
         - "If the check is OK, we agree a time for the call with you by email or Slack."
         - "You join a short live video call. You hold up the same ID. We do not record the call. If you are under 18, a parent or guardian must join the call."
         - "We tell you the result."
-      # For a member who is 18 or older (see digital_id.no_call_for_adults).
+      # For a member under 18 whose guardian did not pass the ID check yet
+      # (see GuardianIdCheck).
+      guardian_hint: "You need no video call if your parent or guardian confirms who they are with %{provider}. They can do that from the page where they gave their consent. The link is in the email we sent them."
+      # For a member who is 18 or older (see digital_id.no_call_for_adults),
+      # and for a member under 18 whose guardian passed the ID check.
       steps_no_call:
         - "You go to the %{provider} page. You take a photo of your ID and a selfie."
         - "%{provider} checks the document. This usually takes a few minutes."
         - "If the check is OK, you are verified. There is no video call."
         - "In some cases we must look again. Then we ask you for a short live video call, and we agree a time with you by email or Slack."
-      automatic_reason: "%{provider} checked the ID and the face of the member. The name and the date of birth match the account, and the fraud check found no match. No call."
+      automatic_reason: "%{provider} checked the ID and the face of the member. The name and the date of birth match the account, and the fraud check found no match. No call. For a member under 18, %{provider} also checked the ID of the guardian who gave the consent."
       data: "%{provider} keeps the photos of your ID and your selfie in the European Union. We tell %{provider} to delete them when we record your result. %{provider} gives us the values on your ID (your name, your date of birth and the document number). We compare them with your account and make one-way hashes from them for the fraud check. We do not keep the values."
       data_notice_read: "I read what Patchwork Labs does with my data, and I agree that %{provider} checks my ID."
       submit: "Continue to %{provider}"

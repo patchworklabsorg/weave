@@ -7,11 +7,17 @@
 # copies of the encrypted guardian name, email and signature. It uses
 # delete_all, so the deletion itself leaves no version with a copy. Running it
 # twice deletes nothing new.
+#
+# A consent with a session of an ID check at the provider waits until the
+# session is deleted there (DeleteGuardianIdSessionJob), which this job starts.
 class PurgeGuardianConsentsJob < ApplicationJob
   queue_as :low
 
   def perform
-    ids = GuardianConsent.purgeable.ids
+    sessions = GuardianConsent.where.not(digital_id_session_id: nil).where(digital_id_deleted_at: nil)
+    sessions.ids.each { |id| DeleteGuardianIdSessionJob.perform_later(id) }
+
+    ids = GuardianConsent.purgeable.ids - sessions.ids
     return if ids.empty?
 
     GuardianConsent.transaction do

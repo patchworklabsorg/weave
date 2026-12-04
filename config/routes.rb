@@ -43,6 +43,8 @@
 #                             guardian_consent GET    /guardian/:token(.:format)                                                                        guardian_consents#show
 #                                              POST   /guardian/:token(.:format)                                                                        guardian_consents#create
 #                                              DELETE /guardian/:token(.:format)                                                                        guardian_consents#destroy
+#                            guardian_id_check POST   /guardian/:token/id-check(.:format)                                                               guardian_id_checks#create
+#                     guardian_id_check_return GET    /guardian-id-check/return(.:format)                                                               guardian_id_checks#return
 #          not_resident_verification_residency POST   /verification/residency/not_resident(.:format)                                                    residency_checks#not_resident
 #                       verification_residency POST   /verification/residency(.:format)                                                                 residency_checks#create
 #                                 verification GET    /verification(.:format)                                                                           verifications#show
@@ -537,6 +539,10 @@ Rails.application.routes.draw do
   get "guardian/:token", to: "guardian_consents#show", as: :guardian_consent
   post "guardian/:token", to: "guardian_consents#create"
   delete "guardian/:token", to: "guardian_consents#destroy"
+  # The guardian shows an ID to the digital ID provider (see GuardianIdCheck).
+  # The provider gets the return URL, so that URL has no token.
+  post "guardian/:token/id-check", to: "guardian_id_checks#create", as: :guardian_id_check
+  get "guardian-id-check/return", to: "guardian_id_checks#return", as: :guardian_id_check_return
 
   # Identity verification for program resources (see VerificationFlow). The
   # member uploads an ID and follows the status here.

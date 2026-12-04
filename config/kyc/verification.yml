@@ -77,6 +77,14 @@ shared: &shared
     # and the fraud check (the Knot) finds no match. Any other case, and every
     # member under 18, has the live call. Decided by Jasper, 2026-12-03.
     no_call_for_adults: true
+    # true: a member under 18 is verified with no call too, when their
+    # parent or guardian passed the provider's ID check after the consent
+    # (see GuardianIdCheck). The guardian's check is a second check, at the
+    # same price. false: the guardian is not asked for an ID, and every
+    # member under 18 has the call with the guardian. Jasper's idea,
+    # 2026-12-03. It replaces the rule of 2026-10-12 (a guardian must attend
+    # the call) for these members only.
+    no_call_for_minors: true
     monthly_free_credit_cents: 1000
     price_per_check_cents: 33
     # Percent of the free credit. One alert for each, one time per month.

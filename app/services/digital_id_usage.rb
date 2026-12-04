@@ -5,7 +5,8 @@
 # digital_id).
 #
 # Weave counts its own sessions: each digital_id_started event of the
-# calendar month (UTC) counts as one full check at price_per_check_cents.
+# calendar month (UTC), and each ID check that a guardian started in it
+# (GuardianIdCheck), counts as one full check at price_per_check_cents.
 # This is the upper limit of the cost, because a member who does not finish
 # can cost less. The provider's console has the real numbers.
 #
@@ -17,8 +18,14 @@ module DigitalIdUsage
     def config = VerificationSettings.config.fetch(:digital_id)
 
     # An adult whose check is clean is verified with no call (see
-    # VerificationFlow). A member under 18 always has a call.
-    def no_call_for?(user) = config.fetch(:no_call_for_adults) && user.present? && user.birthday.present? && !user.minor?
+    # VerificationFlow). So is a member under 18 whose guardian passed the
+    # ID check (see GuardianIdCheck). Any other member under 18 has the call.
+    def no_call_for?(user)
+      return false if user.nil? || user.birthday.blank?
+      return config.fetch(:no_call_for_adults) unless user.minor?
+
+      config.fetch(:no_call_for_minors) && user.guardian_id_checked?
+    end
 
     def free_credit_cents = config.fetch(:monthly_free_credit_cents)
 
@@ -29,7 +36,9 @@ module DigitalIdUsage
     def month(now = Time.current) = now.utc.all_month
 
     def checks_this_month(now = Time.current)
-      VerificationEvent.where(kind: "digital_id_started", created_at: month(now)).count
+      # A guardian's checks count in the month of the last one.
+      VerificationEvent.where(kind: "digital_id_started", created_at: month(now)).count +
+        GuardianConsent.where(digital_id_started_at: month(now)).sum(:digital_id_checks)
     end
 
     def cost_cents(now = Time.current) = checks_this_month(now) * price_cents

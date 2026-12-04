@@ -15,7 +15,9 @@
 # and DIDIT_WEBHOOK_SECRET.
 #
 # What Weave sends to Didit: the public id of the attempt (vendor_data) and
-# the return URL. No name, email or Weave ID.
+# the return URL. No name, email or Weave ID. A guardian's ID check
+# (GuardianIdCheck) uses the same calls with a GuardianConsent in place of
+# the attempt, and sends the public id of the consent.
 class DigitalIdProvider::Didit < DigitalIdProvider::Base
   BASE_URL = "https://verification.didit.me"
   WEBHOOK_TOLERANCE = 300 # seconds

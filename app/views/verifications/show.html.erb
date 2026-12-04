@@ -179,6 +179,9 @@
               <li><%= format(step, provider: provider_name) %></li>
             <% end %>
           </ol>
+          <% if current_user.minor? && GuardianIdCheck.enabled? && !current_user.guardian_id_checked? %>
+            <p class="text-ink"><%= t("verification.digital_id.guardian_hint", provider: provider_name) %></p>
+          <% end %>
           <p class="text-ink-soft">
             <%= t("verification.digital_id.data", provider: provider_name) %>
             <%= link_to t("verification.data_page_link"), Weave.data_page_url, class: "link", target: "_blank", rel: "noopener" %>
