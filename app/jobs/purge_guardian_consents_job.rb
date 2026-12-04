@@ -20,6 +20,10 @@ class PurgeGuardianConsentsJob < ApplicationJob
     ids = GuardianConsent.purgeable.ids - sessions.ids
     return if ids.empty?
 
+    # The provider's face template of a guardian who did the ID check.
+    GuardianConsent.where(id: ids).where.not(digital_id_provider: nil).find_each do |consent|
+      EraseDigitalIdFacesJob.perform_later(consent.public_id)
+    end
     GuardianConsent.transaction do
       PaperTrail::Version.where(item_type: "GuardianConsent", item_id: ids).delete_all
       GuardianConsent.where(id: ids).delete_all

@@ -184,6 +184,7 @@
           <% end %>
           <p class="text-ink-soft">
             <%= t("verification.digital_id.data", provider: provider_name) %>
+            <%= t("verification.digital_id.face_template", provider: provider_name, count: DigitalIdProvider.face_days) if DigitalIdProvider.face_days.positive? %>
             <%= link_to t("verification.data_page_link"), Weave.data_page_url, class: "link", target: "_blank", rel: "noopener" %>
           </p>
         </div>

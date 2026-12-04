@@ -15,12 +15,25 @@
 #   name                                  # "Didit", shown to the member
 #   start(verification, return_url:)      # a Session: the id and the URL the member opens
 #   check(verification)                   # a Check: the state, and the Reading on a pass
-#   delete(verification)                  # deletes the session and its data at the provider
+#   delete(verification, keep_face_days:) # deletes the session and its data at the provider
+#   erase_faces(reference)                # deletes the face templates that the provider kept for a person
 #   form_action_origins                   # where start sends the member, for the content security policy
 #   balance                               # a Balance: the credit that is left, or nil (see DigitalIdUsage)
 #
-# start, check and delete also take a GuardianConsent (see GuardianIdCheck):
-# they need only public_id and digital_id_session_id.
+# start, check and delete also take a GuardianConsent (see GuardianIdCheck).
+#
+# What the provider knows about the person (reference_for, metadata_for): the
+# member's Weave ID, so the team finds a member in the provider's console,
+# and the public id of the attempt. For a guardian: the public id of the
+# consent, and the member's Weave ID. No name and no email.
+#
+# The duplicate face check (digital_id.face_template_days): when Weave
+# deletes a session, the provider keeps a template of the face for this
+# number of days. The template is numbers, not a photo. The provider
+# compares each new face with the templates, and puts a check in its own
+# review when the same face comes with a different name or birth date. The
+# templates of a person are deleted when the account is deleted, and a
+# guardian's when the consent is revoked or purged (EraseDigitalIdFacesJob).
 #
 # Weave stores the session id only. It reads the values from the ID (a
 # Reading) from the provider when it needs them, and never stores them (see
@@ -89,7 +102,12 @@ module DigitalIdProvider
 
     def check(_verification) = raise(NotImplementedError)
 
-    def delete(_verification) = raise(NotImplementedError)
+    def delete(_verification, keep_face_days: nil) = raise(NotImplementedError)
+
+    # Deletes the face templates that the provider kept for the person with
+    # this reference (see reference_for). A provider that keeps none does
+    # nothing.
+    def erase_faces(_reference) = true
 
     # The origins of the pages that the member is redirected to, for the
     # form-action rule of the content security policy.
@@ -118,6 +136,31 @@ module DigitalIdProvider
     end
 
     def fetch! = current || raise(NotConfigured, "No digital ID provider is configured")
+
+    # The name of the person at the provider: one for each member, so the
+    # provider knows that two attempts of one member are one person.
+    def reference_for(subject)
+      (subject.user&.p_id if subject.is_a?(Verification)) || subject.public_id
+    end
+
+    # What the team sees next to a session in the provider's console.
+    def metadata_for(subject)
+      case subject
+      when Verification then { kind: "member", weave_id: subject.user&.p_id, attempt: subject.public_id }.compact
+      when GuardianConsent then { kind: "guardian", member_weave_id: subject.user&.p_id, consent: subject.public_id }.compact
+      else {}
+      end
+    end
+
+    # Days that the provider keeps a face template after Weave deletes a
+    # session. 0: the provider keeps nothing.
+    def face_days = DigitalIdUsage.config.fetch(:face_template_days).to_i
+
+    # Deletes the session of the attempt or the consent at the provider.
+    # keep_face false also deletes each face template of the person.
+    def delete_session(subject, keep_face: true)
+      fetch!.delete(subject, keep_face_days: (face_days if keep_face && face_days.positive?))
+    end
 
   end
 end

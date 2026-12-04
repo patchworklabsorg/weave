@@ -6,12 +6,14 @@ RSpec.describe DigitalIdProvider::Didit do
   let(:stubs) { Faraday::Adapter::Test::Stubs.new }
   let(:connection) { Faraday.new(url: described_class::BASE_URL) { |faraday| faraday.adapter :test, stubs } }
   let(:provider) { described_class.new(connection:) }
-  let(:verification) { build_stubbed(:verification, verification_method: "digital_id_call", digital_id_session_id: "1111-aaaa") }
+  let(:verification) { build_stubbed(:verification, user: member, verification_method: "digital_id_call", digital_id_session_id: "1111-aaaa") }
   let(:json) { { "Content-Type" => "application/json" } }
 
   before do
     allow(described_class).to receive(:setting) { |name| { api_key: "key-1", workflow_id: "wf-1", webhook_secret: "whsec" }[name] }
   end
+
+  def member = @member ||= build_stubbed(:user, p_id: "PWL0123456789")
 
   def decision(status: "Approved", **item)
     {
@@ -35,7 +37,7 @@ RSpec.describe DigitalIdProvider::Didit do
   end
 
   describe "#start" do
-    it "makes a session with the attempt's public id only, and returns its id and URL" do
+    it "makes a session with the Weave ID and the attempt's public id, and returns its id and URL" do
       sent = nil
       stubs.post("/v3/session/") do |env|
         sent = { body: env.body, headers: env.request_headers.to_h }
@@ -46,8 +48,26 @@ RSpec.describe DigitalIdProvider::Didit do
 
       expect(session).to have_attributes(id: "1111-aaaa", url: "https://verify.didit.me/session/tok")
       expect(sent[:headers]["x-api-key"]).to eq("key-1")
-      expect(JSON.parse(sent[:body])).to eq("workflow_id" => "wf-1", "vendor_data" => verification.public_id,
-                                            "callback" => "https://weave.example/verification/digital_id/return")
+      expect(JSON.parse(sent[:body])).to eq(
+        "workflow_id" => "wf-1", "vendor_data" => "PWL0123456789",
+        "metadata" => { "kind" => "member", "weave_id" => "PWL0123456789", "attempt" => verification.public_id },
+        "callback" => "https://weave.example/verification/digital_id/return"
+      )
+      expect(sent[:body]).not_to include(member.email)
+    end
+
+    it "names a guardian by the consent, with the member's Weave ID next to it" do
+      consent = build_stubbed(:guardian_consent, user: member)
+      sent = nil
+      stubs.post("/v3/session/") do |env|
+        sent = JSON.parse(env.body)
+        [201, json, { session_id: "2222-bbbb", url: "https://verify.didit.me/session/tok" }.to_json]
+      end
+
+      provider.start(consent, return_url: "https://weave.example/guardian-id-check/return")
+
+      expect(sent).to include("vendor_data" => consent.public_id,
+                              "metadata"    => { "kind" => "guardian", "member_weave_id" => "PWL0123456789", "consent" => consent.public_id })
     end
 
     it "raises an error without the response body when Didit refuses" do
@@ -123,6 +143,17 @@ RSpec.describe DigitalIdProvider::Didit do
       expect(JSON.parse(sent)).to eq("deletion_instruction" => "privacy_erasure")
     end
 
+    it "keeps a face template for the days that Weave gives" do
+      sent = nil
+      stubs.delete("/v3/session/1111-aaaa/delete/") do |env|
+        sent = env.body
+        [200, json, { session_id: "1111-aaaa", face_retention_outcome: "retained_with_user" }.to_json]
+      end
+
+      expect(provider.delete(verification, keep_face_days: 365)).to be(true)
+      expect(JSON.parse(sent)).to eq("retain_face_embeddings" => true, "face_retention_days" => 365)
+    end
+
     it "counts a session that is gone as deleted" do
       stubs.delete("/v3/session/1111-aaaa/delete/") { [404, json, "{}"] }
 
@@ -133,6 +164,32 @@ RSpec.describe DigitalIdProvider::Didit do
       stubs.delete("/v3/session/1111-aaaa/delete/") { [500, json, "{}"] }
 
       expect { provider.delete(verification) }.to raise_error(DigitalIdProvider::Error)
+    end
+  end
+
+  describe "#erase_faces" do
+    it "deletes only the templates whose vendor_data is the reference" do
+      listed = { results: [{ uuid: "t-1", vendor_data: "PWL0123456789" }, { uuid: "t-2", vendor_data: "PWL01234567890" }] }
+      sent = nil
+      stubs.get("/v3/biometric-templates/?vendor_data=PWL0123456789&limit=100") { [200, json, listed.to_json] }
+      stubs.post("/v3/biometric-templates/delete/") do |env|
+        sent = JSON.parse(env.body)
+        [200, json, { results: [{ uuid: "t-1", outcome: "purged" }] }.to_json]
+      end
+
+      expect(provider.erase_faces("PWL0123456789")).to be(true)
+      expect(sent).to eq("template_uuids" => ["t-1"])
+    end
+
+    it "deletes nothing when Didit has no template" do
+      stubs.get("/v3/biometric-templates/?vendor_data=PWL0123456789&limit=100") { [200, json, { results: [] }.to_json] }
+
+      expect(provider.erase_faces("PWL0123456789")).to be(true)
+      stubs.verify_stubbed_calls
+    end
+
+    it "refuses a reference that is not safe in a URL" do
+      expect { provider.erase_faces("a&delete_all=true") }.to raise_error(DigitalIdProvider::Error)
     end
   end
 

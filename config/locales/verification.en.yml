@@ -72,6 +72,9 @@ en:
         - "If the check is OK, you are verified. There is no video call."
         - "In some cases we must look again. Then we ask you for a short live video call, and we agree a time with you by email or Slack."
       automatic_reason: "%{provider} checked the ID and the face of the member. The name and the date of birth match the account, and the fraud check found no match. No call. For a member under 18, %{provider} also checked the ID of the guardian who gave the consent."
+      face_template:
+        one: "%{provider} keeps a template of your face for 1 day. The template is numbers, not a photo. %{provider} uses it only for us, to find a person who verifies with two names. It is deleted sooner when you delete your account."
+        other: "%{provider} keeps a template of your face for %{count} days. The template is numbers, not a photo. %{provider} uses it only for us, to find a person who verifies with two names. It is deleted sooner when you delete your account."
       data: "%{provider} keeps the photos of your ID and your selfie in the European Union. We tell %{provider} to delete them when we record your result. %{provider} gives us the values on your ID (your name, your date of birth and the document number). We compare them with your account and make one-way hashes from them for the fraud check. We do not keep the values."
       data_notice_read: "I read what Patchwork Labs does with my data, and I agree that %{provider} checks my ID."
       submit: "Continue to %{provider}"
@@ -165,6 +168,7 @@ en:
         digital_id_passed: "The digital ID check on %{link} is OK. Next: agree a call time with the member."
         digital_id_closed: "The digital ID check on %{link} stopped. The member can start again."
         digital_id_verified: "The digital ID check on %{link} is OK. The member is verified with no call."
+        guardian_id_in_review: "The digital ID provider asks for a manual review of the ID check of the guardian for %{link}. One cause: the face is the face of another person that the provider knows. Decide it in the provider's console."
         digital_id_in_review: "The digital ID provider asks for a manual review of %{link}. Decide it in the provider's console."
         # The use alerts (see DigitalIdUsage). No member and no attempt.
         digital_id_usage: "%{provider} use this month reached %{threshold}%% of the free credit: %{checks} checks started, about %{cost} of %{credit}. The free credit pays for about %{free_checks} checks. After that, %{provider} charges for each check."

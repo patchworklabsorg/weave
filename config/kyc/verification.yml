@@ -85,6 +85,13 @@ shared: &shared
     # 2026-12-03. It replaces the rule of 2026-10-12 (a guardian must attend
     # the call) for these members only.
     no_call_for_minors: true
+    # The duplicate face check. Days that the provider keeps a template of
+    # a face (numbers, no photo) after Weave deletes the session. It finds a
+    # person who comes back with another name. 0: the provider keeps nothing.
+    # The provider's own data retention period is a second limit: the
+    # shorter one counts. Jasper asked for the check on 2026-12-04. 365 is
+    # the provider's default period on the free plan.
+    face_template_days: 365
     monthly_free_credit_cents: 1000
     price_per_check_cents: 33
     # Percent of the free credit. One alert for each, one time per month.

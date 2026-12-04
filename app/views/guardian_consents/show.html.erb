@@ -100,6 +100,9 @@
               <% end %>
               <p><%= t("guardian_consent.id_check.intro", first_name:, provider:) %></p>
               <p><%= t("guardian_consent.id_check.data", provider:) %></p>
+              <% if DigitalIdProvider.face_days.positive? %>
+                <p><%= t("guardian_consent.id_check.face_template", provider:, count: DigitalIdProvider.face_days) %></p>
+              <% end %>
               <p><%= t("guardian_consent.id_check.optional", first_name:) %></p>
               <%= button_to t(@consent.digital_id_session_id.present? ? "guardian_consent.id_check.again" : "guardian_consent.id_check.start", provider:),
                     guardian_id_check_path(token: params[:token]), class: "btn btn-primary btn-block", data: { turbo: false } %>

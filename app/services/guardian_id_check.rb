@@ -49,7 +49,7 @@ module GuardianIdCheck
       provider = DigitalIdProvider.fetch!
       return nil if consent.digital_id_checks >= MAX_CHECKS
 
-      provider.delete(consent) if consent.digital_id_session_id.present? && consent.digital_id_deleted_at.nil?
+      DigitalIdProvider.delete_session(consent) if consent.digital_id_session_id.present? && consent.digital_id_deleted_at.nil?
       session = provider.start(consent, return_url:)
       consent.with_lock do
         consent.update!(digital_id_provider: provider.key, digital_id_session_id: session.id, digital_id_started_at: Time.current,
@@ -74,11 +74,25 @@ module GuardianIdCheck
       case check.state
       when :approved then finish(consent, result_for(consent, check.reading))
       when :declined, :expired then finish(consent, check.state.to_s)
-      else false # pending, or the provider's own review: the result comes later
+      when :review then note_review(consent)
+      else false # pending: the result comes later
       end
     end
 
     private
+
+    # The provider put the check in its own review, for example because the
+    # face is the face of another person that it knows. The team hears about
+    # it one time, in the thread of the member. The result comes later.
+    def note_review(consent)
+      attempt = consent.user&.latest_verification
+      key = "guardian_id_review:#{consent.digital_id_session_id}"
+      return false if attempt.nil? || Rails.cache.exist?(key)
+
+      NotifyIdentityTeamJob.perform_later("guardian_id_in_review", attempt)
+      Rails.cache.write(key, true, expires_in: 30.days)
+      false
+    end
 
     def result_for(consent, reading)
       return "unreadable" if reading.nil? || reading.legal_name.blank? || reading.date_of_birth.nil?

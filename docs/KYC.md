@@ -327,7 +327,7 @@ sequenceDiagram
   V->>W: Record the call time, run the call
   V->>W: Pass, with the country of birth
   W->>D: GET decision: the values for the Knot hashes
-  W->>D: DELETE /v3/session/{id}/delete/ (privacy_erasure)
+  W->>D: DELETE /v3/session/{id}/delete/ (keep the face template)
 ```
 
 Who can use it:
@@ -338,7 +338,7 @@ Who can use it:
 
 The steps:
 
-- Start. `VerificationFlow.submit` makes the attempt (`submitted`, no image). `VerificationFlow.start_digital_id` makes the session at the provider and stores only `digital_id_provider` and `digital_id_session_id`. Weave sends the public id of the attempt and the return URL to the provider: no name, no email, no Weave ID. The member page allows the form redirect to the provider's origin in its content security policy (`DigitalIdCheck`).
+- Start. `VerificationFlow.submit` makes the attempt (`submitted`, no image). `VerificationFlow.start_digital_id` makes the session at the provider and stores only `digital_id_provider` and `digital_id_session_id`. Weave sends the member's Weave ID (`vendor_data`), the public id of the attempt (`metadata`) and the return URL to the provider: no name and no email. The team sees the Weave ID next to the session in the provider's console, and the provider treats the attempts of one member as one person. For a guardian's check, `vendor_data` is the public id of the consent, and the metadata has the member's Weave ID. The member page allows the form redirect to the provider's origin in its content security policy (`DigitalIdCheck`).
 - Result. The provider's webhook (`POST /webhooks/didit`, `Webhooks::DiditController`) is only a signal. `DigitalIdResultJob` reads the decision from the provider's API (`VerificationFlow.refresh_digital_id`). The member's return (`GET /verification/digital_id/return`) reads it too.
   - Approved, and the name and the birth date match the account: the attempt moves to `awaiting_call` with no pre-reviewer. The team's Slack channel gets "agree a call time". There is no scheduling group DM, because there is no pre-reviewer.
   - Approved, but the name or the birth date differs, or a value is missing: the attempt closes (`needs_resubmission`) with a note to the member.
@@ -349,13 +349,13 @@ The steps:
 - The member can open the check again (a new session, the old one is deleted) or stop it (`VerificationDigitalIdsController`).
 - Call. The call page shows no fields for the name, the birth date or the document numbers. It reads the provider's values when it opens, shows the place of birth, and the verifier types the country of birth. For a US driving licence with no state in the provider's answer, the verifier types the state. No national identity number in the provider's answer counts as "the document does not show one".
 - Pass. `VerificationFlow.digital_id_identifiers` reads the values from the provider again and builds the `VerificationIdentifiers`. They go to the same hook as a document call (the Knot), and the same name and birthday match applies. When the provider does not answer, the pass is not recorded and the verifier tries again. A fail needs no values.
-- Delete. After the decision, and when an attempt closes, `DeleteDigitalIdSessionJob` deletes the session at the provider with `privacy_erasure` (images, selfie, values, face template) and sets `digital_id_deleted_at`. `PurgeVerificationDocumentsJob` starts it again for a closed attempt that still has a session. The deletion pipeline starts it for a deleted account.
+- Delete. After the decision, and when an attempt closes, `DeleteDigitalIdSessionJob` deletes the session at the provider (images, selfie, values) and sets `digital_id_deleted_at`. For a deleted account it uses `privacy_erasure`, which deletes each face template of the person too. `PurgeVerificationDocumentsJob` starts it again for a closed attempt that still has a session. The deletion pipeline starts it for a deleted account.
 
 Weave never stores a value from the ID on this path: not on the attempt, not in the events, not in the logs (`DigitalIdProvider::Reading#inspect` hides them, and a provider error carries the status code only).
 
 Set up Didit (console at business.didit.me):
 
-1. Make a KYC workflow: ID verification, liveness, face match. Set the minimum age to 13 for each country. Do not use "Apply age of majority". Leave biometric template retention off.
+1. Make a KYC workflow: ID verification, liveness, face match. Set the minimum age to 13 for each country. Do not use "Apply age of majority". Leave Face Search on in the liveness step, for the duplicate face check. Leave biometric template retention off in the application: Weave asks for it in each delete call.
 2. Set a retention period (30 days) as a backstop for a delete call that never ran.
 3. Add the webhook destination `https://<host>/webhooks/didit` and copy its secret.
 4. Make an API key that can read, make and delete sessions.
@@ -363,6 +363,16 @@ Set up Didit (console at business.didit.me):
 6. Turn the flag on for a test member first.
 
 Didit stores its data in the EU (AWS, Ireland). It has no US region. The data page on patchworklabs.org must name Didit as a processor before members use the path.
+
+#### Duplicate face check
+
+`digital_id.face_template_days` (365) turns the check on. When Weave deletes a session of a live account, it asks Didit to keep a template of the face for this number of days (`retain_face_embeddings`). The template is numbers, with no image and no value from the ID, and Didit ties it to the `vendor_data` of the session. Didit compares each new face with the templates of the application. The same face with one `vendor_data` is the same person and is no match. The same face with a different name or birth date goes to Didit's own review, and the identity team gets a Slack notice (`digital_id_in_review`, `guardian_id_in_review`). The match in Didit's console shows the `vendor_data` of the other person: a Weave ID, or the public id of a guardian's consent.
+
+This finds two things that the Knot does not: one person with two different IDs, and a member who does the guardian's check with their own face.
+
+A template is biometric data. Weave deletes it sooner than the period in three cases (`EraseDigitalIdFacesJob`, and `privacy_erasure` for a session that is still there): the account is deleted, the guardian takes the consent back, or the consent is purged. Didit's own data retention period (console, App Settings, Data retention) is a second limit on the template: the shorter period counts. The member page and the guardian page tell the person about the template before the check. With `face_template_days: 0`, Didit keeps nothing.
+
+Not tested with a real face: the sandbox calls passed with a session that had no selfie (`face_retention_outcome: none`).
 
 #### Use and cost
 

@@ -54,6 +54,9 @@ en:
     id_check:
       title: "Confirm who you are (optional)"
       intro: "You can show your own ID to %{provider}, our ID check provider. It takes about two minutes. When you pass, %{first_name} needs no video call with our team to verify their identity. %{first_name} still shows their own ID to %{provider}."
+      face_template:
+        one: "%{provider} keeps a template of your face for 1 day. The template is numbers, not a photo. %{provider} uses it only for us, to find a person who verifies with two names. It is deleted sooner when you take back your consent."
+        other: "%{provider} keeps a template of your face for %{count} days. The template is numbers, not a photo. %{provider} uses it only for us, to find a person who verifies with two names. It is deleted sooner when you take back your consent."
       data: "%{provider} takes photos of your ID and a selfie, and keeps them in the European Union. %{provider} tells us your name and your date of birth. We check that you are 18 or older and that the name is the name you signed with. We do not keep these values. We keep only the result and its date, and we tell %{provider} to delete the photos when we record the result."
       optional: "If you do not want to do this, do nothing. You then join the video call of %{first_name} for a few minutes."
       start: "Check my ID with %{provider}"

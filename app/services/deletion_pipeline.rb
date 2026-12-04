@@ -172,8 +172,10 @@ module DeletionPipeline
       end
       # The provider of a digital ID check deletes its copy too.
       verifications.where.not(digital_id_session_id: nil).where(digital_id_deleted_at: nil).pluck(:id).each do |id|
-        DeleteDigitalIdSessionJob.perform_later(id)
+        DeleteDigitalIdSessionJob.perform_later(id, keep_face: false)
       end
+      # So does a face template that the provider kept after an earlier check.
+      EraseDigitalIdFacesJob.perform_later(user.p_id) if verifications.where.not(digital_id_provider: nil).exists?
       kept = verifications.update_all(account_deleted_at: now).positive? # rubocop:disable Rails/SkipsModelValidations
       keep_residency_audit!(user, now) || kept
     end

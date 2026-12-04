@@ -35,6 +35,7 @@ class GuardianConsentsController < ApplicationController
     if @consent.granted?
       GuardianConsentFlow.revoke(@consent)
       DeleteGuardianIdSessionJob.perform_later(@consent.id) if @consent.digital_id_session_id.present?
+      EraseDigitalIdFacesJob.perform_later(@consent.public_id) if @consent.digital_id_provider.present?
     end
     redirect_to guardian_consent_path(token: params[:token])
   end

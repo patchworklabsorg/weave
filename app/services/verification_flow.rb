@@ -130,7 +130,7 @@ module VerificationFlow
       return nil unless verification.digital_id_pending? && DigitalIdProvider.available?
 
       provider = DigitalIdProvider.fetch!
-      provider.delete(verification) if verification.digital_id_session_id.present?
+      DigitalIdProvider.delete_session(verification) if verification.digital_id_session_id.present?
       session = provider.start(verification, return_url:)
       verification.with_lock do
         return nil unless verification.digital_id_pending?

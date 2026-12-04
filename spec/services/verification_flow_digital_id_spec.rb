@@ -256,6 +256,18 @@ RSpec.describe VerificationFlow do
   end
 
   describe "DeleteDigitalIdSessionJob" do
+    it "keeps no face template for a deleted account, and deletes the templates from before" do
+      verification = started
+      session_id = verification.digital_id_session_id
+      described_class.close_digital_id(verification, reason: :cancelled, actor: member)
+      weave_id = member.p_id
+
+      perform_enqueued_jobs { DeletionPipeline.run!(create(:deletion_request, :approved, user: member)) }
+
+      expect(provider.kept_faces).to eq(session_id => nil)
+      expect(provider.erased).to eq([weave_id])
+    end
+
     it "deletes the provider's copy of a closed attempt one time" do
       verification = started
       session_id = verification.digital_id_session_id
@@ -264,6 +276,7 @@ RSpec.describe VerificationFlow do
       2.times { DeleteDigitalIdSessionJob.perform_now(verification.id) }
 
       expect(provider.deleted).to eq([session_id])
+      expect(provider.kept_faces).to eq(session_id => 365)
       expect(verification.reload.digital_id_deleted_at).to be_present
       expect(verification.events.last.kind).to eq("digital_id_deleted")
     end

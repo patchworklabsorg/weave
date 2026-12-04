@@ -209,7 +209,28 @@ RSpec.describe GuardianIdCheck do
       DeleteGuardianIdSessionJob.perform_now(consent.id)
 
       expect(provider.deleted).to eq([session_id])
+      expect(provider.kept_faces).to eq(session_id => 365)
       expect(consent.reload.digital_id_deleted_at).to be_present
+    end
+
+    it "keeps no face template when the consent no longer stands" do
+      described_class.start(consent, return_url:)
+      session_id = consent.reload.digital_id_session_id
+      GuardianConsentFlow.revoke(consent)
+
+      DeleteGuardianIdSessionJob.perform_now(consent.id)
+
+      expect(provider.kept_faces).to eq(session_id => nil)
+    end
+
+    it "tells the team when the provider puts the check in its own review" do
+      create(:verification, user: member)
+      described_class.start(consent, return_url:)
+      provider.state = :review
+
+      expect { expect(described_class.refresh(consent.reload)).to be(false) }
+        .to have_enqueued_job(NotifyIdentityTeamJob).with("guardian_id_in_review", member.latest_verification)
+      expect(consent.reload).to be_id_check_open
     end
 
     it "deletes a session that got no result in a week" do

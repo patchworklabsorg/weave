@@ -8,17 +8,21 @@
 #
 #   POST   /v3/session/                  start, gives session_id and url
 #   GET    /v3/session/{id}/decision/    the status and the values from the ID
-#   DELETE /v3/session/{id}/delete/      permanent delete
+#   DELETE /v3/session/{id}/delete/      permanent delete, with or without the face template
+#   GET    /v3/biometric-templates/      the face templates that Didit kept
+#   POST   /v3/biometric-templates/delete/   deletes face templates
 #   GET    /v3/billing/balance/          the credit that is left, in USD
 #
 # Keys, from the environment or the credentials (didit.api_key and so on):
 # DIDIT_API_KEY, DIDIT_WORKFLOW_ID (the workflow made in the Didit console)
 # and DIDIT_WEBHOOK_SECRET.
 #
-# What Weave sends to Didit: the public id of the attempt (vendor_data) and
-# the return URL. No name, email or Weave ID. A guardian's ID check
-# (GuardianIdCheck) uses the same calls with a GuardianConsent in place of
-# the attempt, and sends the public id of the consent.
+# What Weave sends to Didit: the member's Weave ID (vendor_data), the public
+# id of the attempt (metadata) and the return URL. No name and no email.
+# Didit shows vendor_data and metadata in its console, and treats sessions
+# with one vendor_data as one person. A guardian's ID check (GuardianIdCheck)
+# uses the same calls with a GuardianConsent in place of the attempt, and
+# sends the public id of the consent as vendor_data.
 class DigitalIdProvider::Didit < DigitalIdProvider::Base
   BASE_URL = "https://verification.didit.me"
   WEBHOOK_TOLERANCE = 300 # seconds
@@ -91,7 +95,8 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
 
   def start(verification, return_url:)
     data = request(:post, "/v3/session/", { workflow_id: self.class.setting(:workflow_id),
-                                            vendor_data: verification.public_id, callback: return_url
+                                            vendor_data: DigitalIdProvider.reference_for(verification),
+                                            metadata: DigitalIdProvider.metadata_for(verification), callback: return_url
 })
     DigitalIdProvider::Session.new(id: data.fetch("session_id"), url: data.fetch("url"))
   rescue KeyError
@@ -104,11 +109,33 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
     DigitalIdProvider::Check.new(state:, reading: (reading(data) if state == :approved))
   end
 
-  # privacy_erasure also removes a stored face template. A session that is
-  # gone already (404) counts as deleted.
-  def delete(verification)
-    request(:delete, "/v3/session/#{session_id(verification)}/delete/", { deletion_instruction: "privacy_erasure" }, missing_ok: true)
+  # With keep_face_days, Didit deletes the session and keeps a template of
+  # the face (numbers, no image) for the duplicate face check. Without it,
+  # privacy_erasure deletes the session and each template of the person. A
+  # session that is gone already (404) counts as deleted.
+  def delete(verification, keep_face_days: nil)
+    days = keep_face_days.to_i
+    body = days.positive? ? { retain_face_embeddings: true, face_retention_days: days } : { deletion_instruction: "privacy_erasure" }
+    request(:delete, "/v3/session/#{session_id(verification)}/delete/", body, missing_ok: true)
     true
+  end
+
+  # Deletes the face templates of one person. Didit's vendor_data filter
+  # matches a part of the text, so Weave deletes by template id, and only
+  # the templates whose vendor_data is the reference.
+  def erase_faces(reference)
+    reference = reference.to_s
+    raise DigitalIdProvider::Error, "The reference is not safe in a URL" unless reference.match?(/\A[\w-]{8,}\z/)
+
+    loop do
+      data = request(:get, "/v3/biometric-templates/?vendor_data=#{reference}&limit=100")
+      found = data.is_a?(Hash) ? Array(data["results"]) : Array(data)
+      ids = found.select { |item| item.is_a?(Hash) && item["vendor_data"].to_s == reference }.filter_map { |item| item["uuid"] }
+      return true if ids.empty?
+
+      request(:post, "/v3/biometric-templates/delete/", { template_uuids: ids })
+      return true if found.size < 100
+    end
   end
 
   # The credit of the organization: the free credit of the month and any

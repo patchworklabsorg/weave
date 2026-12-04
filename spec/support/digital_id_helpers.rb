@@ -4,12 +4,14 @@
 # reading to choose what the provider answers.
 class FakeDigitalIdProvider < DigitalIdProvider::Base
   attr_accessor :state, :reading, :error, :balance
-  attr_reader :deleted, :started
+  attr_reader :deleted, :started, :kept_faces, :erased
 
   def initialize
     super
     @state = :pending
     @deleted = []
+    @kept_faces = {}
+    @erased = []
     @started = []
   end
 
@@ -32,10 +34,18 @@ class FakeDigitalIdProvider < DigitalIdProvider::Base
     DigitalIdProvider::Check.new(state:, reading: (reading if state == :approved))
   end
 
-  def delete(verification)
+  def delete(verification, keep_face_days: nil)
     raise error if error
 
     @deleted << verification.digital_id_session_id
+    @kept_faces[verification.digital_id_session_id] = keep_face_days
+    true
+  end
+
+  def erase_faces(reference)
+    raise error if error
+
+    @erased << reference
     true
   end
 

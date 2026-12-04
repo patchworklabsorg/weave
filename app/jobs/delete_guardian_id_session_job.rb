@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 # Deletes the session of a guardian's ID check at the provider, with all its
-# data (images, selfie, values, face template). It runs when the result is
-# recorded. PurgeGuardianConsentsJob starts it again for a session that is
-# still there: a check with no result after KEEP_OPEN, or a consent that no
-# longer stands.
+# data (images, selfie, values). It runs when the result is recorded.
+# PurgeGuardianConsentsJob starts it again for a session that is still there:
+# a check with no result after KEEP_OPEN, or a consent that no longer stands.
+# While the consent stands, the provider keeps a face template for the
+# duplicate face check (see DigitalIdProvider). After that, it keeps nothing.
 class DeleteGuardianIdSessionJob < ApplicationJob
   KEEP_OPEN = 7.days
 
@@ -19,7 +20,7 @@ class DeleteGuardianIdSessionJob < ApplicationJob
     # The guardian can still finish a check that they started this week.
     return if consent.granted? && consent.id_check_open? && consent.digital_id_started_at&.after?(KEEP_OPEN.ago)
 
-    DigitalIdProvider.fetch!.delete(consent)
+    DigitalIdProvider.delete_session(consent, keep_face: consent.granted? && consent.account_deleted_at.nil?)
     consent.update!(digital_id_deleted_at: Time.current)
   end
 
