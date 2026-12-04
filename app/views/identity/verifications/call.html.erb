@@ -135,7 +135,7 @@
             <%= fields_for :identifiers do |ids| %>
               <div class="field-group">
                 <%= ids.label :country_of_birth, "Country of birth (two letters)", class: "field-label" %>
-                <%= ids.text_field :country_of_birth, value: typed[:country_of_birth], maxlength: 2, aria: { describedby: "country_of_birth_hint" }, class: "field" %>
+                <%= ids.text_field :country_of_birth, value: typed[:country_of_birth] || reading&.country_of_birth, maxlength: 2, aria: { describedby: "country_of_birth_hint" }, class: "field" %>
                 <p id="country_of_birth_hint" class="field-hint">
                   <% if reading&.place_of_birth %>
                     The ID shows this place of birth: <strong><%= reading.place_of_birth %></strong>. Type its country.

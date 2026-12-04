@@ -25,6 +25,11 @@
 # Weave gets no image. At a pass it reads the values on the ID from the
 # provider, gives them to the Knot and tells the provider to delete its copy.
 #
+# No call for adults (digital_id.no_call_for_adults): a member who is 18 or
+# older is verified at once when the provider approves, the name and the
+# birthday match the account, the country of birth is clear and the Knot
+# finds no match. Any other case, and every member under 18, has the call.
+#
 # Each step adds a VerificationEvent. Nobody verifies their own account. A
 # key holder may verify, but the lead verifier on a member's calls can't
 # approve break-glass access for that member (see BreakGlass.may_approve?).
@@ -481,6 +486,7 @@ module VerificationFlow
       needed = reading && [reading.document_type, reading.issuing_country, reading.document_number, reading.legal_name, reading.date_of_birth]
       return close_digital_id(verification, reason: :unreadable) if needed.nil? || needed.any?(&:nil?)
       return close_digital_id(verification, reason: :details_mismatch) if account_mismatches(user, reading).any?
+      return true if pass_digital_id_without_call(verification, user, reading)
 
       verification.with_lock do
         return false unless verification.digital_id_pending?
@@ -493,6 +499,69 @@ module VerificationFlow
       notify_member(verification)
       NotifyIdentityTeamJob.perform_later("digital_id_passed", verification)
       true
+    end
+
+    # The pass with no call. Returns false when this attempt needs the call:
+    # a member under 18, a place of birth that names no country, a value the
+    # Knot needs that the provider did not give, or a match in the Knot (the
+    # review stays on the attempt for the verifiers).
+    def pass_digital_id_without_call(verification, user, reading)
+      return false unless DigitalIdUsage.no_call_for?(user)
+
+      country = reading.country_of_birth
+      return false if reading.place_of_birth.present? && country.nil?
+
+      identifiers = VerificationIdentifiers.new(
+        document_type: reading.document_type, issuing_country: reading.issuing_country, document_number: reading.document_number,
+        national_id: reading.national_id, national_id_absent: reading.national_id.nil?,
+        legal_name: reading.legal_name, date_of_birth: reading.date_of_birth, issuing_region: reading.issuing_region,
+        country_of_birth: country, country_of_birth_absent: country.nil?
+      )
+      return false unless identifiers.valid?
+
+      passed = false
+      Verification.transaction do
+        verification.lock!
+        next unless verification.digital_id_pending?
+        # A match opens the manual review on the attempt, and the call follows.
+        next if KnotLinker.pass_errors(verification, identifiers:, second_verifier: nil).any?
+
+        record_pass_without_call!(verification, user, reading, identifiers)
+        passed = true
+      end
+      return false unless passed
+
+      notify_member(verification)
+      NotifyIdentityTeamJob.perform_later("digital_id_verified", verification)
+      DeleteDigitalIdSessionJob.perform_later(verification.id)
+      true
+    rescue KnotLinker::DuplicateAccount, ActiveRecord::RecordNotUnique
+      # A pass at the same time took the same document. The call decides.
+      verification.reload
+      false
+    end
+
+    def record_pass_without_call!(verification, user, reading, identifiers)
+      reason = I18n.t("verification.digital_id.automatic_reason", provider: digital_id_provider_name)
+      now = Time.current
+      verification.assign_attributes(pre_reviewed_at: now, document_type: reading.document_type, age_consistent: true,
+                                     decision_reason: reason, decided_at: now)
+      verification.verify_digital_id!
+      VerificationEvent.record!(verification, :digital_id_passed, provider: verification.digital_id_provider,
+                                                                  document_type: reading.document_type)
+      VerificationEvent.record!(verification, :decided, outcome: "verified", reason:, automatic: true,
+                                                        verification_method: verification.verification_method,
+                                                        document_type: reading.document_type, attendees: { member_id: user.id },
+                                                        age_consistent: true)
+      # A US license or state ID with a US address shows residency. Any other
+      # document gives no result: the member uses the residency check.
+      if reading.shows_us_residency?
+        ResidencyFlow.record_call!(verification, by: nil, outcome: "verified", us_resident: true,
+                                                 us_state: reading.issuing_region, evidence_type: "id_document")
+        VerificationEvent.record!(verification, :residency_recorded, us_resident: true, evidence_type: "id_document")
+      end
+      ActiveSupport::Notifications.instrument(VerificationIdentifiers::EVENT, verification:, outcome: "verified", identifiers:,
+                                                                              different_person_reason: nil)
     end
 
     # The provider wants a person to decide in its console. Tell the team one

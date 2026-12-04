@@ -24,7 +24,7 @@ class NotifyIdentityTeamJob < ApplicationJob
     pre_review_started pre_review_taken_over document_approved document_rejected scheduling_dm_opened
     call_scheduled decided escalation_resolved
     residency_pre_review_started residency_rejected residency_decided
-    digital_id_started digital_id_closed
+    digital_id_started digital_id_closed digital_id_verified
   ]).freeze
 
   retry_on Slack::Web::Api::Errors::TooManyRequestsError, attempts: 10,

@@ -12,7 +12,11 @@ RSpec.describe VerificationFlow do
   let(:return_url) { "https://weave.example/verification/digital_id/return" }
   let!(:provider) { use_fake_digital_id_provider }
 
-  before { active_key_set_without_holders }
+  before do
+    active_key_set_without_holders
+    # These examples are about the path with the call (see "no call for adults" below).
+    allow(DigitalIdUsage).to receive(:no_call_for?).and_return(false)
+  end
 
   def submit = described_class.submit(member, document: nil, document_type: nil, verification_method: "digital_id_call")
 
@@ -290,6 +294,91 @@ RSpec.describe VerificationFlow do
       DigitalIdResultJob.perform_now(verification.id)
 
       expect(verification.reload).to be_awaiting_call
+    end
+  end
+
+  describe "no call for adults" do
+    before { allow(DigitalIdUsage).to receive(:no_call_for?).and_call_original }
+
+    def approve(reading, verification = started)
+      provider.state = :approved
+      provider.reading = reading
+      described_class.refresh_digital_id(verification)
+      verification.reload
+    end
+
+    it "verifies an adult at once, with the hashes in the Knot and no verifier" do
+      verification = started
+
+      expect { approve(digital_id_reading(place_of_birth: "Berlin, Germany"), verification) }
+        .to have_enqueued_job(DeleteDigitalIdSessionJob).with(verification.id)
+        .and have_enqueued_job(NotifyIdentityTeamJob).with("digital_id_verified", verification)
+        .and have_enqueued_mail(VerificationMailer, :status_changed)
+
+      expect(verification).to have_attributes(status: "verified", verifier: nil, call_scheduled_for: nil, document_type: "passport")
+      expect(verification).to be_automatic_pass
+      expect(member.reload).to be_identity_verified
+      expect(verification.knot).to be_present
+      expect(verification.events.find_by(kind: "decided").data).to include("outcome" => "verified", "automatic" => true)
+    end
+
+    it "counts no place of birth on the ID as not shown" do
+      expect(approve(digital_id_reading(place_of_birth: nil))).to be_verified
+    end
+
+    it "records US residency from a US license with a US address, and nothing from a passport" do
+      licence = digital_id_reading(document_type: "driving_licence", issuing_country: "US", issuing_region: "VT", place_of_birth: nil)
+      verification = approve(licence)
+
+      expect(verification).to be_verified
+      expect(member.reload.us_residency_status).to eq("us_resident")
+
+      other = create(:user, :verified, legal_first_name: "Erika", legal_last_name: "Mustermann", birthday: Date.new(1990, 8, 12))
+      attempt = described_class.submit(other, document: nil, document_type: nil, verification_method: "digital_id_call").verification
+      described_class.start_digital_id(attempt, return_url:)
+      approve(digital_id_reading(document_number: "X99", place_of_birth: nil), attempt.reload)
+
+      expect(other.reload.us_residency_status).to eq("needs_check")
+    end
+
+    it "keeps the call when the place of birth names no country" do
+      expect(approve(digital_id_reading(place_of_birth: "Berlin"))).to be_awaiting_call
+    end
+
+    it "keeps the call for a member under 18" do
+      member.update_columns(birthday: 16.years.ago.to_date) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(approve(digital_id_reading(date_of_birth: member.birthday, place_of_birth: nil))).to be_awaiting_call
+    end
+
+    it "keeps the call when the same document is in the Knot of another account" do
+      first = create(:user, :verified, legal_first_name: "Erika", legal_last_name: "Mustermann", birthday: Date.new(1990, 8, 12))
+      attempt = described_class.submit(first, document: nil, document_type: nil, verification_method: "digital_id_call").verification
+      described_class.start_digital_id(attempt, return_url:)
+      expect(approve(digital_id_reading(place_of_birth: nil), attempt.reload)).to be_verified
+
+      verification = approve(digital_id_reading(place_of_birth: nil))
+
+      expect(verification).to be_awaiting_call
+      expect(member.reload).not_to be_identity_verified
+    end
+
+    it "keeps the call when the setting is off" do
+      allow(DigitalIdUsage).to receive(:config).and_return(DigitalIdUsage.config.merge(no_call_for_adults: false))
+
+      expect(approve(digital_id_reading(place_of_birth: nil))).to be_awaiting_call
+    end
+  end
+
+  describe "the country of birth in a reading" do
+    it "comes only from a text that names the country" do
+      {
+        "Berlin, Germany" => "DE", "ESP" => "ES", "VERMONT, U.S.A." => "US", "France" => "FR",
+        "Madrid" => nil, "Georgia" => nil, nil => nil
+      }.each do |place, country|
+        expect(digital_id_reading(place_of_birth: place).country_of_birth).to eq(country), "#{place.inspect} should give #{country.inspect}"
+      end
+      expect(digital_id_reading(issuing_country: "US", place_of_birth: "Georgia").country_of_birth).to eq("US")
     end
   end
 

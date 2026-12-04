@@ -200,6 +200,11 @@ class Verification < ApplicationRecord
       transitions from: :submitted, to: :awaiting_call, guard: :digital_id_call?
     end
 
+    # A pass with no call (see VerificationFlow, "no call for adults").
+    event :verify_digital_id do
+      transitions from: :submitted, to: :verified, guard: :digital_id_call?
+    end
+
     event :close_digital_id do
       transitions from: :submitted, to: :needs_resubmission, guard: :digital_id_call?
     end
@@ -234,6 +239,9 @@ class Verification < ApplicationRecord
   # A pass needs the identifiers from the ID: typed by the verifier on a
   # document call, read from the provider on a digital ID call.
   def identifiers_required? = document_call? || digital_id_session_id.present?
+
+  # The provider's check alone gave this pass: no call and no verifier.
+  def automatic_pass? = verified? && digital_id_call? && verifier_id.nil? && call_scheduled_for.nil?
 
   def in_progress? = OPEN_STATES.include?(status)
 

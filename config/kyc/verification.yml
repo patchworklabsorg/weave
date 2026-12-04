@@ -72,6 +72,11 @@ shared: &shared
   # channel at each threshold. Prices from Didit, 2026-11-27: $10 of free
   # credit a month, $0.33 for a full check.
   digital_id:
+    # true: a member who is 18 or older is verified with no call when the
+    # provider approves the ID, the name and the birthday match the account,
+    # and the fraud check (the Knot) finds no match. Any other case, and every
+    # member under 18, has the live call. Decided by Jasper, 2026-12-03.
+    no_call_for_adults: true
     monthly_free_credit_cents: 1000
     price_per_check_cents: 33
     # Percent of the free credit. One alert for each, one time per month.

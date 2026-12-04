@@ -11,7 +11,10 @@ RSpec.describe "Digital ID verification", type: :request do
   let(:verifier) { create(:user, :identity_team) }
   let(:params) { { verification_method: "digital_id_call", data_notice_read: "1" } }
 
-  before { active_key_set_without_holders }
+  before do
+    active_key_set_without_holders
+    allow(DigitalIdUsage).to receive(:no_call_for?).and_return(false)
+  end
 
   def start_check
     post verification_path, params: params

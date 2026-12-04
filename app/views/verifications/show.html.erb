@@ -175,7 +175,7 @@
         <div class="space-y-3 text-sm">
           <p class="text-ink"><%= t("verification.digital_id.intro", provider: provider_name) %></p>
           <ol class="list-decimal pl-5 space-y-1 text-ink">
-            <% t("verification.digital_id.steps").each do |step| %>
+            <% t(DigitalIdUsage.no_call_for?(current_user) ? "verification.digital_id.steps_no_call" : "verification.digital_id.steps").each do |step| %>
               <li><%= format(step, provider: provider_name) %></li>
             <% end %>
           </ol>

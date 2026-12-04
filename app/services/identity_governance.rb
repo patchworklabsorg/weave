@@ -128,7 +128,8 @@ module IdentityGovernance
         Precondition.new(
           key: :verified, met: verified,
           detail: if verified
-                    "Verified on #{latest.decided_at&.to_date&.iso8601} by #{latest.verifier&.full_name || 'a deleted user'}."
+                    by = latest.automatic_pass? ? "the ID check provider, with no call" : (latest.verifier&.full_name || "a deleted user")
+                    "Verified on #{latest.decided_at&.to_date&.iso8601} by #{by}."
                   else
                     "Not verified by another verifier. Status: #{user.verification_status.humanize.downcase}."
                   end

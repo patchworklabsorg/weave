@@ -16,6 +16,10 @@ module DigitalIdUsage
   class << self
     def config = VerificationSettings.config.fetch(:digital_id)
 
+    # An adult whose check is clean is verified with no call (see
+    # VerificationFlow). A member under 18 always has a call.
+    def no_call_for?(user) = config.fetch(:no_call_for_adults) && user.present? && user.birthday.present? && !user.minor?
+
     def free_credit_cents = config.fetch(:monthly_free_credit_cents)
 
     def price_cents = config.fetch(:price_per_check_cents)

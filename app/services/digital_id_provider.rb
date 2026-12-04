@@ -46,6 +46,30 @@ module DigitalIdProvider
 
     def us_driving_licence? = document_type == "driving_licence" && issuing_country == "US"
 
+    # A US driver's license, learner's permit or state ID with a US address:
+    # the ID itself shows US residency (see ResidencyCheck::EVIDENCE_TYPES).
+    def shows_us_residency?
+      issuing_country == "US" && %w[driving_licence national_id_card].include?(document_type) && issuing_region.present?
+    end
+
+    # The country of the place of birth, two letters, when the text names it
+    # without doubt: a country code or name ("ESP", "Germany",
+    # "VERMONT, U.S.A."), or a US state on a US document. A city alone
+    # ("Madrid") gives nil: a person must decide.
+    def country_of_birth
+      parts = place_of_birth.to_s.split(/[,\/]/).map { |part| part.delete(".").strip }.reject(&:empty?)
+      parts.reverse_each do |part|
+        us_state = ResidencyCheck::US_STATES.any? { |_code, name| name.to_s.casecmp?(part) }
+        return "US" if us_state && issuing_country == "US"
+        next if us_state # "Georgia" on another country's document: a state or a country
+
+        country = (ISO3166::Country.find_country_by_alpha3(part) if part.match?(/\A[A-Za-z]{3}\z/)) ||
+                  ISO3166::Country.find_country_by_any_name(part)
+        return country.alpha2 if country
+      end
+      nil
+    end
+
   end
 
   class Base
