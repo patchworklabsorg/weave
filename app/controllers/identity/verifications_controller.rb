@@ -10,7 +10,8 @@ class Identity::VerificationsController < Identity::BaseController
   before_action :set_verification, except: :index
 
   def index
-    @awaiting_pre_review = Verification.submitted.includes(:user).order(:created_at)
+    @awaiting_pre_review = Verification.submitted.document_calls.includes(:user).order(:created_at)
+    @digital_id_checks = Verification.submitted.digital_id_calls.includes(:user).order(:created_at)
     @in_pre_review = Verification.pre_review.includes(:user, :pre_reviewer).order(:pre_review_started_at)
     @awaiting_call = Verification.awaiting_call.includes(:user).order(:pre_reviewed_at)
     @calls = Verification.call_scheduled.includes(:user).order(:call_scheduled_for)
@@ -27,7 +28,7 @@ class Identity::VerificationsController < Identity::BaseController
   # account values to check and the outcome form, step by step.
   def call
     load_page
-    return if can_run_call?
+    return load_digital_id_reading if can_run_call?
 
     redirect_to identity_verification_path(@verification), alert: call_blocked_message
   end
@@ -126,7 +127,7 @@ class Identity::VerificationsController < Identity::BaseController
       region_consistent: yes_no(params[:region_consistent]),
       second_verifier: (User.identity_team.find_by(p_id: params[:second_verifier]) if params[:second_verifier].present?),
       guardian_attended: params[:guardian_attended] == "1",
-      identifiers: identifiers_from_params,
+      identifiers: identifiers_for_decision,
       details_mismatch: params[:details_mismatch] == "1",
       different_person_reason: params[:different_person_reason].to_s.strip.presence,
       residency: { us_resident: yes_no(params[:us_resident]), us_state: params[:us_state].to_s,
@@ -141,12 +142,16 @@ class Identity::VerificationsController < Identity::BaseController
       @decision_values = decision_form_values
       flash.now[:alert] = mismatch_alert(@mismatch)
       load_page
+      load_digital_id_reading
       render :call, status: :unprocessable_content
     else
       back = @verification.reload.call_scheduled? ? call_identity_verification_path(@verification) : identity_verification_path(@verification)
       redirect_to back,
                   alert: "Outcome not recorded: #{result.errors.map { |key, message| key == :base ? message : "#{key.to_s.humanize} #{message}" }.join('. ')}."
     end
+  rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured
+    redirect_to call_identity_verification_path(@verification),
+                alert: "Outcome not recorded: Weave could not read the result of the ID check from the provider. Try again in a minute."
   end
 
   def resolve_escalation
@@ -220,11 +225,38 @@ class Identity::VerificationsController < Identity::BaseController
     }
   end
 
+  # What the provider read from the ID, for the call page of a digital ID
+  # call: the verifier needs the place of birth. Shown, never stored.
+  def load_digital_id_reading
+    return if @verification.digital_id_session_id.blank?
+
+    @digital_id_reading = VerificationFlow.digital_id_reading(@verification)
+  rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured
+    @digital_id_unreadable = true
+  end
+
+  # A document call: the verifier typed the identifiers. A digital ID call:
+  # the provider has them, and the verifier adds the country of birth (and
+  # the US state when the provider found none). Only a pass needs them.
+  def identifiers_for_decision
+    return identifiers_from_params if @verification.digital_id_session_id.blank?
+    return nil unless params[:outcome].to_s == "verified" && params[:details_mismatch] != "1"
+
+    raw = params[:identifiers].respond_to?(:permit) ? params[:identifiers].permit(:country_of_birth, :country_of_birth_absent, :issuing_region) : {}
+    VerificationFlow.digital_id_identifiers(@verification, country_of_birth: raw[:country_of_birth],
+                                                           country_of_birth_absent: raw[:country_of_birth_absent] == "1",
+                                                           issuing_region: raw[:issuing_region])
+  end
+
   # Says which field differs, never the account value.
   def mismatch_alert(mismatch)
     fields = []
     fields << "legal name" if mismatch.key?(:identifiers_legal_name)
     fields << "birthday" if mismatch.key?(:identifiers_date_of_birth)
+    if @verification.digital_id_session_id.present?
+      return "Outcome not recorded: the #{fields.join(' and ')} on the ID #{fields.size > 1 ? 'do' : 'does'} not match the member's account now. " \
+             "Fail the call with \"Details don't match the account\", or ask the member to fix their account first."
+    end
     "Outcome not recorded: the #{fields.join(' and ')} you typed #{fields.size > 1 ? 'do' : 'does'} not match the member's account. " \
       "Check the ID and correct the entry, or fail the call with \"Details don't match the account\"."
   end

@@ -51,7 +51,7 @@ stateDiagram-v2
 - Team notices: `NotifyIdentityTeamJob` posts each step of a member's checks to the identity team's private Slack channel: a new ID attempt, pre-review taken or taken over, document OK or sent back, the group DM, the call time, the call result, an escalation and its resolution, and the steps of a residency document review. All notices about one member go into one thread (`IdentitySlackThread`, one row per member and channel): the first notice is the parent message, under the member's Weave ID, and the next ones are replies. Notices that ask for new work (a new ID attempt, a new residency document, an escalation) are also sent to the channel (`reply_broadcast`), so they are not lost in an old thread. Each message has a link to the page in the identity area and names the member by Weave ID only, with no name, no document details and no note to the member. Team members are named. Set the channel id in `SLACK_IDENTITY_CHANNEL` or the credential `slack.identity_channel`, and invite the Weave bot to the channel. With no channel set, the job does nothing. A new channel starts new threads, and so does a deleted parent message. The heading keeps the Weave ID that the member had when the thread started: a regenerated Weave ID does not move the thread.
 - Slack retention: the threads keep a record of each member's steps and results under the Weave ID, which is personal data (it is the OIDC `sub`). Weave's purge jobs do not delete Slack messages. Set a message retention policy on the identity channel that is no longer than the verification audit window.
 - Hand-over: any other identity team member can click "Take over pre-review" on an attempt in pre-review (`VerificationFlow.take_over_pre_review`). They become the pre-reviewer. The `pre_review_taken_over` event logs the old and the new pre-reviewer. Only the current pre-reviewer can see the image and mark "Document OK".
-- `verification_method` is `document_call` (an ID image, then a live call) or `digital_id_call` (a digital ID, then a live call). See "Digital ID" below.
+- `verification_method` is `document_call` (an ID image, then a live call) or `digital_id_call` (an outside provider checks the ID, then a live call). See "Digital ID" below.
 - The member page is `/verification`. The profile page links to it.
 - The member gets an email at each step (`VerificationMailer#status_changed`). The text is in `config/locales/verification.en.yml`.
 
@@ -306,7 +306,67 @@ The job purges both forms: the Lockbox copy and the sealed copy (`IdDocumentVaul
 
 ### Digital ID
 
-`DigitalIdProvider` is the interface for a digital ID path, for example the EU digital identity wallet. No provider exists yet, so members can't choose the path. A provider implements `start` and `result`. `result` gives a `VerificationIdentifiers`, which goes to the same hook as a document call.
+The digital ID path is a second way to do the first half of verification. An outside provider checks the member's ID in place of the upload and the pre-review. The live call stays. `verification_method` is `digital_id_call`.
+
+`DigitalIdProvider` (`app/services/digital_id_provider.rb`) is the interface. The first provider is Didit (`DigitalIdProvider::Didit`, didit.me). A provider implements `start`, `check`, `delete` and `form_action_origins`.
+
+```mermaid
+sequenceDiagram
+  participant M as Member
+  participant W as Weave
+  participant D as Didit
+  participant V as Verifier
+  M->>W: "Continue to Didit" (data notice read)
+  W->>D: POST /v3/session/ (attempt public id, return URL)
+  W-->>M: Redirect to the Didit page
+  M->>D: Photo of the ID, selfie
+  D->>W: Webhook status.updated (signed)
+  W->>D: GET /v3/session/{id}/decision/
+  W->>W: Compare name and birthday with the account
+  W-->>M: Email: the ID check is OK
+  V->>W: Record the call time, run the call
+  V->>W: Pass, with the country of birth
+  W->>D: GET decision: the values for the Knot hashes
+  W->>D: DELETE /v3/session/{id}/delete/ (privacy_erasure)
+```
+
+Who can use it:
+
+- The path is on when the provider's keys are set: `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID` and `DIDIT_WEBHOOK_SECRET` in the environment, or `didit.api_key`, `didit.workflow_id` and `didit.webhook_secret` in the credentials.
+- A member sees it only with the Flipper flag `digital_id_verification` (`DigitalIdProvider.available_to?`). Turn the flag on for one member, a group or everyone.
+- The upload path stays for everyone. The key ceremony gate (`not_open`) applies to both paths.
+
+The steps:
+
+- Start. `VerificationFlow.submit` makes the attempt (`submitted`, no image). `VerificationFlow.start_digital_id` makes the session at the provider and stores only `digital_id_provider` and `digital_id_session_id`. Weave sends the public id of the attempt and the return URL to the provider: no name, no email, no Weave ID. The member page allows the form redirect to the provider's origin in its content security policy (`DigitalIdCheck`).
+- Result. The provider's webhook (`POST /webhooks/didit`, `Webhooks::DiditController`) is only a signal. `DigitalIdResultJob` reads the decision from the provider's API (`VerificationFlow.refresh_digital_id`). The member's return (`GET /verification/digital_id/return`) reads it too.
+  - Approved, and the name and the birth date match the account: the attempt moves to `awaiting_call` with no pre-reviewer. The team's Slack channel gets "agree a call time". There is no scheduling group DM, because there is no pre-reviewer.
+  - Approved, but the name or the birth date differs, or a value is missing: the attempt closes (`needs_resubmission`) with a note to the member.
+  - Declined, expired or abandoned: the attempt closes with a note. The member can start again at once, with the provider or with an upload. There is no cooldown: only a failed call starts one.
+  - In review: the provider wants a person to decide in its console. The team's Slack channel is told one time, and the attempt waits.
+- The member can open the check again (a new session, the old one is deleted) or stop it (`VerificationDigitalIdsController`).
+- Call. The call page shows no fields for the name, the birth date or the document numbers. It reads the provider's values when it opens, shows the place of birth, and the verifier types the country of birth. For a US driving licence with no state in the provider's answer, the verifier types the state. No national identity number in the provider's answer counts as "the document does not show one".
+- Pass. `VerificationFlow.digital_id_identifiers` reads the values from the provider again and builds the `VerificationIdentifiers`. They go to the same hook as a document call (the Knot), and the same name and birthday match applies. When the provider does not answer, the pass is not recorded and the verifier tries again. A fail needs no values.
+- Delete. After the decision, and when an attempt closes, `DeleteDigitalIdSessionJob` deletes the session at the provider with `privacy_erasure` (images, selfie, values, face template) and sets `digital_id_deleted_at`. `PurgeVerificationDocumentsJob` starts it again for a closed attempt that still has a session. The deletion pipeline starts it for a deleted account.
+
+Weave never stores a value from the ID on this path: not on the attempt, not in the events, not in the logs (`DigitalIdProvider::Reading#inspect` hides them, and a provider error carries the status code only).
+
+Set up Didit (console at business.didit.me):
+
+1. Make a KYC workflow: ID verification, liveness, face match. Set the minimum age to 13 for each country. Do not use "Apply age of majority". Leave biometric template retention off.
+2. Set a retention period (30 days) as a backstop for a delete call that never ran.
+3. Add the webhook destination `https://<host>/webhooks/didit` and copy its secret.
+4. Make an API key that can read, make and delete sessions.
+5. Put the three values in the environment (agenix `weave-env.age`) and restart the service.
+6. Turn the flag on for a test member first.
+
+Didit stores its data in the EU (AWS, Ireland). It has no US region. The data page on patchworklabs.org must name Didit as a processor before members use the path.
+
+#### Use and cost
+
+Didit gives $10 of free credit each month and charges $0.33 for a full check after that (Didit, 2026-11-27). `DigitalIdUsage` counts the checks that Weave starts in the calendar month (UTC, the `digital_id_started` events) and prices each one as a full check. This is the upper limit: the Didit console has the real numbers.
+
+`DigitalIdUsageJob` runs after each started check. It posts to the identity team's Slack channel when the month reaches 50%, 80% and 100% of the free credit, one time for each. The values are in `config/kyc/verification.yml` under `digital_id`. With `block_at_limit: true`, the digital ID path closes when the next check would go over the free credit, and members use the upload until the next month. It is `false` now: the alerts warn, and Didit charges after the free credit.
 
 ### Open values
 
@@ -905,7 +965,7 @@ flowchart TD
 - **Soft-only match**: it routes the pass to manual review with a second verifier. That is all it can do. It never fails, blocks, flags or links. It also never carries a flag over, and the verifier does not learn whether the soft-matched Knot has the flag. A spec proves that a soft-only match can't produce a fail or a block.
 - **Flagged match** (a strong match to a blacklisted Knot, or the member's own Knot is blacklisted): the pass needs a second verifier (extra scrutiny).
 - The review reason stays on the attempt. Typing other identifiers does not remove it.
-- A fail stores nothing. A digital ID pass with no identifiers stores nothing.
+- A fail stores nothing. A digital ID pass always has identifiers: Weave reads them from the provider at the pass.
 - The subscriber runs inside the decision transaction (`config/initializers/knot.rb`). An error rolls back the pass, so a pass never lands without its hashes.
 
 ### Accretion

@@ -47,6 +47,9 @@
 #                       verification_residency POST   /verification/residency(.:format)                                                                 residency_checks#create
 #                                 verification GET    /verification(.:format)                                                                           verifications#show
 #                                              POST   /verification(.:format)                                                                           verifications#create
+#               return_verification_digital_id GET    /verification/digital_id/return(.:format)                                                         verification_digital_ids#return
+#                      verification_digital_id DELETE /verification/digital_id(.:format)                                                                verification_digital_ids#destroy
+#                                              POST   /verification/digital_id(.:format)                                                                verification_digital_ids#create
 #                                              GET    /.well-known/*path                                                                                well_known#show
 #                                              GET    /security.txt(.:format)                                                                           redirect(301, /.well-known/security.txt)
 #                                       signup GET    /signup(.:format)                                                                                 users#new
@@ -311,6 +314,7 @@
 #           api_v1_thread_count_project_events POST   /api/v1/thread_count/project_events(.:format)                                                     api/v1/project_events#create
 #                        webhooks_slack_events POST   /webhooks/slack/events(.:format)                                                                  webhooks/slack#events
 #                  webhooks_slack_interactions POST   /webhooks/slack/interactions(.:format)                                                            webhooks/slack#interactions
+#                               webhooks_didit POST   /webhooks/didit(.:format)                                                                         webhooks/didit#create
 #             turbo_recede_historical_location GET    /recede_historical_location(.:format)                                                             turbo/native/navigation#recede
 #             turbo_resume_historical_location GET    /resume_historical_location(.:format)                                                             turbo/native/navigation#resume
 #            turbo_refresh_historical_location GET    /refresh_historical_location(.:format)                                                            turbo/native/navigation#refresh
@@ -537,6 +541,11 @@ Rails.application.routes.draw do
   # Identity verification for program resources (see VerificationFlow). The
   # member uploads an ID and follows the status here.
   resource :verification, only: [:show, :create] do
+    # The digital ID path (see DigitalIdProvider): open the provider's check
+    # again, stop it, and come back from it.
+    resource :digital_id, only: [:create, :destroy], controller: "verification_digital_ids" do
+      get :return
+    end
     # The US residency check without a call (see ResidencyFlow).
     resource :residency, only: [:create], controller: "residency_checks" do
       post :not_resident
@@ -953,6 +962,8 @@ Rails.application.routes.draw do
   namespace :webhooks do
     post "slack/events", to: "slack#events"
     post "slack/interactions", to: "slack#interactions"
+    # The digital ID provider (see Webhooks::DiditController).
+    post "didit", to: "didit#create"
   end
 
   #  # Admin routes

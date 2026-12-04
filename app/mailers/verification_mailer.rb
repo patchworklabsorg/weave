@@ -3,6 +3,10 @@
 # Email for identity verification (see VerificationFlow). The member hears
 # about each step. The identity team lead hears about each escalation.
 class VerificationMailer < ApplicationMailer
+  # The steps with their own text on the digital ID path: there is no
+  # uploaded document and no stored image.
+  DIGITAL_ID_KEYS = %w[needs_resubmission awaiting_call verified].freeze
+
   # One email for each step the member must know about. The text comes from
   # config/locales/verification.en.yml, by status.
   def status_changed(verification)
@@ -43,6 +47,7 @@ class VerificationMailer < ApplicationMailer
     if verification.reverification_required? then "reverification_required"
     elsif verification.escalation_resolution.present? then "escalation_#{verification.escalation_resolution}"
     elsif verification.escalation_open? then "escalated"
+    elsif verification.digital_id_call? && DIGITAL_ID_KEYS.include?(verification.status) then "#{verification.status}_digital_id"
     else
       verification.status
     end

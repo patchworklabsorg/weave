@@ -2,8 +2,9 @@
 <%
   own = @user && @user == current_user
   excluded = @excluded_ids.include?(current_user.id)
-  stages = ["Member sends the ID", "Pre-review of the document", "Agree a call time", "The call", "Decision"]
-  stage_index = { "submitted" => 0, "needs_resubmission" => 0, "pre_review" => 1, "awaiting_call" => 2, "call_scheduled" => 3 }.fetch(@verification.status, 4)
+  digital = @verification.digital_id_call?
+  stages = ["Member sends the ID", digital ? "The provider checks the ID" : "Pre-review of the document", "Agree a call time", "The call", "Decision"]
+  stage_index = { "submitted" => digital ? 1 : 0, "needs_resubmission" => 0, "pre_review" => 1, "awaiting_call" => 2, "call_scheduled" => 3 }.fetch(@verification.status, 4)
   status_tone = { "verified" => :success, "failed" => :danger, "ineligible" => :danger, "escalated" => :warning }.fetch(@verification.status, :neutral)
 %>
 
@@ -24,7 +25,7 @@
       <% end %>
     </div>
   </div>
-  <% if !own && @verification.submitted? %>
+  <% if !own && @verification.submitted? && !digital %>
     <div class="page-actions">
       <%= button_to "Take for pre-review", start_pre_review_identity_verification_path(@verification), method: :patch, class: "btn btn-primary" %>
     </div>
@@ -36,6 +37,21 @@
     <div class="callout callout-info">
       <%= icon(:info, size: 18) %>
       <div class="callout-body"><p>This is your own verification. Another identity team member must handle it.</p></div>
+    </div>
+  <% end %>
+
+  <% if @verification.digital_id_pending? %>
+    <div class="callout callout-info">
+      <%= icon(:info, size: 18) %>
+      <div class="callout-body">
+        <p>
+          The member chose the digital ID check<%= " with #{@verification.digital_id_provider.humanize}" if @verification.digital_id_provider %>.
+          There is no image and no pre-review. When the provider approves the ID, this attempt moves to "Agree a call time".
+          <% if @verification.events.any? { |event| event.kind == "digital_id_in_review" } %>
+            The provider asks for a manual review: decide it in the provider's console.
+          <% end %>
+        </p>
+      </div>
     </div>
   <% end %>
 
@@ -65,6 +81,11 @@
       </ol>
       <dl class="dl dl-stack">
         <%= dl_row "Method", @verification.verification_method.humanize %>
+        <% if @verification.digital_id_provider %>
+          <%= dl_row "Provider" do %>
+            <%= @verification.digital_id_provider.humanize %><% if @verification.digital_id_deleted_at %>, its copy deleted <%= time_label(@verification.digital_id_deleted_at) %><% end %>
+          <% end %>
+        <% end %>
         <%= dl_row "Document", @verification.document_type ? t("verification.page.document_types.#{@verification.document_type}", default: @verification.document_type.humanize) : "none" %>
         <%= dl_row "Image" do %><% if @verification.document_stored? %>stored, encrypted<% elsif @verification.document_purged_at %>purged <%= time_label(@verification.document_purged_at) %><% else %>none<% end %><% end %>
         <% if @verification.knot && current_user.identity_team && current_user.admin? %>
@@ -144,7 +165,7 @@
           <h2 class="card-title"><%= @verification.call_scheduled? ? "Move the call" : "Record the agreed call time" %></h2>
           <% if @verification.awaiting_call? %>
             <p class="card-lede">
-              The document is OK. Agree a call time with <%= @user&.first_name || "the member" %> by email or Slack first. Then record it here.
+              <%= digital ? "The digital ID check is OK." : "The document is OK." %> Agree a call time with <%= @user&.first_name || "the member" %> by email or Slack first. Then record it here.
             </p>
           <% end %>
         </div>

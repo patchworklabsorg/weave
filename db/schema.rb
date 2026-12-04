@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -1390,8 +1390,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
     t.bigint "knot_id"
     t.string "knot_review_reason"
     t.datetime "account_deleted_at"
+    t.string "digital_id_provider"
+    t.string "digital_id_session_id"
+    t.datetime "digital_id_deleted_at"
     t.index ["account_deleted_at"], name: "index_verifications_on_account_deleted_at"
     t.index ["call_scheduled_by_id"], name: "index_verifications_on_call_scheduled_by_id"
+    t.index ["digital_id_session_id"], name: "index_verifications_on_digital_id_session_id", unique: true
     t.index ["escalation_resolved_by_id"], name: "index_verifications_on_escalation_resolved_by_id"
     t.index ["guardian_consent_id"], name: "index_verifications_on_guardian_consent_id"
     t.index ["knot_id"], name: "index_verifications_on_knot_id"

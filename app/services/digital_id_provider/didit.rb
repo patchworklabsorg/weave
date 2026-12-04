@@ -1,0 +1,182 @@
+# frozen_string_literal: true
+
+# Didit (didit.me) as the digital ID provider. The member opens Didit's hosted
+# page, shows an ID and takes a selfie. Didit checks the document and sends a
+# webhook (Webhooks::DiditController). Weave then reads the decision here.
+#
+# API (docs.didit.me, read 2026-12-03):
+#
+#   POST   /v3/session/                  start, gives session_id and url
+#   GET    /v3/session/{id}/decision/    the status and the values from the ID
+#   DELETE /v3/session/{id}/delete/      permanent delete
+#
+# Keys, from the environment or the credentials (didit.api_key and so on):
+# DIDIT_API_KEY, DIDIT_WORKFLOW_ID (the workflow made in the Didit console)
+# and DIDIT_WEBHOOK_SECRET.
+#
+# What Weave sends to Didit: the public id of the attempt (vendor_data) and
+# the return URL. No name, email or Weave ID.
+class DigitalIdProvider::Didit < DigitalIdProvider::Base
+  BASE_URL = "https://verification.didit.me"
+  WEBHOOK_TOLERANCE = 300 # seconds
+  STATES = {
+    "Approved" => :approved, "Declined" => :declined, "In Review" => :review,
+    "Expired" => :expired, "Abandoned" => :expired, "Kyc Expired" => :expired
+  }.freeze
+  # Didit names the document in words ("Passport", "Identity Card"). The docs
+  # give no full list, so match on the words.
+  DOCUMENT_TYPES = {
+    /passport/i => "passport", /driv/i => "driving_licence", /residen/i => "residence_permit", /identity|id card/i => "national_id_card"
+  }.freeze
+
+  class << self
+    def setting(name)
+      ENV["DIDIT_#{name.to_s.upcase}"].presence || Rails.application.credentials.dig(:didit, name).presence
+    end
+
+    def configured? = setting(:api_key).present? && setting(:workflow_id).present?
+
+    # True when the webhook is from Didit: a fresh X-Timestamp and an
+    # HMAC-SHA256 of the body with the webhook secret. X-Signature signs the
+    # raw body. X-Signature-V2 signs the body as sorted, compact JSON. During
+    # a secret rotation Didit also sends the -Previous headers, which fail
+    # here: set the new secret in Weave at the time you rotate.
+    def valid_webhook?(raw_body, signature:, signature_v2:, timestamp:, secret: setting(:webhook_secret))
+      return false if secret.blank? || raw_body.blank?
+      return false unless timestamp.to_s.match?(/\A\d+\z/) && (Time.current.to_i - timestamp.to_i).abs <= WEBHOOK_TOLERANCE
+
+      matches?(signature, raw_body, secret) || matches?(signature_v2, canonical_json(raw_body), secret)
+    end
+
+    private
+
+    def matches?(given, message, secret)
+      return false if given.blank? || message.nil?
+
+      ActiveSupport::SecurityUtils.secure_compare(OpenSSL::HMAC.hexdigest("SHA256", secret, message), given.to_s)
+    end
+
+    def canonical_json(raw_body)
+      JSON.generate(normalise(JSON.parse(raw_body)))
+    rescue JSON::ParserError
+      nil
+    end
+
+    def normalise(value)
+      case value
+      when Hash then value.sort.to_h { |key, item| [key, normalise(item)] }
+      when Array then value.map { |item| normalise(item) }
+      when Float then value.finite? && value == value.to_i ? value.to_i : value
+      else value
+      end
+    end
+
+  end
+
+  def initialize(connection: nil)
+    super()
+    @connection = connection
+  end
+
+  def key = "didit"
+
+  def name = "Didit"
+
+  def form_action_origins = ["https://verify.didit.me"]
+
+  def start(verification, return_url:)
+    data = request(:post, "/v3/session/", { workflow_id: self.class.setting(:workflow_id),
+                                            vendor_data: verification.public_id, callback: return_url
+})
+    DigitalIdProvider::Session.new(id: data.fetch("session_id"), url: data.fetch("url"))
+  rescue KeyError
+    raise DigitalIdProvider::Error, "Didit gave no session"
+  end
+
+  def check(verification)
+    data = request(:get, "/v3/session/#{session_id(verification)}/decision/")
+    state = STATES.fetch(data["status"].to_s, :pending)
+    DigitalIdProvider::Check.new(state:, reading: (reading(data) if state == :approved))
+  end
+
+  # privacy_erasure also removes a stored face template. A session that is
+  # gone already (404) counts as deleted.
+  def delete(verification)
+    request(:delete, "/v3/session/#{session_id(verification)}/delete/", { deletion_instruction: "privacy_erasure" }, missing_ok: true)
+    true
+  end
+
+  private
+
+  def session_id(verification)
+    id = verification.digital_id_session_id
+    # The id goes into the URL path.
+    raise DigitalIdProvider::Error, "The attempt has no Didit session" unless id.to_s.match?(/\A[\w-]+\z/)
+
+    id
+  end
+
+  def connection
+    @connection ||= Faraday.new(url: BASE_URL, request: { timeout: 10, open_timeout: 5 })
+  end
+
+  def request(method, path, body = nil, missing_ok: false)
+    headers = { "x-api-key" => self.class.setting(:api_key).to_s, "Content-Type" => "application/json", "Accept" => "application/json" }
+    response = connection.run_request(method, path, body&.to_json, headers)
+    return {} if missing_ok && response.status == 404
+    # The body can hold values from the ID, so the error has the status only.
+    unless response.success?
+      raise DigitalIdProvider::Error, "Didit answered #{response.status} for #{method.to_s.upcase} #{path.sub(/\/session\/[^\/]+/, '/session/:id')}"
+    end
+
+    response.body.present? ? JSON.parse(response.body) : {}
+  rescue Faraday::Error, JSON::ParserError => e
+    raise DigitalIdProvider::Error, "Didit request failed: #{e.class}"
+  end
+
+  # The approved document check of the session. Other checks in the list (a
+  # database lookup, a wallet) have other fields.
+  def reading(data)
+    checks = Array(data["id_verifications"]).select { |item| item.is_a?(Hash) && (item["verification_method"] || "document") == "document" }
+    item = checks.find { |check| check["status"] == "Approved" } || checks.first
+    return nil if item.nil?
+
+    country = alpha2(item["issuing_state"])
+    DigitalIdProvider::Reading.new(
+      document_type: document_type(item["document_type"]),
+      issuing_country: country,
+      document_number: item["document_number"].presence,
+      national_id: item["personal_number"].presence,
+      legal_name: item["full_name"].presence || [item["first_name"], item["last_name"]].compact_blank.join(" ").presence,
+      date_of_birth: date(item["date_of_birth"]),
+      issuing_region: (us_state(item.dig("parsed_address", "region")) if country == "US"),
+      place_of_birth: item["place_of_birth"].presence
+    )
+  end
+
+  def document_type(text) = DOCUMENT_TYPES.find { |pattern, _type| text.to_s.match?(pattern) }&.last
+
+  # Didit gives three-letter country codes.
+  def alpha2(code)
+    code = code.to_s.upcase
+    return code if code.match?(/\A[A-Z]{2}\z/)
+
+    ISO3166::Country.find_country_by_alpha3(code)&.alpha2
+  end
+
+  def date(text)
+    Date.iso8601(text.to_s)
+  rescue Date::Error
+    nil
+  end
+
+  # The state of a US address, as a code ("VT") or a name ("Vermont").
+  def us_state(region)
+    region = region.to_s.strip
+    return nil if region.empty?
+    return region.upcase if ResidencyCheck::US_STATES.key?(region.upcase)
+
+    ResidencyCheck::US_STATES.find { |_code, name| name.to_s.casecmp?(region) }&.first
+  end
+
+end

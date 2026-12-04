@@ -170,6 +170,10 @@ module DeletionPipeline
         verification.update_columns(document_purged_at: now) # rubocop:disable Rails/SkipsModelValidations
         VerificationEvent.record!(verification, :document_purged, reason: "account_deleted")
       end
+      # The provider of a digital ID check deletes its copy too.
+      verifications.where.not(digital_id_session_id: nil).where(digital_id_deleted_at: nil).pluck(:id).each do |id|
+        DeleteDigitalIdSessionJob.perform_later(id)
+      end
       kept = verifications.update_all(account_deleted_at: now).positive? # rubocop:disable Rails/SkipsModelValidations
       keep_residency_audit!(user, now) || kept
     end
