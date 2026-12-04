@@ -377,6 +377,8 @@ Didit gives $10 of free credit each month to an organization that signed up with
 
 The digital ID path closes, and members use the upload, in two cases. One: the balance can't pay for one more check and automatic top-up is off. Two: `block_at_limit` is `true` and the next check would go over the free credit. `block_at_limit` is `false` now.
 
+An admin can keep the path open in both cases: turn on the `digital_id_open_without_credit` flag in Flipper, for everyone. Use it after a top-up, when the balance in the cache is old, or when a check with an error is better than no check. Without credit, Didit still refuses the check, and the member sees an error.
+
 ### Open values
 
 The values are in `config/kyc/verification.yml`. Values marked `LOCKED` were decided on 2026-10-12. Values marked `PLACEHOLDER` are not decided yet. Counsel can change any value there: no code change is necessary.

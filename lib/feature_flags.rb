@@ -11,7 +11,9 @@ module FeatureFlags
   # each flag at boot, disabled, so the UI shows it before anyone turns it on.
   FLAGS = {
     digital_id_verification: "Lets a member verify their ID with the outside provider (Didit) in place of an upload. " \
-                             "The live call stays. Turn it on for one member, a group or everyone."
+                             "The live call stays. Turn it on for one member, a group or everyone.",
+    digital_id_open_without_credit: "Keeps the digital ID path open when the provider's credit is used up. Without it, Weave closes " \
+                                    "the path and members use the upload. Turn it on for everyone, not for one member."
   }.freeze
 
   # The strict handler for Flipper. Flipper calls it when code checks a flag that

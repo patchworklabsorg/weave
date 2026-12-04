@@ -23,7 +23,9 @@
 # in two cases: the balance can't pay for one more check and the provider
 # does not top it up by itself (the provider refuses new checks then), or
 # block_at_limit is set and the next check would go over the free credit.
+# An admin can keep the path open with the OVERRIDE_FLAG flag in Flipper.
 module DigitalIdUsage
+  OVERRIDE_FLAG = :digital_id_open_without_credit
   BALANCE_KEY = "digital_id_usage:balance"
   BALANCE_TTL = 1.hour
 
@@ -125,11 +127,17 @@ module DigitalIdUsage
       !known.nil? && !known[:auto_refill] && known[:cents] < price_cents
     end
 
-    def blocked?(now = Time.current)
+    # True when the credit closes the path, before an admin's override.
+    def limit_reached?(now = Time.current)
       return true if out_of_credit?
 
       config.fetch(:block_at_limit) && cost_cents(now) + price_cents > free_credit_cents
     end
+
+    # An admin keeps the path open in Flipper.
+    def override? = Flipper.enabled?(OVERRIDE_FLAG)
+
+    def blocked?(now = Time.current) = limit_reached?(now) && !override?
 
   end
 end

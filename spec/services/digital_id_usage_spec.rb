@@ -96,6 +96,14 @@ RSpec.describe DigitalIdUsage do
       expect(described_class).to be_blocked
     end
 
+    it "keeps the path open when an admin turns the override flag on" do
+      provider_has(32)
+      Flipper.enable(described_class::OVERRIDE_FLAG)
+
+      expect(described_class).to be_limit_reached
+      expect(described_class).not_to be_blocked
+    end
+
     it "keeps the path open while the balance pays for one more check" do
       provider_has(33)
 
@@ -177,6 +185,16 @@ RSpec.describe DigitalIdUsage do
       DigitalIdUsageJob.perform_now
 
       expect(posted.last).to include("100%", "Weave closed the digital ID path")
+    end
+
+    it "says that an admin keeps the path open" do
+      provider = use_fake_digital_id_provider
+      provider.balance = DigitalIdProvider::Balance.new(cents: 12, auto_refill: false)
+      Flipper.enable(DigitalIdUsage::OVERRIDE_FLAG)
+
+      DigitalIdUsageJob.perform_now
+
+      expect(posted.last).to include("an admin keeps the digital ID path open")
     end
 
     it "says that the path is closed when block_at_limit stops it" do

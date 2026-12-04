@@ -46,10 +46,11 @@ class DigitalIdUsageJob < ApplicationJob
                                  checks_left: DigitalIdUsage.checks_left, after: I18n.t("digital_id_balance_after.#{after}", scope:, provider:))
   end
 
-  # What follows for the team: the path is closed, the provider charges a
-  # card, or the provider stops.
+  # What follows for the team: the path is closed, an admin keeps it open,
+  # the provider charges a card, or the provider stops.
   def after
     return "closed" if DigitalIdUsage.blocked?
+    return "kept_open" if DigitalIdUsage.limit_reached?
 
     DigitalIdUsage.balance[:auto_refill] ? "charges" : "stops"
   end
