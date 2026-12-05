@@ -333,7 +333,7 @@ sequenceDiagram
 Who can use it:
 
 - The path is on when the provider's keys are set: `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID` and `DIDIT_WEBHOOK_SECRET` in the environment, or `didit.api_key`, `didit.workflow_id` and `didit.webhook_secret` in the credentials.
-- A member sees it only with the Flipper flag `digital_id_verification` (`DigitalIdProvider.available_to?`). Turn the flag on for one member, a group or everyone.
+- Then every member sees it (`DigitalIdProvider.available_to?`). The Flipper flag `digital_id_off` takes it away: turn the flag on for one member, a group or everyone. A host without the keys does not have the path.
 - The upload path stays for everyone. The key ceremony gate (`not_open`) applies to both paths.
 
 The steps:

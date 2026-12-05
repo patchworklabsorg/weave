@@ -28,13 +28,14 @@ RSpec.describe "Digital ID verification", type: :request do
       get verification_path
       expect(response.body).not_to include(I18n.t("verification.digital_id.intro", provider: "Fake ID"))
 
-      use_fake_digital_id_provider(create(:user, :verified))
+      use_fake_digital_id_provider
+      Flipper.enable_actor(DigitalIdProvider::OFF_FLAG, member)
       get verification_path
       expect(response.body).not_to include(I18n.t("verification.digital_id.intro", provider: "Fake ID"))
     end
 
-    it "offers the path to a member with the flag, and lets the form go to the provider" do
-      use_fake_digital_id_provider(member)
+    it "offers the path to a member, and lets the form go to the provider" do
+      use_fake_digital_id_provider
       sign_in_via_magic_link(member)
 
       get verification_path
@@ -45,7 +46,7 @@ RSpec.describe "Digital ID verification", type: :request do
     end
 
     it "starts an attempt and sends the member to the provider" do
-      provider = use_fake_digital_id_provider(member)
+      provider = use_fake_digital_id_provider
       sign_in_via_magic_link(member)
 
       expect { post verification_path, params: }.to change(Verification, :count).by(1)
@@ -57,7 +58,7 @@ RSpec.describe "Digital ID verification", type: :request do
     end
 
     it "needs the data notice" do
-      use_fake_digital_id_provider(member)
+      use_fake_digital_id_provider
       sign_in_via_magic_link(member)
 
       expect { post verification_path, params: params.merge(data_notice_read: "0") }.not_to change(Verification, :count)
@@ -65,8 +66,9 @@ RSpec.describe "Digital ID verification", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
-    it "refuses a member without the flag" do
-      use_fake_digital_id_provider(create(:user, :verified))
+    it "refuses a member with the off flag" do
+      use_fake_digital_id_provider
+      Flipper.enable_actor(DigitalIdProvider::OFF_FLAG, member)
       sign_in_via_magic_link(member)
 
       expect { post verification_path, params: }.not_to change(Verification, :count)
@@ -75,7 +77,7 @@ RSpec.describe "Digital ID verification", type: :request do
     end
 
     it "closes the attempt when the provider can't be reached, so the member is not stuck" do
-      provider = use_fake_digital_id_provider(member)
+      provider = use_fake_digital_id_provider
       provider.error = DigitalIdProvider::Error.new("down")
       sign_in_via_magic_link(member)
 
@@ -87,7 +89,7 @@ RSpec.describe "Digital ID verification", type: :request do
     end
 
     it "shows the open check with a way back and a way out" do
-      use_fake_digital_id_provider(member)
+      use_fake_digital_id_provider
       sign_in_via_magic_link(member)
       start_check
 
@@ -98,7 +100,7 @@ RSpec.describe "Digital ID verification", type: :request do
     end
 
     it "opens the check again with a new session" do
-      provider = use_fake_digital_id_provider(member)
+      provider = use_fake_digital_id_provider
       sign_in_via_magic_link(member)
       first = start_check.digital_id_session_id
 
@@ -109,7 +111,7 @@ RSpec.describe "Digital ID verification", type: :request do
     end
 
     it "stops the check, and the member can start again" do
-      use_fake_digital_id_provider(member)
+      use_fake_digital_id_provider
       sign_in_via_magic_link(member)
       verification = start_check
 
@@ -122,7 +124,7 @@ RSpec.describe "Digital ID verification", type: :request do
     end
 
     it "reads the result when the member comes back" do
-      provider = use_fake_digital_id_provider(member)
+      provider = use_fake_digital_id_provider
       sign_in_via_magic_link(member)
       verification = start_check
       provider.state = :approved
@@ -135,7 +137,7 @@ RSpec.describe "Digital ID verification", type: :request do
     end
 
     it "does not fail on the way back when the provider does not answer" do
-      provider = use_fake_digital_id_provider(member)
+      provider = use_fake_digital_id_provider
       sign_in_via_magic_link(member)
       verification = start_check
       provider.error = DigitalIdProvider::Error.new("down")
@@ -148,7 +150,7 @@ RSpec.describe "Digital ID verification", type: :request do
   end
 
   describe "the identity team's pages" do
-    let(:provider) { use_fake_digital_id_provider(member) }
+    let(:provider) { use_fake_digital_id_provider }
 
     def attempt(state)
       verification = VerificationFlow.submit(member, document: nil, document_type: nil, verification_method: "digital_id_call").verification

@@ -6,8 +6,8 @@
 # image on this path.
 #
 # The first provider is Didit (DigitalIdProvider::Didit). It is on when its
-# keys are configured. A member can choose the path when the provider is on
-# and the member has the digital_id_verification flag.
+# keys are configured. Then every member can choose the path. The
+# digital_id_off flag takes it away, for one member, a group or everyone.
 #
 # A provider implements:
 #
@@ -39,7 +39,7 @@
 # Reading) from the provider when it needs them, and never stores them (see
 # VerificationIdentifiers).
 module DigitalIdProvider
-  FLAG = :digital_id_verification
+  OFF_FLAG = :digital_id_off
   STATES = %i[pending approved declined review expired].freeze
 
   class NotConfigured < StandardError; end
@@ -128,11 +128,11 @@ module DigitalIdProvider
 
     def available? = !current.nil?
 
-    # The member can choose the path: a provider is on, the member has the
-    # flag, and the free credit of the month is not used up (when
+    # The member can choose the path: a provider is on, the member does not
+    # have the off flag, and the free credit of the month is not used up (when
     # block_at_limit is set, see DigitalIdUsage).
     def available_to?(user)
-      available? && user.present? && Flipper.enabled?(FLAG, user) && !DigitalIdUsage.blocked?
+      available? && user.present? && !Flipper.enabled?(OFF_FLAG, user) && !DigitalIdUsage.blocked?
     end
 
     def fetch! = current || raise(NotConfigured, "No digital ID provider is configured")

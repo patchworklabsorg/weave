@@ -40,7 +40,7 @@ RSpec.describe GuardianIdCheck do
       expect(described_class.offered?(consent)).to be(false)
 
       allow(DigitalIdUsage).to receive(:config).and_call_original
-      Flipper.disable(DigitalIdProvider::FLAG)
+      Flipper.enable(DigitalIdProvider::OFF_FLAG)
       expect(described_class.offered?(consent)).to be(false)
     end
   end

@@ -50,8 +50,10 @@ RSpec.describe VerificationFlow do
       expect(result.verification.id_document).not_to be_attached
     end
 
-    it "refuses a member without the flag" do
-      Flipper.disable(DigitalIdProvider::FLAG)
+    it "refuses a member with the off flag, and only that member" do
+      Flipper.enable_actor(DigitalIdProvider::OFF_FLAG, member)
+
+      expect(DigitalIdProvider.available_to?(create(:user))).to be(true)
 
       expect(submit.errors[:verification_method]).to eq(I18n.t("verification.errors.digital_id_unavailable"))
     end

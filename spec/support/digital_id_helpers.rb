@@ -52,12 +52,11 @@ class FakeDigitalIdProvider < DigitalIdProvider::Base
 end
 
 module DigitalIdHelpers
-  # Turns the digital ID path on with a fake provider, for every member or
-  # for the given ones. Returns the provider.
-  def use_fake_digital_id_provider(*members)
+  # Turns the digital ID path on with a fake provider: every member has it.
+  # Returns the provider.
+  def use_fake_digital_id_provider
     provider = FakeDigitalIdProvider.new
     DigitalIdProvider.current = provider
-    members.any? ? members.each { |member| Flipper.enable_actor(DigitalIdProvider::FLAG, member) } : Flipper.enable(DigitalIdProvider::FLAG)
     provider
   end
 

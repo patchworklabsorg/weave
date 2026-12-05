@@ -19,7 +19,7 @@ RSpec.describe "Guardian ID check", type: :request do
   end
 
   it "does not offer it when the member has no digital ID path" do
-    Flipper.disable(DigitalIdProvider::FLAG)
+    Flipper.enable(DigitalIdProvider::OFF_FLAG)
 
     get guardian_consent_path(token:)
 
