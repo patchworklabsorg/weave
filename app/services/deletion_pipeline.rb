@@ -133,6 +133,7 @@ module DeletionPipeline
       retained = []
 
       retained << "verification_audit" if keep_verification_audit!(user, now)
+      erase_guardian_id_checks!(user)
       GuardianConsent.where(user_id: user.id).delete_all
       retained << "funder_records" if detach_participations!(user, now)
       retained << "financial" if GrantDisbursement.where(user_id: user.id).update_all(user_id: nil, detached_at: now).positive? # rubocop:disable Rails/SkipsModelValidations
@@ -162,6 +163,16 @@ module DeletionPipeline
     # The audit records stay under their obligation, already without a link
     # to the account (the foreign keys empty user_id). The window starts now.
     # A stored ID image goes at once.
+    # The provider of a guardian's ID check deletes its copy too: a session
+    # that is still there, and the face template it kept. The consent row
+    # goes now, so the job gets the two ids and not the row.
+    def erase_guardian_id_checks!(user)
+      GuardianConsent.where(user_id: user.id).where.not(digital_id_provider: nil).find_each do |consent|
+        open_session = consent.digital_id_session_id if consent.digital_id_deleted_at.nil?
+        EraseDigitalIdFacesJob.perform_later(consent.public_id, session_id: open_session)
+      end
+    end
+
     def keep_verification_audit!(user, now)
       verifications = Verification.where(user_id: user.id)
       verifications.where(document_purged_at: nil).find_each do |verification|

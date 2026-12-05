@@ -356,7 +356,7 @@ Weave never stores a value from the ID on this path: not on the attempt, not in 
 Set up Didit (console at business.didit.me):
 
 1. Make a KYC workflow: ID verification, liveness, face match. Set the minimum age to 13 for each country. Do not use "Apply age of majority". Leave Face Search on in the liveness step, for the duplicate face check. Leave biometric template retention off in the application: Weave asks for it in each delete call.
-2. Set a retention period (30 days) as a backstop for a delete call that never ran.
+2. Leave the data retention period at 1 year (App Settings, Data retention). It is the backstop for a delete call that never ran. Do not make it shorter than `digital_id.face_template_days`: the shorter period also ends the face templates.
 3. Add the webhook destination `https://<host>/webhooks/didit` and copy its secret.
 4. Make an API key that can read, make and delete sessions.
 5. Put the three values in the environment (agenix `weave-env.age`) and restart the service.
@@ -370,7 +370,7 @@ Didit stores its data in the EU (AWS, Ireland). It has no US region. The data pa
 
 This finds two things that the Knot does not: one person with two different IDs, and a member who does the guardian's check with their own face.
 
-A template is biometric data. Weave deletes it sooner than the period in three cases (`EraseDigitalIdFacesJob`, and `privacy_erasure` for a session that is still there): the account is deleted, the guardian takes the consent back, or the consent is purged. Didit's own data retention period (console, App Settings, Data retention) is a second limit on the template: the shorter period counts. The member page and the guardian page tell the person about the template before the check. With `face_template_days: 0`, Didit keeps nothing.
+A template is biometric data. Weave deletes it sooner than the period in three cases (`EraseDigitalIdFacesJob`, and `privacy_erasure` for a session that is still there): the account is deleted (the member's templates, and the session and the templates of each guardian's check), the guardian takes the consent back, or the consent is purged. Didit's own data retention period (console, App Settings, Data retention) is a second limit on the template: the shorter period counts. The member page and the guardian page tell the person about the template before the check. With `face_template_days: 0`, Didit keeps nothing.
 
 Not tested with a real face: the sandbox calls passed with a session that had no selfie (`face_retention_outcome: none`).
 
@@ -1348,11 +1348,12 @@ Proposal section 06 ("Data handling") and issue #94. Each kind of data has a wri
 
 ### The data-category registry
 
-`DataCategories` (`app/services/data_categories.rb`) lists the nine categories of the v0.8 matrix. Takeout and deletion both read it. The member-facing name and the legal basis of each category are in `config/locales/data_handling.en.yml` (`data_categories.<key>`).
+`DataCategories` (`app/services/data_categories.rb`) lists the nine categories of the v0.8 matrix, and `id_check_provider` for the data at the ID check provider. Takeout and deletion both read it. The member-facing name and the legal basis of each category are in `config/locales/data_handling.en.yml` (`data_categories.<key>`).
 
 | Category | On delete | Exported | Source models | Why / window |
 | --- | --- | --- | --- | --- |
 | `raw_id_images` | deleted | no | `Verification#id_document` | Purged 7 days after a pass. A stored image goes at once at deletion. |
+| `id_check_provider` | deleted | no | The session at the provider (`digital_id_session_id` on `Verification` and `GuardianConsent`) | Weave does not hold it. The provider deletes the photos, the selfie and the values after the result, and keeps a face template for `digital_id.face_template_days` (365) at most. Deletion erases the session and the templates. |
 | `account_profile` | deleted | yes | `User`, `EmailAddress`, `UserAddress`, sessions, magic links, Ahoy rows, group memberships, app grants and roles, OAuth tokens, takeouts, dormancy warnings, TC entries, PaperTrail rows | No obligation. |
 | `guardian_contact` | deleted | yes | `GuardianConsent` | Only while a minor takes part. Also deleted when the member turns 18. |
 | `demographics` | folded | no | `DemographicRecord` | `DemographicsVault.fold!`, then the sealed record goes. |
