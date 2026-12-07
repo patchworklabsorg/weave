@@ -360,7 +360,11 @@ Set up Didit (console at business.didit.me):
 3. Add the webhook destination `https://<host>/webhooks/didit` and copy its secret.
 4. Make an API key that can read, make and delete sessions.
 5. Put the three values in the environment (agenix `weave-env.age`) and restart the service.
-6. Turn the flag on for a test member first.
+6. The path is then open to every member on that host. To hold it back, turn `digital_id_off` on for everyone first, and turn it off for a test member.
+
+The live application has this setup since 2026-12-07: the workflow "Weave ID check" (`f5be5528-ca62-400f-988e-3ab3bebbb3ff`: passport, identity card, driving licence and residence permit only, minimum age 13) and the webhook destination "Weave production" (`status.updated`, v3).
+
+The sandbox application runs no real check: it mocks each provider and gives the result that the tester picks. It proves the calls and the mapping. It cannot prove a real document check, a face match or the duplicate face check. Test those against the live application.
 
 Didit stores its data in the EU (AWS, Ireland). It has no US region. The data page on patchworklabs.org must name Didit as a processor before members use the path.
 
