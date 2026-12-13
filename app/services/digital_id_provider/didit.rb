@@ -205,7 +205,7 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
 
     country = alpha2(item["issuing_state"])
     DigitalIdProvider::Reading.new(
-      document_type: document_type(item["document_type"]),
+      document_type: document_type(item["document_type"], country),
       issuing_country: country,
       document_number: item["document_number"].presence,
       national_id: item["personal_number"].presence,
@@ -216,7 +216,12 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
     )
   end
 
-  def document_type(text) = DOCUMENT_TYPES.find { |pattern, _type| text.to_s.match?(pattern) }&.last
+  # The US issues no national ID card: a US "Identity Card" is a state ID
+  # card, numbered by its state (VerificationIdentifiers).
+  def document_type(text, country = nil)
+    type = DOCUMENT_TYPES.find { |pattern, _type| text.to_s.match?(pattern) }&.last
+    type == "national_id_card" && country == "US" ? "state_id_card" : type
+  end
 
   # Didit gives three-letter country codes.
   def alpha2(code)

@@ -67,10 +67,13 @@ module DigitalIdProvider
 
     def us_driving_licence? = document_type == "driving_licence" && issuing_country == "US"
 
+    # A US document that its state numbers: the Knot needs the state.
+    def state_scoped? = issuing_country == "US" && VerificationIdentifiers::STATE_SCOPED_DOCUMENT_TYPES.include?(document_type)
+
     # A US driver's license, learner's permit or state ID with a US address:
     # the ID itself shows US residency (see ResidencyCheck::EVIDENCE_TYPES).
     def shows_us_residency?
-      issuing_country == "US" && %w[driving_licence national_id_card].include?(document_type) && issuing_region.present?
+      issuing_country == "US" && %w[driving_licence state_id_card].include?(document_type) && issuing_region.present?
     end
 
     # The country of the place of birth, two letters, when the text names it

@@ -150,11 +150,11 @@
                   This document does not show a place of birth
                 </label>
               </div>
-              <% if reading.nil? || (reading.us_driving_licence? && reading.issuing_region.nil?) %>
+              <% if reading.nil? || (reading.state_scoped? && reading.issuing_region.nil?) %>
                 <div class="field-group">
-                  <%= ids.label :issuing_region, class: "field-label" do %>US state (two letters) <span class="optional">(US driving licence only)</span><% end %>
+                  <%= ids.label :issuing_region, class: "field-label" do %>US state (two letters) <span class="optional">(US driving licence or state ID only)</span><% end %>
                   <%= ids.text_field :issuing_region, value: typed[:issuing_region], maxlength: 2, aria: { describedby: "issuing_region_hint" }, class: "field" %>
-                  <p id="issuing_region_hint" class="field-hint">The provider did not give the state. Each state numbers its own licences.</p>
+                  <p id="issuing_region_hint" class="field-hint">The provider did not give the state. Each state numbers its own licences and ID cards.</p>
                 </div>
               <% end %>
             <% end %>

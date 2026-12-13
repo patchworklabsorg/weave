@@ -122,6 +122,18 @@ RSpec.describe DigitalIdProvider::Didit do
       end
     end
 
+    it "reads a US identity card as a state ID card, with its state" do
+      stubs.get("/v3/session/1111-aaaa/decision/") do
+        [200, json, decision(document_type: "Identity Card", issuing_state: "USA", personal_number: nil, place_of_birth: nil,
+                             parsed_address: { region: "Vermont", country: "US" })]
+      end
+
+      reading = provider.check(verification).reading
+      expect(reading).to have_attributes(document_type: "state_id_card", issuing_country: "US", issuing_region: "VT")
+      expect(reading).to be_state_scoped
+      expect(reading).to be_shows_us_residency
+    end
+
     it "maps the statuses and gives no reading unless approved" do
       { "Not Started" => :pending, "In Progress" => :pending, "Declined" => :declined, "In Review" => :review,
         "Expired" => :expired, "Abandoned" => :expired, "Kyc Expired" => :expired, "Something New" => :pending
