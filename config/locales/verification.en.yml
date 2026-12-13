@@ -113,7 +113,7 @@ en:
       action: "See your verification"
       needs_resubmission:
         subject: "Your ID document has a problem"
-        body: "Hi %{first_name}, our identity team found a problem with the document you uploaded: %{note} Please upload a new document."
+        body: "Hi %{first_name}, our identity team found a problem with the document you uploaded: %{note} Please start again from your verification page."
       needs_resubmission_digital_id:
         subject: "Your ID check did not finish"
         body: "Hi %{first_name}, your ID check did not finish. %{note} You can start again on your verification page."
@@ -140,7 +140,7 @@ en:
         body: "Hi %{first_name}, you did not pass the verification call. Because this happened more than one time, our identity team lead will look at your attempts. We will email you."
       reverification_required:
         subject: "Verify your identity again"
-        body: "Hi %{first_name}, you must verify your identity again: %{reason} Until you pass a new call, you cannot use the programs that need verification. Upload an ID to start."
+        body: "Hi %{first_name}, you must verify your identity again: %{reason} Until you pass a new call, you cannot use the programs that need verification. Start from your verification page."
       escalation_retry_allowed:
         subject: "You can try verification again"
         body: "Hi %{first_name}, our identity team lead looked at your attempts. You can try again from %{retry_date}."

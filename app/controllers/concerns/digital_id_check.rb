@@ -18,7 +18,7 @@ module DigitalIdCheck
 
   # Starts the provider's check and redirects the member to it. When the
   # provider can't be reached, the attempt closes and the member can start
-  # again, with the provider or with an upload.
+  # again.
   def open_digital_id_check(verification)
     url = VerificationFlow.start_digital_id(verification, return_url: return_verification_digital_id_url)
     return redirect_to(url, allow_other_host: true) if url

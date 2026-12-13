@@ -14,12 +14,13 @@ class VerificationsController < ApplicationController
 
   def create
     digital = params[:verification_method].to_s == "digital_id_call"
+    return refuse_upload if !digital && DigitalIdProvider.available_to?(current_user)
+
     unless params[:data_notice_read] == "1"
       @form_errors = { (digital ? :digital_id : :data_notice_read) => t("verification.errors.data_notice") }
       return render_page_with_errors
     end
     return create_digital_id if digital
-    return refuse_upload if DigitalIdProvider.available_to?(current_user)
 
     if params[:id_document].blank?
       @form_errors = { id_document: t("verification.errors.document_missing") }
@@ -57,8 +58,11 @@ class VerificationsController < ApplicationController
   # While the digital ID check is open to the member, it is the only way to
   # verify. The upload form comes back only when the check is closed (the
   # off switch or the monthly credit limit).
+  # The page shows a :digital_id error in the check's card, which a member
+  # with a blocker does not see: they get it as :base.
   def refuse_upload
-    @form_errors = { digital_id: t("verification.errors.use_digital_id", provider: DigitalIdProvider.current.name) }
+    key = VerificationFlow.submission_blocker(current_user) ? :base : :digital_id
+    @form_errors = { key => t("verification.errors.use_digital_id", provider: DigitalIdProvider.current.name) }
     render_page_with_errors
   end
 

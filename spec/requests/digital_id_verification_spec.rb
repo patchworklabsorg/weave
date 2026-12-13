@@ -71,6 +71,41 @@ RSpec.describe "Digital ID verification", type: :request do
       expect(response.body).to include(I18n.t("verification.errors.use_digital_id", provider: "Fake ID"))
     end
 
+    it "shows the upload form when the monthly credit limit closes the path" do
+      use_fake_digital_id_provider
+      allow(DigitalIdUsage).to receive(:blocked?).and_return(true)
+      sign_in_via_magic_link(member)
+
+      get verification_path
+
+      expect(response.body).to include(I18n.t("verification.page.submit"))
+      expect(response.body).not_to include(I18n.t("verification.digital_id.submit", provider: "Fake ID"))
+    end
+
+    it "sends a member whose uploaded document came back to the check" do
+      use_fake_digital_id_provider
+      create(:verification, :awaiting_call, user: member, status: "needs_resubmission", resubmission_note: "Blurred.")
+      sign_in_via_magic_link(member)
+
+      get verification_path
+      expect(response.body).to include(I18n.t("verification.digital_id.submit", provider: "Fake ID"))
+      expect(response.body).not_to include(I18n.t("verification.page.resubmit"))
+
+      expect { post verification_path, params: }.to change(Verification, :count).by(1)
+      expect(member.reload.latest_verification.verification_method).to eq("digital_id_call")
+    end
+
+    it "shows the refusal to a member with a blocker" do
+      use_fake_digital_id_provider
+      create(:verification, :pre_review, user: member)
+      sign_in_via_magic_link(member)
+
+      post verification_path, params: { verification_method: "document_call", document_type: "passport" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(I18n.t("verification.errors.use_digital_id", provider: "Fake ID"))
+    end
+
     it "starts an attempt and sends the member to the provider" do
       provider = use_fake_digital_id_provider
       sign_in_via_magic_link(member)
