@@ -134,7 +134,7 @@
             </div>
             <div class="field-group">
               <%= ids.label :document_type, "Document type", class: "field-label" %>
-              <%= ids.select :document_type, Verification::DOCUMENT_TYPES.map { |type| [type.humanize, type] },
+              <%= ids.select :document_type, Verification::DOCUMENT_TYPES.map { |type| [t("verification.page.document_types.#{type}"), type] },
                     { selected: typed[:document_type].presence || @verification.document_type }, class: "field" %>
             </div>
             <div class="field-group">
@@ -146,9 +146,9 @@
               <%= ids.text_field :document_number, value: typed[:document_number], class: "field" %>
             </div>
             <div class="field-group">
-              <%= ids.label :issuing_region, class: "field-label" do %>US state (two letters) <span class="optional">(US driving licence only)</span><% end %>
+              <%= ids.label :issuing_region, class: "field-label" do %>US state (two letters) <span class="optional">(US driving licence or state ID card only)</span><% end %>
               <%= ids.text_field :issuing_region, value: typed[:issuing_region], maxlength: 2, aria: { describedby: "issuing_region_hint" }, class: "field" %>
-              <p id="issuing_region_hint" class="field-hint">Each state numbers its own licences.</p>
+              <p id="issuing_region_hint" class="field-hint">Each state numbers its own licences and ID cards.</p>
             </div>
             <div class="field-group">
               <%= ids.label :country_of_birth, "Country of birth (two letters)", class: "field-label" %>

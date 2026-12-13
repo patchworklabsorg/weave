@@ -174,6 +174,13 @@ RSpec.describe KnotChanges do
                                                          identifiers: name_ids).errors).to include(:note)
     end
 
+    it "needs the state of a US state ID card whose number is typed, whatever the evidence" do
+      ids = name_ids(document_type: "state_id_card", issuing_country: "US", document_number: "S1234567")
+
+      expect(described_class.request_name_change(member, by: asker, evidence: "change_of_name_record", note: "x",
+                                                         identifiers: ids).errors).to include(:issuing_region)
+    end
+
     it "needs a member who passed verification" do
       expect(described_class.request_name_change(create(:user), by: asker, evidence: "change_of_name_record",
                                                                 note: "x", identifiers: name_ids)).not_to be_success

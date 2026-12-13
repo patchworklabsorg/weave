@@ -104,7 +104,8 @@ class Verification < ApplicationRecord
   # The government photo IDs Weave accepts. "other" is gone (2026-11-08): it
   # let a member show any document, so one person could pass with several
   # unrelated IDs. Older attempts and the seeds keep it (LEGACY_DOCUMENT_TYPES).
-  DOCUMENT_TYPES = %w[passport national_id_card driving_licence residence_permit].freeze
+  # state_id_card is a US state ID card (not a licence), US only.
+  DOCUMENT_TYPES = %w[passport national_id_card driving_licence state_id_card residence_permit].freeze
   LEGACY_DOCUMENT_TYPES = %w[other].freeze
   # What Weave stores: IdDocumentConverter turns every accepted upload (JPEG,
   # PNG, HEIC/HEIF, PDF) into one of these at upload.

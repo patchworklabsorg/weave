@@ -86,6 +86,33 @@ RSpec.describe VerificationIdentifiers do
     end
   end
 
+  describe "a US state ID card" do
+    let(:card) { params.merge(document_type: "state_id_card", issuing_country: "us") }
+
+    it "needs the state" do
+      expect(described_class.from_params(card).errors).to eq(issuing_region: I18n.t("knot.errors.issuing_region_required"))
+    end
+
+    it "accepts a two-letter state and is state-scoped" do
+      expect(described_class.from_params(card.merge(issuing_region: "ma")))
+        .to have_attributes(issuing_region: "MA", valid?: true, state_scoped?: true, us_driving_licence?: false)
+    end
+
+    it "is US only" do
+      expect(described_class.from_params(card.merge(issuing_country: "DE", issuing_region: "MA")).errors)
+        .to eq(issuing_country: I18n.t("knot.errors.us_only_document"))
+    end
+
+    it "is a known document type" do
+      expect(Verification::DOCUMENT_TYPES).to include("state_id_card")
+    end
+
+    it "refuses a national identity card from the US" do
+      expect(described_class.from_params(params.merge(document_type: "national_id_card", issuing_country: "us")).errors)
+        .to eq(document_type: I18n.t("knot.errors.no_us_national_id_card"))
+    end
+  end
+
   it "hides the values when inspected or logged" do
     identifiers = described_class.from_params(params)
 

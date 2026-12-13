@@ -65,7 +65,7 @@
       </ol>
       <dl class="dl dl-stack">
         <%= dl_row "Method", @verification.verification_method.humanize %>
-        <%= dl_row "Document", @verification.document_type&.humanize || "none" %>
+        <%= dl_row "Document", @verification.document_type ? t("verification.page.document_types.#{@verification.document_type}", default: @verification.document_type.humanize) : "none" %>
         <%= dl_row "Image" do %><% if @verification.document_stored? %>stored, encrypted<% elsif @verification.document_purged_at %>purged <%= time_label(@verification.document_purged_at) %><% else %>none<% end %><% end %>
         <% if @verification.knot && current_user.identity_team && current_user.admin? %>
           <%= dl_row("Knot") do %>

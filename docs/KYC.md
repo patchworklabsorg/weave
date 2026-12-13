@@ -843,7 +843,7 @@ The Knot carries exactly two pieces of state: the blacklist flag and the program
 
 | Kind | Strength | Input |
 | --- | --- | --- |
-| `document` | strong | document type + issuing country + document number. A US driving licence uses `US-<state>` as the country |
+| `document` | strong | document type + issuing country + document number. A US driving licence or a US state ID card uses `US-<state>` as the country |
 | `national_id` | strong | issuing country + national identity number (only where the country issues one for life) |
 | `birth` | medium | the full name, and the full name with one word left out + date of birth + country of birth |
 | `soft` | soft | the full name, and each pair of its words + date of birth |
@@ -859,10 +859,11 @@ All names are normalized first (below). The birth forms leave out one word at a 
 
 A person can hold several government IDs, for example a national ID card and a passport from one country, and a passport from a second country. The Knot links them like this:
 
-- Weave accepts a passport, a national identity card, a driving licence or a residence permit (`Verification::DOCUMENT_TYPES`). "Other official photo ID" is no longer accepted for a new attempt (2026-11-08). Older attempts and the seeds keep `other` (`LEGACY_DOCUMENT_TYPES`).
+- Weave accepts a passport, a national identity card, a driving licence, a US state ID card or a residence permit (`Verification::DOCUMENT_TYPES`). A US state ID card (`state_id_card`, added 2026-12-13) is US only: with another issuing country the identifiers are not valid. Before it existed, a verifier had to record a state ID card as `national_id_card`. "Other official photo ID" is no longer accepted for a new attempt (2026-11-08). Older attempts and the seeds keep `other` (`LEGACY_DOCUMENT_TYPES`).
 - Some countries print one national identity number for life on both the passport and the ID card (`lifetime_national_id_countries` in `config/kyc/knot.yml`, Poland's PESEL for example). For an ID from one of these countries, the verifier must type the number, or confirm that this document does not show it. The number gives a strong `national_id` hash, so the ID card and the passport of one person match.
 - Documents from two different countries share no strong hash. The birth digests connect them: name, birth date and country of birth together almost never belong to two people. The verifier types the country of the place of birth from the ID, or confirms that the ID does not show one (a US driving licence, for example). A Polish passport and a US passport of one person born in Poland give the same birth digests.
 - Each US state numbers its own driving licences, so the same number can belong to two people in two states. A US driving licence needs the state, and its document digest includes it. Before 2026-11-08 the digest had no state. Weave still looks up that older digest (`KnotHasher.legacy_digests`) but never stores it. A match to it together with a soft match to the same Knot (the same number, name and birth date) counts as strong, and the Knot gets the new digest with the state. A match to it alone counts as soft.
+- Each US state also numbers its own state ID cards. A US state ID card (`state_id_card`) needs the state too, and its document digest uses `US-<state>` (`VerificationIdentifiers#state_scoped?`). The document type stays in the digest, so a state ID card and a driving licence with the same number and state never share a digest. Before 2026-12-13 Weave had no state ID card type, so verifiers recorded a US state ID card as `national_id_card` from the US, without the state. A state ID card looks up that older digest as a legacy digest, like a licence (soft alone, strong with a name and birth date match). A national identity card from the US is now refused, because the US issues none.
 - Knots from before 2026-11-08 have no birth digests, and Weave can't add them without the plain values. A match to such a Knot can only be soft.
 
 Normalization (tested in `spec/services/knot_hasher_spec.rb`):
