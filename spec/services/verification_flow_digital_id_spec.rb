@@ -337,6 +337,13 @@ RSpec.describe VerificationFlow do
       expect(verification.events.find_by(kind: "decided").data).to include("outcome" => "verified", "automatic" => true)
     end
 
+    it "does not count a pass with no call as met by another verifier" do
+      approve(digital_id_reading(place_of_birth: "Berlin, Germany"))
+
+      check = IdentityGovernance.preconditions(member.reload).find { |item| item.key == :verified }
+      expect(check).to have_attributes(met: false, detail: include("no call"))
+    end
+
     it "counts no place of birth on the ID as not shown" do
       expect(approve(digital_id_reading(place_of_birth: nil))).to be_verified
     end
@@ -393,7 +400,11 @@ RSpec.describe VerificationFlow do
       }.each do |place, country|
         expect(digital_id_reading(place_of_birth: place).country_of_birth).to eq(country), "#{place.inspect} should give #{country.inspect}"
       end
-      expect(digital_id_reading(issuing_country: "US", place_of_birth: "Georgia").country_of_birth).to eq("US")
+      expect(digital_id_reading(issuing_country: "US", place_of_birth: "Vermont").country_of_birth).to eq("US")
+      # Georgia is a state and a country: on a US passport "TBILISI, GEORGIA" is the country.
+      expect(digital_id_reading(issuing_country: "US", place_of_birth: "Georgia").country_of_birth).to be_nil
+      expect(digital_id_reading(issuing_country: "US", place_of_birth: "TBILISI, GEORGIA").country_of_birth).to be_nil
+      expect(digital_id_reading(issuing_country: "US", place_of_birth: "GEORGIA, U.S.A.").country_of_birth).to eq("US")
     end
   end
 

@@ -43,7 +43,9 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
       ENV["DIDIT_#{name.to_s.upcase}"].presence || Rails.application.credentials.dig(:didit, name).presence
     end
 
-    def configured? = setting(:api_key).present? && setting(:workflow_id).present?
+    # The webhook secret counts too: without it every webhook gets 401, and a
+    # member who closes the tab before the return never gets a result.
+    def configured? = %i[api_key workflow_id webhook_secret].all? { |name| setting(name).present? }
 
     # True when the webhook is from Didit: a fresh X-Timestamp and an
     # HMAC-SHA256 of the body with the webhook secret. X-Signature signs the
@@ -106,7 +108,20 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
   def check(verification)
     data = request(:get, "/v3/session/#{session_id(verification)}/decision/")
     state = STATES.fetch(data["status"].to_s, :pending)
+    state = :review if state == :approved && !full_check?(data)
     DigitalIdProvider::Check.new(state:, reading: (reading(data) if state == :approved))
+  end
+
+  # An approval counts only when it came from Weave's workflow and holds an
+  # approved liveness check and an approved face match. A workflow edited in
+  # the console without them would otherwise verify members on a document
+  # photo alone. Anything else waits for a person (:review).
+  def full_check?(data)
+    return false unless data["workflow_id"].to_s == self.class.setting(:workflow_id).to_s
+
+    %w[liveness_checks face_matches].all? do |part|
+      Array(data[part]).any? { |item| item.is_a?(Hash) && item["status"] == "Approved" }
+    end
   end
 
   # With keep_face_days, Didit deletes the session and keeps a template of

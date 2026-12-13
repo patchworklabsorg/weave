@@ -15,9 +15,11 @@ RSpec.describe DigitalIdProvider::Didit do
 
   def member = @member ||= build_stubbed(:user, p_id: "PWL0123456789")
 
-  def decision(status: "Approved", **item)
+  def decision(status: "Approved", workflow_id: "wf-1", liveness: "Approved", face_match: "Approved", **item)
     {
-      session_id: "1111-aaaa", status:,
+      session_id: "1111-aaaa", status:, workflow_id:,
+      liveness_checks: [{ node_id: "feature_liveness", status: liveness }],
+      face_matches: [{ node_id: "feature_face_match", status: face_match }],
       id_verifications: [{
         node_id: "feature_ocr_1", status: "Approved", verification_method: "document", document_type: "Identity Card",
         document_number: "CAA000000", personal_number: "99999999R", date_of_birth: "1980-01-01", issuing_state: "ESP",
@@ -28,8 +30,11 @@ RSpec.describe DigitalIdProvider::Didit do
   end
 
   describe ".configured?" do
-    it "needs the API key and the workflow" do
+    it "needs the API key, the workflow and the webhook secret" do
       expect(described_class).to be_configured
+
+      allow(described_class).to receive(:setting) { |name| { api_key: "key-1", workflow_id: "wf-1" }[name] }
+      expect(described_class).not_to be_configured
 
       allow(described_class).to receive(:setting).and_return(nil)
       expect(described_class).not_to be_configured
@@ -105,6 +110,14 @@ RSpec.describe DigitalIdProvider::Didit do
 
       expect(provider.check(verification).reading).to have_attributes(document_type: "driving_licence", issuing_country: "US",
                                                                       issuing_region: "VT", national_id: nil, place_of_birth: nil)
+    end
+
+    it "puts an approval without a liveness pass, a face match pass or Weave's workflow in review" do
+      [{ liveness: "Declined" }, { face_match: "In Review" }, { workflow_id: "wf-other" }].each do |change|
+        stubs.get("/v3/session/1111-aaaa/decision/") { [200, json, decision(**change)] }
+        check = described_class.new(connection: Faraday.new(url: described_class::BASE_URL) { |f| f.adapter :test, stubs }).check(verification)
+        expect(check).to have_attributes(state: :review, reading: nil), change.inspect
+      end
     end
 
     it "maps the statuses and gives no reading unless approved" do

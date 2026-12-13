@@ -35,7 +35,7 @@ module GuardianIdCheck
     def offered?(consent)
       user = consent&.user
       return false unless enabled? && consent&.granted? && !consent.id_checked? && user&.minor?
-      return false if consent.offline? || (consent.digital_id_checks >= MAX_CHECKS && !consent.id_check_open?)
+      return false if consent.offline? || consent.needs_review? || (consent.digital_id_checks >= MAX_CHECKS && !consent.id_check_open?)
 
       DigitalIdProvider.available_to?(user)
     end
@@ -49,12 +49,22 @@ module GuardianIdCheck
       provider = DigitalIdProvider.fetch!
       return nil if consent.digital_id_checks >= MAX_CHECKS
 
+      before = [consent.digital_id_session_id, consent.digital_id_checks]
       DigitalIdProvider.delete_session(consent) if consent.digital_id_session_id.present? && consent.digital_id_deleted_at.nil?
       session = provider.start(consent, return_url:)
-      consent.with_lock do
+      won = consent.with_lock do
+        # A second start at the same time (a double click) got here first.
+        next false unless [consent.digital_id_session_id, consent.digital_id_checks] == before && consent.digital_id_checks < MAX_CHECKS
+
         consent.update!(digital_id_provider: provider.key, digital_id_session_id: session.id, digital_id_started_at: Time.current,
                         digital_id_checks: consent.digital_id_checks + 1, digital_id_deleted_at: nil, id_check_result: nil)
+        true
       end
+      unless won
+        DigitalIdProvider.discard_session(session.id)
+        return nil
+      end
+
       DigitalIdUsageJob.perform_later
       session.url
     rescue DigitalIdProvider::Error => e

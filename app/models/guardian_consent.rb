@@ -108,6 +108,9 @@ class GuardianConsent < ApplicationRecord
   attr_accessor :token
 
   before_validation :normalize_guardian_fields
+  # Every revoke (the guardian, an admin, an offline consent that replaces
+  # this one) ends the guardian's ID check at the provider.
+  after_update_commit :forget_id_check, if: -> { saved_change_to_status? && revoked? }
 
   validates :guardian_name, presence: true, length: { maximum: 100 }
   validates :guardian_email, presence: true
@@ -268,6 +271,11 @@ class GuardianConsent < ApplicationRecord
   end
 
   private
+
+  def forget_id_check
+    DeleteGuardianIdSessionJob.perform_later(id) if digital_id_session_id.present?
+    EraseDigitalIdFacesJob.perform_later(public_id) if digital_id_provider.present?
+  end
 
   def normalize_guardian_fields
     self.guardian_name = guardian_name.to_s.strip.presence

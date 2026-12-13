@@ -81,8 +81,13 @@ module DigitalIdProvider
       parts = place_of_birth.to_s.split(/[,\/]/).map { |part| part.delete(".").strip }.reject(&:empty?)
       parts.reverse_each do |part|
         us_state = ResidencyCheck::US_STATES.any? { |_code, name| name.to_s.casecmp?(part) }
-        return "US" if us_state && issuing_country == "US"
-        next if us_state # "Georgia" on another country's document: a state or a country
+        if us_state
+          # "Georgia" is a state and a country: a person decides.
+          return nil if ISO3166::Country.find_country_by_any_name(part)
+          return "US" if issuing_country == "US"
+
+          next # a state name on another country's document
+        end
 
         country = (ISO3166::Country.find_country_by_alpha3(part) if part.match?(/\A[A-Za-z]{3}\z/)) ||
                   ISO3166::Country.find_country_by_any_name(part)
@@ -160,6 +165,16 @@ module DigitalIdProvider
     # keep_face false also deletes each face template of the person.
     def delete_session(subject, keep_face: true)
       fetch!.delete(subject, keep_face_days: (face_days if keep_face && face_days.positive?))
+    end
+
+    # Deletes a session that no row points at, for example the loser of two
+    # starts at the same time. Returns true. A failure is logged, not raised.
+    def discard_session(session_id, keep_face: false)
+      delete_session(Struct.new(:digital_id_session_id).new(session_id), keep_face:)
+      true
+    rescue Error => e
+      Rails.logger.error("Digital ID session not discarded: #{e.message}")
+      true
     end
 
   end

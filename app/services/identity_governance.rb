@@ -119,7 +119,10 @@ module IdentityGovernance
 
     def preconditions(user)
       latest = user.latest_verification
-      verified = user.identity_verified? && latest.verifier_id != user.id
+      # A verifier must have met another verifier on a call: a pass by the
+      # digital ID provider with no call does not count.
+      automatic = user.identity_verified? && latest.automatic_pass?
+      verified = user.identity_verified? && !automatic && latest.verifier_id != user.id
       age = user.age_in_years
       minimum = IdentityGovernanceSettings.verifier_minimum_age
       age_exception = IdentityGovernanceSettings.verifier_age_exceptions.include?(user.p_id.to_s)
@@ -128,8 +131,9 @@ module IdentityGovernance
         Precondition.new(
           key: :verified, met: verified,
           detail: if verified
-                    by = latest.automatic_pass? ? "the ID check provider, with no call" : (latest.verifier&.full_name || "a deleted user")
-                    "Verified on #{latest.decided_at&.to_date&.iso8601} by #{by}."
+                    "Verified on #{latest.decided_at&.to_date&.iso8601} by #{latest.verifier&.full_name || 'a deleted user'}."
+                  elsif automatic
+                    "Verified by the ID check provider with no call. A verifier needs a pass on a call with another verifier."
                   else
                     "Not verified by another verifier. Status: #{user.verification_status.humanize.downcase}."
                   end

@@ -127,16 +127,24 @@ module VerificationFlow
     # again. Returns the URL that the member opens, or nil when the provider
     # can't be reached. A session from before is deleted at the provider.
     def start_digital_id(verification, return_url:)
-      return nil unless verification.digital_id_pending? && DigitalIdProvider.available?
+      return nil unless verification.digital_id_pending? && DigitalIdProvider.available_to?(verification.user) && not_open_blocker.nil?
 
       provider = DigitalIdProvider.fetch!
-      DigitalIdProvider.delete_session(verification) if verification.digital_id_session_id.present?
+      before = verification.digital_id_session_id
+      DigitalIdProvider.delete_session(verification) if before.present?
       session = provider.start(verification, return_url:)
-      verification.with_lock do
-        return nil unless verification.digital_id_pending?
+      won = verification.with_lock do
+        # A second start at the same time (a double click) got here first.
+        next false unless verification.digital_id_pending? && verification.digital_id_session_id == before
 
         verification.update!(digital_id_provider: provider.key, digital_id_session_id: session.id)
         VerificationEvent.record!(verification, :digital_id_started, actor: verification.user, provider: provider.key)
+        true
+      end
+      # Nothing points at the new session, so nothing would delete it later.
+      unless won
+        DigitalIdProvider.discard_session(session.id)
+        return nil
       end
       NotifyIdentityTeamJob.perform_later("digital_id_started", verification)
       DigitalIdUsageJob.perform_later
@@ -221,7 +229,8 @@ module VerificationFlow
         legal_name: reading.legal_name, date_of_birth: reading.date_of_birth,
         issuing_region: reading.issuing_region || issuing_region.to_s.strip.upcase.presence,
         country_of_birth: country_of_birth.to_s.strip.upcase.presence,
-        country_of_birth_absent: country_of_birth_absent || (country_of_birth.blank? && reading.place_of_birth.nil?)
+        # "No place of birth" only when the ID shows none: a city alone needs its country.
+        country_of_birth_absent: reading.place_of_birth.nil? && (country_of_birth_absent || country_of_birth.blank?)
       )
     end
 

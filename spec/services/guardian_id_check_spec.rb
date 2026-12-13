@@ -73,11 +73,43 @@ RSpec.describe GuardianIdCheck do
       expect(described_class.start(consent, return_url:)).to be_nil
     end
 
+    it "deletes its new session and records nothing when a start at the same time won" do
+      allow(provider).to receive(:start).and_wrap_original do |original, *args, **kwargs|
+        GuardianConsent.where(id: consent.id).update_all(digital_id_session_id: "other-start", digital_id_checks: 1) # rubocop:disable Rails/SkipsModelValidations
+        original.call(*args, **kwargs)
+      end
+
+      expect(described_class.start(consent, return_url:)).to be_nil
+      expect(consent.reload).to have_attributes(digital_id_session_id: "other-start", digital_id_checks: 1)
+      expect(provider.deleted.size).to eq(1)
+    end
+
+    it "is not offered, and a pass does not count, while the consent waits for an admin review" do
+      finish(guardian_reading)
+      expect(member.reload).to be_guardian_id_checked
+
+      consent.update!(flags: ["same_device"])
+      expect(member.reload).not_to be_guardian_id_checked
+
+      consent.update!(id_checked_at: nil, id_check_result: nil)
+      expect(described_class.offered?(consent)).to be(false)
+    end
+
     it "returns nil when the provider can't be reached" do
       provider.error = DigitalIdProvider::Error.new("down")
 
       expect(described_class.start(consent, return_url:)).to be_nil
       expect(consent.reload.digital_id_session_id).to be_nil
+    end
+  end
+
+  describe "a revoke" do
+    it "deletes the session and the face template at the provider, also when an admin revokes" do
+      started
+
+      expect { GuardianConsentFlow.revoke(consent, by: create(:user, :superadmin)) }
+        .to have_enqueued_job(DeleteGuardianIdSessionJob).with(consent.id)
+        .and have_enqueued_job(EraseDigitalIdFacesJob).with(consent.public_id)
     end
   end
 
