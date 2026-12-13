@@ -14,6 +14,8 @@ class VerificationsController < ApplicationController
 
   def create
     digital = params[:verification_method].to_s == "digital_id_call"
+    return refuse_upload if !digital && DigitalIdProvider.available_to?(current_user)
+
     unless params[:data_notice_read] == "1"
       @form_errors = { (digital ? :digital_id : :data_notice_read) => t("verification.errors.data_notice") }
       return render_page_with_errors
@@ -53,6 +55,17 @@ class VerificationsController < ApplicationController
     render_page_with_errors
   end
 
+  # While the digital ID check is open to the member, it is the only way to
+  # verify. The upload form comes back only when the check is closed (the
+  # off switch or the monthly credit limit).
+  # The page shows a :digital_id error in the check's card, which a member
+  # with a blocker does not see: they get it as :base.
+  def refuse_upload
+    key = VerificationFlow.submission_blocker(current_user) ? :base : :digital_id
+    @form_errors = { key => t("verification.errors.use_digital_id", provider: DigitalIdProvider.current.name) }
+    render_page_with_errors
+  end
+
   def load_page
     @latest = current_user.latest_verification
     @status = current_user.verification_status
@@ -63,6 +76,7 @@ class VerificationsController < ApplicationController
     @residency_latest = current_user.residency_checks.order(:created_at, :id).last
     @residency_blocker = ResidencyFlow.submission_blocker(current_user)
     @digital_id_provider = DigitalIdProvider.current if DigitalIdProvider.available_to?(current_user)
+    @upload_form = @blocker.nil? && @digital_id_provider.nil?
   end
 
   def render_page_with_errors

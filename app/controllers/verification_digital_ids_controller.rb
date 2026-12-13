@@ -16,7 +16,7 @@ class VerificationDigitalIdsController < ApplicationController
     open_digital_id_check(@verification)
   end
 
-  # "Stop this check": the member wants to start again, or to upload.
+  # "Stop this check": the member wants to start again.
   def destroy
     if @verification&.digital_id_pending? && VerificationFlow.close_digital_id(@verification, reason: :cancelled, actor: current_user)
       redirect_to verification_path, notice: t("verification.digital_id.cancelled")
