@@ -174,7 +174,7 @@ Weave is the reference implementation of the Patchwork design system. Read `docs
 ## Deployment
 Production runs as Docker containers on the `alastor` NixOS host. The image is built on Ruby Alpine (`Dockerfile`). Thruster handles HTTP acceleration inside the image.
 
-- The infra repo (`~/dev/infra`, module `modules/weave/default.nix`) defines the containers. Deploy infra changes with `deploy .#alastor --remote-build --skip-checks`.
+- The infra repo (`~/dev/infra`, module `modules/weave/default.nix`) defines the containers. Deploy infra changes with `deploy .#alastor --skip-checks`. Never add `--remote-build`: alastor has `max-jobs = 0` and refuses every build, so remus builds the closure and copies it.
 - Production deploys are manual: `bin/deploy-local` (primary) or `gh workflow run deploy.yml` (fallback). A push to `main` does not deploy production.
 - Runtime env vars (for example `RAILS_MASTER_KEY`, `MAPBOX_ACCESS_TOKEN`) live in the agenix secrets `secrets/weave-env.age` and `secrets/weave-staging-env.age` in the infra repo, not in this repo. A container reads its env file only at start, so restart the service after a secret change.
 

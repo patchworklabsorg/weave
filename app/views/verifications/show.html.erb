@@ -88,7 +88,7 @@
     </div>
   </section>
 
-  <% if @blocker.nil? %>
+  <% if @upload_form %>
     <section class="card">
       <div class="card-header">
         <h2 class="card-title"><%= t("verification.page.steps_title") %></h2>
@@ -188,6 +188,7 @@
             <%= t("verification.digital_id.face_template", provider: provider_name, count: DigitalIdProvider.face_days) if DigitalIdProvider.face_days.positive? %>
             <%= link_to t("verification.data_page_link"), Weave.data_page_url, class: "link", target: "_blank", rel: "noopener" %>
           </p>
+          <p class="text-ink-soft"><%= t("knot.member.notice") %></p>
         </div>
 
         <%= form_with url: verification_path, method: :post, class: "space-y-5", data: { turbo: false } do |form| %>
@@ -209,7 +210,7 @@
               <% end %>
             </div>
           </div>
-          <%= form.submit t("verification.digital_id.submit", provider: provider_name), class: "btn btn-secondary btn-block" %>
+          <%= form.submit t("verification.digital_id.submit", provider: provider_name), class: "btn btn-primary btn-block" %>
         <% end %>
       </div>
     </section>

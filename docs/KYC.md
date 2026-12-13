@@ -306,7 +306,9 @@ The job purges both forms: the Lockbox copy and the sealed copy (`IdDocumentVaul
 
 ### Digital ID
 
-The digital ID path is a second way to do the first half of verification. An outside provider checks the member's ID in place of the upload and the pre-review. The live call stays. `verification_method` is `digital_id_call`.
+The digital ID path is the way to do the first half of verification. An outside provider checks the member's ID in place of the upload and the pre-review. `verification_method` is `digital_id_call`.
+
+While the path is open to a member (`DigitalIdProvider.available_to?`), it is the only way: `/verification` hides the upload form, and `VerificationsController#create` refuses an upload. The upload form comes back only when the path is closed: no provider keys, the `digital_id_off` flag for that member, or the monthly credit limit (`DigitalIdUsage.blocked?`).
 
 `DigitalIdProvider` (`app/services/digital_id_provider.rb`) is the interface. The first provider is Didit (`DigitalIdProvider::Didit`, didit.me). A provider implements `start`, `check`, `delete` and `form_action_origins`.
 

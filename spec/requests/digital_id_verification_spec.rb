@@ -45,6 +45,32 @@ RSpec.describe "Digital ID verification", type: :request do
       expect(response.headers["Content-Security-Policy"]).to match(/form-action 'self' https:\/\/id\.example/)
     end
 
+    it "hides the upload form while the path is open, and shows it when the path is closed" do
+      use_fake_digital_id_provider
+      sign_in_via_magic_link(member)
+
+      get verification_path
+      expect(response.body).not_to include(I18n.t("verification.page.submit"))
+      expect(response.body.scan("btn-primary").size).to eq(1)
+
+      Flipper.enable_actor(DigitalIdProvider::OFF_FLAG, member)
+      get verification_path
+      expect(response.body).to include(I18n.t("verification.page.submit"))
+    end
+
+    it "refuses an upload while the path is open" do
+      use_fake_digital_id_provider
+      sign_in_via_magic_link(member)
+      upload = { verification_method: "document_call", document_type: "passport", data_notice_read: "1",
+                 id_document: fixture_file_upload(Rails.root.join("spec/fixtures/files/id_document.png"), "image/png")
+}
+
+      expect { post verification_path, params: upload }.not_to change(Verification, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(I18n.t("verification.errors.use_digital_id", provider: "Fake ID"))
+    end
+
     it "starts an attempt and sends the member to the provider" do
       provider = use_fake_digital_id_provider
       sign_in_via_magic_link(member)

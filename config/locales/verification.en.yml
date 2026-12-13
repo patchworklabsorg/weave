@@ -37,7 +37,7 @@ en:
       needs_resubmission_digital_id: "Your ID check stopped. %{note}"
       submitted_digital_id: "Your ID check with %{provider} is not complete, or we wait for the result. If you did not finish it, open the check again."
       verified: "You are verified. You can use the programs that need verification."
-      reverification_required: "You must verify your identity again: %{reason} Upload an ID and join a new call. Your verification has no time limit. Only a change like this makes a new call necessary."
+      reverification_required: "You must verify your identity again: %{reason} Your verification has no time limit. Only a change like this makes a new check necessary."
       guardian_needed: "You are under 18. A parent or guardian must join your verification call. You cannot pass without them."
       guardian_consent_link: "First, ask them for consent."
       failed: "You did not pass the call. You can try again from %{retry_date}. A different person from our identity team will run your next call."
@@ -55,7 +55,7 @@ en:
     digital_id:
       provider_fallback: "the ID check provider"
       title: "Verify with %{provider}"
-      intro: "You can show your ID to %{provider}, an identity verification company, in place of an upload to us. We get no image of your ID."
+      intro: "%{provider}, an identity verification company, checks your ID for us. We get no image of your ID."
       steps:
         - "You go to the %{provider} page. You take a photo of your ID and a selfie."
         - "%{provider} checks the document. This usually takes a few minutes."
@@ -81,18 +81,18 @@ en:
       submit: "Continue to %{provider}"
       continue: "Open the check again"
       cancel: "Stop this check"
-      cancel_confirm: "Stop this check? You can start again, with %{provider} or with an upload."
+      cancel_confirm: "Stop this check? You can start again."
       cancelled: "The check was stopped. You can start again."
       returned: "Thank you. We read the result from %{provider}. This page shows it when it is ready."
-      unavailable: "We could not reach %{provider}. Try again later, or upload your ID."
+      unavailable: "We could not reach %{provider}. Try again later."
       # The note on a closed attempt. The member reads it.
       closed:
-        declined: "%{provider} could not confirm your ID. Start again, or upload your ID."
-        expired: "The check with %{provider} was not completed in time. Start again, or upload your ID."
+        declined: "%{provider} could not confirm your ID. Start again with a clear photo of your ID."
+        expired: "The check with %{provider} was not completed in time. Start again."
         cancelled: "You stopped the check with %{provider}."
-        unreadable: "%{provider} could not read all the values on your ID. Start again with a clear photo, or upload your ID."
+        unreadable: "%{provider} could not read all the values on your ID. Start again with a clear photo."
         details_mismatch: "The name or the date of birth on your ID is different from your account. Correct your account, then start again."
-        unavailable: "We could not reach %{provider}. Start again later, or upload your ID."
+        unavailable: "We could not reach %{provider}. Start again later."
     blockers:
       under_minimum_age: "You must be 13 or older."
       no_birthday: "Add your birthday to your account first."
@@ -106,6 +106,7 @@ en:
       data_notice: "Confirm that you read what we do with your data."
       digital_id_unavailable: "Digital ID is not available yet."
       document_missing: "Upload a photo or a scan of your ID."
+      use_digital_id: "Verify your ID with %{provider}. We do not take ID uploads at this time."
       document_unsupported: "We could not use this file. Upload a JPEG, PNG, HEIC or PDF of your ID, up to the size limit. If it is a PDF, put the ID on the first page."
     submitted: "We got your document."
     mailer:
