@@ -158,7 +158,7 @@ en:
         pre_review_started: "%{actor} took %{link} for pre-review."
         pre_review_taken_over: "%{actor} took over the pre-review of %{link}."
         document_approved: "%{actor} marked the document OK on %{link}. Next: agree a call time with the member."
-        document_rejected: "%{actor} sent the document back on %{link}. The member must upload a new one."
+        document_rejected: "%{actor} sent the document back on %{link}. The member must start again."
         scheduling_dm_opened: "Weave opened a group DM with the member and %{actor} to agree the call time for %{link}."
         call_scheduled: "%{actor} set the call for %{at} on %{link}."
         decided: "%{actor} recorded the call on %{link}: %{outcome}."
