@@ -410,7 +410,7 @@ module VerificationFlow
       # A fail stores no hashes, so it checks only the basic fields, not the
       # ones the Knot needs (national ID, state, country of birth).
       if identifiers && outcome != "verified"
-        identifiers.errors.slice(*VerificationIdentifiers::REQUIRED).each { |key, message| errors[:"identifiers_#{key}"] = message }
+        identifiers.basic_errors.slice(*VerificationIdentifiers::REQUIRED).each { |key, message| errors[:"identifiers_#{key}"] = message }
       end
       errors
     end

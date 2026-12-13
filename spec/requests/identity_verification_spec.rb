@@ -520,6 +520,14 @@ RSpec.describe "Identity verification pages", type: :request do
         expect(flash[:alert]).to include(I18n.t("knot.errors.us_only_document"))
         expect(verification.reload).to be_call_scheduled
       end
+
+      it "still records a fail with an issuing country other than the US" do
+        patch decide_identity_verification_path(verification),
+              params: params.deep_merge(outcome: "failed", reason: "Not the person on the ID.",
+                                        identifiers: card.merge(issuing_country: "CA", country_of_birth_absent: "1"))
+
+        expect(verification.reload).to be_failed
+      end
     end
 
     it "shows which field differs after a mismatch and keeps the typed entry" do

@@ -58,15 +58,26 @@ VerificationIdentifiers = Data.define(:document_type, :issuing_country, :documen
   end
 
   # Error messages by field. Empty when the identifiers can be used.
-  def errors
-    found = self.class::REQUIRED.select { |key| public_send(key).nil? }.index_with("is required")
-    found[:issuing_country] = "must be a two-letter country code" if issuing_country && !issuing_country.match?(self.class::TWO_LETTERS)
-    found[:document_type] = "is not a known document type" if document_type && Verification::DOCUMENT_TYPES.exclude?(document_type)
+  def errors = basic_errors.merge(document_scope_errors) { |_key, basic, _scope| basic }
+
+  # A document type that the issuing country does not issue. A pass or a
+  # name change refuses it. A fail stores no hashes, so it does not check it
+  # (VerificationFlow), and a verifier can always record a fail.
+  def document_scope_errors
+    found = {}
     if issuing_country && issuing_country != "US" && self.class::US_ONLY_DOCUMENT_TYPES.include?(document_type)
       found[:issuing_country] = I18n.t("knot.errors.us_only_document")
     end
     # The US issues no national identity card. A US card is a state ID card.
     found[:document_type] = I18n.t("knot.errors.no_us_national_id_card") if document_type == "national_id_card" && issuing_country == "US"
+    found
+  end
+
+  # Every check except document_scope_errors.
+  def basic_errors
+    found = self.class::REQUIRED.select { |key| public_send(key).nil? }.index_with("is required")
+    found[:issuing_country] = "must be a two-letter country code" if issuing_country && !issuing_country.match?(self.class::TWO_LETTERS)
+    found[:document_type] = "is not a known document type" if document_type && Verification::DOCUMENT_TYPES.exclude?(document_type)
     found[:date_of_birth] = "is not a date" if date_of_birth == :invalid
     found[:national_id] = I18n.t("knot.errors.national_id_required") if national_id_missing?
     if state_scoped? && issuing_region.nil?
