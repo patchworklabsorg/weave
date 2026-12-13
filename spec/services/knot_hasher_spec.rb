@@ -186,6 +186,30 @@ RSpec.describe KnotHasher do
     end
   end
 
+  describe "US state ID cards" do
+    def card(state, number: "S1234567") = identifiers(document_type: "state_id_card", issuing_country: "US", issuing_region: state, document_number: number)
+
+    def document(ids) = described_class.digests(ids).find { |found| found.kind == "document" }.digest
+
+    it "puts the state in the document digest" do
+      scoped = OpenSSL::HMAC.hexdigest("SHA256", described_class.pepper,
+                                       ["document", "state_id_card", "US-MA", "S1234567"].join(described_class::SEPARATOR))
+
+      expect(document(card("MA"))).to eq(scoped)
+      expect(document(card("MA"))).not_to eq(document(card("NY")))
+    end
+
+    it "never shares a digest with a driving licence of the same number and state" do
+      licence = identifiers(document_type: "driving_licence", issuing_country: "US", issuing_region: "MA", document_number: "S1234567")
+
+      expect(document(card("MA"))).not_to eq(document(licence))
+    end
+
+    it "has no older digest without the state" do
+      expect(described_class.legacy_digests(card("MA"))).to eq([])
+    end
+  end
+
   describe ".pepper" do
     it "uses knot.pepper from the credentials when it is set" do
       allow(Rails.application.credentials).to receive(:dig).and_call_original

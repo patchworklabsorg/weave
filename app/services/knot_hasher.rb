@@ -12,8 +12,9 @@ require "openssl"
 #
 # Kinds:
 # - "document" (strong): document type + issuing country + document number.
-#   A US driving licence adds the state ("US-CA"), because each state numbers
-#   its own licences.
+#   A US driving licence or a US state ID card adds the state ("US-CA"),
+#   because each state numbers its own licences and ID cards. The type stays
+#   in the digest, so a licence and a state ID card never share a digest.
 # - "national_id" (strong): issuing country + national identity number, where
 #   the country issues one for life.
 # - "soft": normalized legal name + date of birth. It collides, so it can only
@@ -86,7 +87,8 @@ module KnotHasher
     # Digests that Weave only looks up and never stores. Before 2026-11-08 a
     # US driving licence was hashed without its state. Two states can give
     # the same number, so a match to that older digest only counts as soft
-    # (see KnotLinker.match).
+    # (see KnotLinker.match). A state ID card was never hashed without its
+    # state, so it has no legacy digest.
     def legacy_digests(identifiers)
       return [] unless identifiers.us_driving_licence? && identifiers.document_number.present?
 
@@ -164,7 +166,7 @@ module KnotHasher
     def country(value) = value.to_s.strip.upcase
 
     def document_country(identifiers)
-      return country(identifiers.issuing_country) unless identifiers.us_driving_licence?
+      return country(identifiers.issuing_country) unless identifiers.state_scoped?
 
       "US-#{country(identifiers.issuing_region)}"
     end
