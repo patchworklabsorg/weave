@@ -30,11 +30,13 @@ RSpec.describe DigitalIdProvider::Didit do
   end
 
   describe ".configured?" do
-    it "needs the API key, the workflow and the webhook secret" do
+    it "needs the API key and the workflow, and the webhook secret to open the path" do
       expect(described_class).to be_configured
+      expect(provider).to be_ready
 
       allow(described_class).to receive(:setting) { |name| { api_key: "key-1", workflow_id: "wf-1" }[name] }
-      expect(described_class).not_to be_configured
+      expect(described_class).to be_configured
+      expect(provider).not_to be_ready
 
       allow(described_class).to receive(:setting).and_return(nil)
       expect(described_class).not_to be_configured
@@ -112,8 +114,8 @@ RSpec.describe DigitalIdProvider::Didit do
                                                                       issuing_region: "VT", national_id: nil, place_of_birth: nil)
     end
 
-    it "puts an approval without a liveness pass, a face match pass or Weave's workflow in review" do
-      [{ liveness: "Declined" }, { face_match: "In Review" }, { workflow_id: "wf-other" }].each do |change|
+    it "puts an approval without a liveness pass or a face match pass in review" do
+      [{ liveness: "Declined" }, { face_match: "In Review" }, { liveness: nil }].each do |change|
         stubs.get("/v3/session/1111-aaaa/decision/") { [200, json, decision(**change)] }
         check = described_class.new(connection: Faraday.new(url: described_class::BASE_URL) { |f| f.adapter :test, stubs }).check(verification)
         expect(check).to have_attributes(state: :review, reading: nil), change.inspect

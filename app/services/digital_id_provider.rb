@@ -82,7 +82,8 @@ module DigitalIdProvider
       parts.reverse_each do |part|
         us_state = ResidencyCheck::US_STATES.any? { |_code, name| name.to_s.casecmp?(part) }
         if us_state
-          # "Georgia" is a state and a country: a person decides.
+          # "Georgia" is a state and a country, and ISO gives Puerto Rico and
+          # the other territories their own code: a person decides.
           return nil if ISO3166::Country.find_country_by_any_name(part)
           return "US" if issuing_country == "US"
 
@@ -100,6 +101,8 @@ module DigitalIdProvider
 
   class Base
     def key = raise(NotImplementedError)
+
+    def ready? = true
 
     def name = raise(NotImplementedError)
 
@@ -131,7 +134,9 @@ module DigitalIdProvider
 
     def current = @current || (Didit.new if Didit.configured?)
 
-    def available? = !current.nil?
+    # The provider must also be able to tell Weave a result (Didit: the
+    # webhook secret). Deleting sessions works without that.
+    def available? = !current.nil? && current.ready?
 
     # The member can choose the path: a provider is on, the member does not
     # have the off flag, and the free credit of the month is not used up (when
@@ -168,11 +173,13 @@ module DigitalIdProvider
     end
 
     # Deletes a session that no row points at, for example the loser of two
-    # starts at the same time. Returns true. A failure is logged, not raised.
-    def discard_session(session_id, keep_face: false)
-      delete_session(Struct.new(:digital_id_session_id).new(session_id), keep_face:)
+    # starts at the same time. Never a privacy erasure: that would also
+    # delete the person's other templates. The session was never opened, so
+    # it has no face to keep. Returns true. A failure is logged, not raised.
+    def discard_session(session_id)
+      delete_session(Struct.new(:digital_id_session_id).new(session_id), keep_face: true)
       true
-    rescue Error => e
+    rescue => e
       Rails.logger.error("Digital ID session not discarded: #{e.message}")
       true
     end

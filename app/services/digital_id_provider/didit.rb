@@ -43,9 +43,7 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
       ENV["DIDIT_#{name.to_s.upcase}"].presence || Rails.application.credentials.dig(:didit, name).presence
     end
 
-    # The webhook secret counts too: without it every webhook gets 401, and a
-    # member who closes the tab before the return never gets a result.
-    def configured? = %i[api_key workflow_id webhook_secret].all? { |name| setting(name).present? }
+    def configured? = setting(:api_key).present? && setting(:workflow_id).present?
 
     # True when the webhook is from Didit: a fresh X-Timestamp and an
     # HMAC-SHA256 of the body with the webhook secret. X-Signature signs the
@@ -93,6 +91,11 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
 
   def name = "Didit"
 
+  # Without the webhook secret every webhook gets 401, and a member who
+  # closes the tab before the return never gets a result. The path stays
+  # closed, but deletes still run.
+  def ready? = self.class.setting(:webhook_secret).present?
+
   def form_action_origins = ["https://verify.didit.me"]
 
   def start(verification, return_url:)
@@ -112,16 +115,17 @@ class DigitalIdProvider::Didit < DigitalIdProvider::Base
     DigitalIdProvider::Check.new(state:, reading: (reading(data) if state == :approved))
   end
 
-  # An approval counts only when it came from Weave's workflow and holds an
-  # approved liveness check and an approved face match. A workflow edited in
-  # the console without them would otherwise verify members on a document
-  # photo alone. Anything else waits for a person (:review).
+  # An approval counts only when it holds an approved liveness check and an
+  # approved face match (docs.didit.me, the decision's liveness_checks and
+  # face_matches). A workflow edited in the console without them would
+  # otherwise verify members on a document photo alone. Anything else waits
+  # for a person (:review), and the log says which part was missing.
   def full_check?(data)
-    return false unless data["workflow_id"].to_s == self.class.setting(:workflow_id).to_s
-
-    %w[liveness_checks face_matches].all? do |part|
+    missing = %w[liveness_checks face_matches].reject do |part|
       Array(data[part]).any? { |item| item.is_a?(Hash) && item["status"] == "Approved" }
     end
+    Rails.logger.error("Didit approval without an approved #{missing.join(' and ')}: held for review") if missing.any?
+    missing.empty?
   end
 
   # With keep_face_days, Didit deletes the session and keeps a template of

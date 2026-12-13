@@ -572,7 +572,10 @@ module VerificationFlow
       now = Time.current
       waited = verification.awaiting_call?
       # The consent whose guardian passed the ID check, for a member under 18.
-      consent = (user.guardian_consents.granted.where.not(id_checked_at: nil).order(:granted_at).last if user.minor?)
+      consent = if user.minor?
+                  user.guardian_consents.granted.where.not(id_checked_at: nil).where.not(id: GuardianConsent.needs_review.select(:id))
+                      .order(:granted_at).last
+                end
       verification.assign_attributes(pre_reviewed_at: verification.pre_reviewed_at || now, document_type: reading.document_type,
                                      age_consistent: true, decision_reason: reason, decided_at: now, guardian_consent: consent)
       verification.verify_digital_id!

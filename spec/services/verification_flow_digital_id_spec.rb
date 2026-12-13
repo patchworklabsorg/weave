@@ -89,6 +89,19 @@ RSpec.describe VerificationFlow do
       expect(verification.reload.digital_id_session_id).not_to eq(first)
     end
 
+    it "deletes its new session, without a privacy erasure, when a start at the same time won" do
+      verification = submit.verification
+      allow(provider).to receive(:start).and_wrap_original do |original, *args, **kwargs|
+        Verification.where(id: verification.id).update_all(digital_id_session_id: "other-start") # rubocop:disable Rails/SkipsModelValidations
+        original.call(*args, **kwargs)
+      end
+
+      expect(described_class.start_digital_id(verification, return_url:)).to be_nil
+      expect(verification.reload.digital_id_session_id).to eq("other-start")
+      expect(provider.deleted.size).to eq(1)
+      expect(provider.kept_faces.values).to all(be_present)
+    end
+
     it "returns nil when the provider can't be reached, and reads the balance again" do
       verification = submit.verification
       provider.error = DigitalIdProvider::Error.new("down")
@@ -401,7 +414,7 @@ RSpec.describe VerificationFlow do
         expect(digital_id_reading(place_of_birth: place).country_of_birth).to eq(country), "#{place.inspect} should give #{country.inspect}"
       end
       expect(digital_id_reading(issuing_country: "US", place_of_birth: "Vermont").country_of_birth).to eq("US")
-      # Georgia is a state and a country: on a US passport "TBILISI, GEORGIA" is the country.
+      # Georgia is a state and a country, so a person decides.
       expect(digital_id_reading(issuing_country: "US", place_of_birth: "Georgia").country_of_birth).to be_nil
       expect(digital_id_reading(issuing_country: "US", place_of_birth: "TBILISI, GEORGIA").country_of_birth).to be_nil
       expect(digital_id_reading(issuing_country: "US", place_of_birth: "GEORGIA, U.S.A.").country_of_birth).to eq("US")

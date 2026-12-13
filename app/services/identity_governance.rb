@@ -122,7 +122,7 @@ module IdentityGovernance
       # A verifier must have met another verifier on a call: a pass by the
       # digital ID provider with no call does not count.
       automatic = user.identity_verified? && latest.automatic_pass?
-      verified = user.identity_verified? && !automatic && latest.verifier_id != user.id
+      verified = call_verified?(user) && latest.verifier_id != user.id
       age = user.age_in_years
       minimum = IdentityGovernanceSettings.verifier_minimum_age
       age_exception = IdentityGovernanceSettings.verifier_age_exceptions.include?(user.p_id.to_s)
@@ -286,7 +286,11 @@ module IdentityGovernance
     # True before the first bootstrap, while no member of the identity team is
     # verified. Only then can bootstrap! run. After the first run it stays
     # closed for ever: later changes go through proposals.
-    def bootstrap_open? = !bootstrap_ran? && User.identity_team.none?(&:identity_verified?)
+    def bootstrap_open? = !bootstrap_ran? && User.identity_team.none? { |member| call_verified?(member) }
+
+    # Verified, and on a call: a pass by the digital ID provider with no call
+    # does not count for the identity team.
+    def call_verified?(user) = user.identity_verified? && !user.latest_verification&.automatic_pass?
 
     def bootstrap_ran? = IdentityGovernanceEvent.exists?(kind: "bootstrap_member_added")
 
@@ -391,7 +395,7 @@ module IdentityGovernance
     # in the circle (VerificationFlow.decide asks). Returns the error, or nil.
     # Every other member was verified before they joined (see preconditions).
     def bootstrap_decision_error(by, member)
-      return nil if by.nil? || by.identity_verified? || !bootstrap_member?(by)
+      return nil if by.nil? || call_verified?(by) || !bootstrap_member?(by)
       return nil if member && !member.identity_verified? && bootstrap_verifier_id(member) == by.id
 
       "You joined in the bootstrap and are not verified yet. You can only verify the person after you in the circle."

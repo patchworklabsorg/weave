@@ -606,7 +606,7 @@ class User < ApplicationRecord
     save!
     # The digital ID provider files face templates under the Weave ID. The
     # old one is never erased later, so erase its templates now.
-    EraseDigitalIdFacesJob.perform_later(old_pid) if verifications.where.not(digital_id_provider: nil).exists?
+    EraseDigitalIdFacesJob.perform_later(old_pid) if old_pid.present? && verifications.where.not(digital_id_provider: nil).exists?
     Rails.logger.info "Regenerated p_id for user #{email}: #{old_pid} -> #{p_id}"
     p_id
   end

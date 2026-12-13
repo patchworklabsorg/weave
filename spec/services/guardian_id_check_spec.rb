@@ -212,6 +212,20 @@ RSpec.describe GuardianIdCheck do
       expect(verification.events.where(kind: "digital_id_passed").count).to eq(1)
     end
 
+    it "passes a waiting attempt when an admin reviews a flagged consent the guardian passed" do
+      finish(guardian_reading)
+      consent.update!(flags: ["same_device"])
+      allow(provider).to receive(:check) do |subject|
+        DigitalIdProvider::Check.new(state: :approved, reading: subject.is_a?(GuardianConsent) ? guardian_reading : member_reading)
+      end
+      verification = member_attempt
+      expect(verification).to be_awaiting_call
+
+      GuardianConsentFlow.review(consent.reload, by: create(:user, :superadmin), note: "Spoke with the guardian.")
+
+      expect(verification.reload).to have_attributes(status: "verified", guardian_consent: consent)
+    end
+
     it "keeps a booked call" do
       verification = member_attempt
       verification.update_columns(status: "call_scheduled", call_scheduled_for: 2.days.from_now) # rubocop:disable Rails/SkipsModelValidations
