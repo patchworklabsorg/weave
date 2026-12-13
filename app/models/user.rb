@@ -604,6 +604,9 @@ class User < ApplicationRecord
     self.p_id = nil
     generate_p_id
     save!
+    # The digital ID provider files face templates under the Weave ID. The
+    # old one is never erased later, so erase its templates now.
+    EraseDigitalIdFacesJob.perform_later(old_pid) if old_pid.present? && verifications.where.not(digital_id_provider: nil).exists?
     Rails.logger.info "Regenerated p_id for user #{email}: #{old_pid} -> #{p_id}"
     p_id
   end
@@ -769,6 +772,12 @@ class User < ApplicationRecord
 
     pass.guardian_consent&.granted? || false
   end
+
+  # The guardian passed the provider's ID check, on a consent still granted
+  # (see GuardianIdCheck). With it, a member under 18 needs no call.
+  # A consent that waits for an admin review (GuardianConsentSignals flagged
+  # it, for example the member's own device) does not count until reviewed.
+  def guardian_id_checked? = guardian_consents.granted.where.not(id_checked_at: nil).where.not(id: GuardianConsent.needs_review.select(:id)).exists?
 
   # The request that stands: pending or granted.
   def current_guardian_consent = guardian_consents.live.order(created_at: :desc).first

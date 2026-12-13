@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 # The data-category registry: the nine categories of the v0.8 retention
-# matrix (proposal section 06, "What delete actually deletes"). Every piece of
+# matrix (proposal section 06, "What delete actually deletes") and one more
+# for the data at the ID check provider (docs/KYC.md, "Digital ID"), which
+# Weave does not hold but tells the provider to delete. Every piece of
 # data Weave holds about a member belongs to one category, and each category
 # answers three questions: can the member export it, what happens to it on
 # delete, and if it stays, under which obligation and for how long.
@@ -27,7 +29,13 @@ module DataCategories
     def name = I18n.t("data_categories.#{key}.name")
 
     # The text key of the legal basis for keeping it (or for deleting it).
-    def legal_basis_key = "data_categories.#{key}.legal_basis"
+    # A category can have a second text for a window that is turned off
+    # (legal_basis_without_window): the face template with 0 days.
+    def legal_basis_key
+      return "data_categories.#{key}.legal_basis_without_window" if key == "id_check_provider" && !DigitalIdProvider.face_days.positive?
+
+      "data_categories.#{key}.legal_basis"
+    end
 
     def legal_basis = I18n.t(legal_basis_key, **window_values)
 
@@ -38,7 +46,8 @@ module DataCategories
         audit_years: DataRetention.verification_audit_window.in_days.div(365),
         financial_years: DataRetention.financial_keep_years,
         image_days: VerificationSettings.purge_image_after_pass.in_days.to_i,
-        guardian_age: DataRetention.guardian_contact_until_age
+        guardian_age: DataRetention.guardian_contact_until_age,
+        face_days: DigitalIdProvider.face_days
       }
     end
   end
@@ -46,6 +55,8 @@ module DataCategories
   ALL = [
     Category.new(key: "raw_id_images", outcome: "deleted", exportable: false,
                  source_models: %w[Verification#id_document]),
+    Category.new(key: "id_check_provider", outcome: "deleted", exportable: false,
+                 source_models: %w[Verification#digital_id_session_id GuardianConsent#digital_id_session_id]),
     Category.new(key: "account_profile", outcome: "deleted", exportable: true,
                  source_models: %w[User EmailAddress UserAddress User::Session User::MagicLink User::Passkey Ahoy::Visit
                                    Ahoy::Message Group::Membership ApplicationAccessGrant ApplicationRoleAssignment PatchRoleAssignment AccessRequest

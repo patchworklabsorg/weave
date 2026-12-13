@@ -4,6 +4,8 @@
 # status, upload an ID, and upload again after a document problem or after
 # the cooldown of a failed call.
 class VerificationsController < ApplicationController
+  include DigitalIdCheck
+
   before_action :forbid_impersonation, only: :create
 
   def show
@@ -11,11 +13,14 @@ class VerificationsController < ApplicationController
   end
 
   def create
+    digital = params[:verification_method].to_s == "digital_id_call"
     unless params[:data_notice_read] == "1"
-      @form_errors = { data_notice_read: t("verification.errors.data_notice") }
+      @form_errors = { (digital ? :digital_id : :data_notice_read) => t("verification.errors.data_notice") }
       return render_page_with_errors
     end
-    if params[:id_document].blank? && params[:verification_method].to_s != "digital_id_call"
+    return create_digital_id if digital
+
+    if params[:id_document].blank?
       @form_errors = { id_document: t("verification.errors.document_missing") }
       return render_page_with_errors
     end
@@ -24,7 +29,7 @@ class VerificationsController < ApplicationController
       current_user,
       document: params[:id_document],
       document_type: params[:document_type].to_s,
-      verification_method: params[:verification_method].presence || "document_call",
+      verification_method: "document_call",
       residency_document: params[:residency_document].presence,
       residency_evidence_type: params[:residency_evidence_type].to_s
     )
@@ -38,6 +43,16 @@ class VerificationsController < ApplicationController
 
   private
 
+  # The digital ID path: make the attempt, then send the member to the
+  # provider's check.
+  def create_digital_id
+    result = VerificationFlow.submit(current_user, document: nil, document_type: nil, verification_method: "digital_id_call")
+    return open_digital_id_check(result.verification) if result.success?
+
+    @form_errors = { digital_id: result.errors.values.first }
+    render_page_with_errors
+  end
+
   def load_page
     @latest = current_user.latest_verification
     @status = current_user.verification_status
@@ -47,18 +62,12 @@ class VerificationsController < ApplicationController
     @residency_check = ResidencyFlow.current_check(current_user)
     @residency_latest = current_user.residency_checks.order(:created_at, :id).last
     @residency_blocker = ResidencyFlow.submission_blocker(current_user)
+    @digital_id_provider = DigitalIdProvider.current if DigitalIdProvider.available_to?(current_user)
   end
 
   def render_page_with_errors
     load_page
     render :show, status: :unprocessable_content
-  end
-
-  # An admin who impersonates a member must not upload an ID for them.
-  def forbid_impersonation
-    return unless impersonating?
-
-    redirect_to verification_path, alert: "You can't upload an ID while you impersonate a member."
   end
 
 end

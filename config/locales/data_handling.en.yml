@@ -14,7 +14,7 @@ en:
     takeout:
       title: "Get a copy of your data"
       intro: "We put your data in one JSON file. When it is ready, we send you an email. You sign in to download it."
-      not_included: "Some data is not in the file. Your demographic answers are sealed, and nobody can read them for one person, not even for you. Your ID image is deleted soon after you pass. The Knot holds only one-way codes that identify nobody."
+      not_included: "Some data is not in the file. Your demographic answers are sealed, and nobody can read them for one person, not even for you. Your ID image is deleted soon after you pass. We do not hold the data at our ID check provider. The Knot holds only one-way codes that identify nobody."
       download_window: "You can download the file for %{days} days. Then we delete it."
       button: "Make a copy of my data"
       requested: "We are making your file. We will send you an email when it is ready."
@@ -81,6 +81,11 @@ en:
       name: "Images of your ID"
       legal_basis: "We delete them %{image_days} days after you pass verification, before any request to delete."
       not_exported: "Deleted soon after verification. Until then, two of the three key holders must approve before anyone opens them, and each opening is logged."
+    id_check_provider:
+      name: "Data at our ID check provider"
+      legal_basis: "Only when you showed your ID to the provider. The provider deletes the photos of your ID, your selfie and the values when we record your result. It keeps a template of your face (numbers, not a photo) for %{face_days} days at most, to find a person who verifies with two names. We tell the provider to delete the template when you delete your account."
+      legal_basis_without_window: "Only when you showed your ID to the provider. The provider deletes the photos of your ID, your selfie and the values when we record your result."
+      not_exported: "We do not hold it. The provider deletes the photos and the values when we record your result. A template of your face is numbers that only the provider can use."
     account_profile:
       name: "Account and profile"
       legal_basis: "We have no obligation to keep it."

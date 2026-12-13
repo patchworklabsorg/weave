@@ -84,6 +84,31 @@
 
         <% when :granted %>
           <p><%= t("guardian_consent.granted.body", first_name:, date: @consent.granted_at.strftime(TimeHelper::FORMATS[:date])) %></p>
+          <% if @consent.id_checked? %>
+            <div class="callout callout-success">
+              <%= icon(:circle_check, size: 18) %>
+              <div class="callout-body"><p><%= t("guardian_consent.id_check.passed", first_name:) %></p></div>
+            </div>
+          <% elsif GuardianIdCheck.offered?(@consent) %>
+            <% provider = DigitalIdProvider.current.name %>
+            <div class="well space-y-3">
+              <h2 class="font-semibold"><%= t("guardian_consent.id_check.title") %></h2>
+              <% if @consent.id_check_open? %>
+                <p><%= t("guardian_consent.id_check.open", provider:) %></p>
+              <% elsif @consent.id_check_result.present? %>
+                <p class="field-error"><%= t("guardian_consent.id_check.results.#{@consent.id_check_result}", provider:) %></p>
+              <% end %>
+              <p><%= t("guardian_consent.id_check.intro", first_name:, provider:) %></p>
+              <p><%= t("guardian_consent.id_check.data", provider:) %></p>
+              <% if DigitalIdProvider.face_days.positive? %>
+                <p><%= t("guardian_consent.id_check.face_template", provider:, count: DigitalIdProvider.face_days) %></p>
+              <% end %>
+              <p><%= t("guardian_consent.id_check.optional", first_name:) %></p>
+              <%= button_to t(@consent.digital_id_session_id.present? ? "guardian_consent.id_check.again" : "guardian_consent.id_check.start", provider:),
+                    guardian_id_check_path(token: params[:token]), class: "btn btn-primary btn-block", data: { turbo: false } %>
+            </div>
+          <% end %>
+
           <p><%= t("guardian_consent.granted.revoke_info", first_name:) %></p>
           <%= button_to t("guardian_consent.granted.revoke"), guardian_consent_path(token: params[:token]), method: :delete,
                 class: "btn btn-danger btn-block",

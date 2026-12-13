@@ -15,6 +15,21 @@
 #   identity team lead instead. The lead allows one more round or closes the
 #   case (ineligible).
 #
+# The digital ID path (verification_method "digital_id_call", see
+# DigitalIdProvider): an outside provider checks the ID in place of the upload
+# and the pre-review.
+#
+#   member starts the check -> the provider approves -> call time agreed
+#     -> live call -> decision
+#
+# Weave gets no image. At a pass it reads the values on the ID from the
+# provider, gives them to the Knot and tells the provider to delete its copy.
+#
+# No call for adults (digital_id.no_call_for_adults): a member who is 18 or
+# older is verified at once when the provider approves, the name and the
+# birthday match the account, the country of birth is clear and the Knot
+# finds no match. Any other case, and every member under 18, has the call.
+#
 # Each step adds a VerificationEvent. Nobody verifies their own account. A
 # key holder may verify, but the lead verifier on a member's calls can't
 # approve break-glass access for that member (see BreakGlass.may_approve?).
@@ -55,14 +70,15 @@ module VerificationFlow
     # ResidencyFlow).
     def submit(user, document:, document_type:, verification_method: "document_call", residency_document: nil,
                residency_evidence_type: nil)
-      verification = Verification.new(user:, verification_method:, document_type: document_type.presence)
+      digital = verification_method == "digital_id_call"
+      verification = Verification.new(user:, verification_method:, document_type: (document_type.presence unless digital))
       if residency_document.present? && ResidencyCheck::UPLOAD_EVIDENCE.exclude?(residency_evidence_type.to_s)
         return failure(verification, residency_evidence_type: I18n.t("residency.errors.evidence_type_or_remove"))
       end
       if residency_document.blank? && ResidencyCheck::UPLOAD_EVIDENCE.include?(residency_evidence_type.to_s)
         return failure(verification, residency_document: I18n.t("residency.errors.document_missing"))
       end
-      if verification.digital_id_call? && !DigitalIdProvider.available?
+      if verification.digital_id_call? && !DigitalIdProvider.available_to?(user)
         return failure(verification, verification_method: I18n.t("verification.errors.digital_id_unavailable"))
       end
 
@@ -96,7 +112,8 @@ module VerificationFlow
       end
       return failure(verification, verification.errors.to_hash.transform_values(&:first)) unless verification.persisted?
 
-      NotifyIdentityTeamJob.perform_later("verification_submitted", verification)
+      # A digital ID attempt has nothing for the team yet (see start_digital_id).
+      NotifyIdentityTeamJob.perform_later("verification_submitted", verification) unless verification.digital_id_call?
       Result.new(verification:, errors: {})
     rescue IdDocumentConverter::Refused, ActiveRecord::RecordInvalid => e
       Rails.logger.info("Residency upload refused: #{e.message}")
@@ -104,10 +121,123 @@ module VerificationFlow
               residency_document: I18n.t("verification.errors.document_unsupported"))
     end
 
+    # -- The digital ID path ---------------------------------------------
+
+    # Opens the provider's check for a digital ID attempt, the first time or
+    # again. Returns the URL that the member opens, or nil when the provider
+    # can't be reached. A session from before is deleted at the provider.
+    def start_digital_id(verification, return_url:)
+      return nil unless verification.digital_id_pending? && DigitalIdProvider.available_to?(verification.user) && not_open_blocker.nil?
+
+      provider = DigitalIdProvider.fetch!
+      before = verification.digital_id_session_id
+      DigitalIdProvider.delete_session(verification) if before.present?
+      session = provider.start(verification, return_url:)
+      won = verification.with_lock do
+        # A second start at the same time (a double click) got here first.
+        next false unless verification.digital_id_pending? && verification.digital_id_session_id == before
+
+        verification.update!(digital_id_provider: provider.key, digital_id_session_id: session.id)
+        VerificationEvent.record!(verification, :digital_id_started, actor: verification.user, provider: provider.key)
+        true
+      end
+      # Nothing points at the new session, so nothing would delete it later.
+      unless won
+        DigitalIdProvider.discard_session(session.id)
+        return nil
+      end
+      NotifyIdentityTeamJob.perform_later("digital_id_started", verification)
+      DigitalIdUsageJob.perform_later
+      session.url
+    rescue DigitalIdProvider::Error => e
+      Rails.logger.error("Digital ID check not started for #{verification.public_id}: #{e.message}")
+      # The provider refuses a start when the credit is used up.
+      DigitalIdUsageJob.perform_later
+      nil
+    end
+
+    # Reads the state of the check from the provider and moves the attempt:
+    # approved -> awaiting_call, declined or expired -> the member starts
+    # again. Safe to call again and again. Returns true when the attempt
+    # moved. Raises DigitalIdProvider::Error when the provider can't be read.
+    def refresh_digital_id(verification)
+      return false unless verification.digital_id_pending? && verification.digital_id_session_id.present?
+
+      check = DigitalIdProvider.fetch!.check(verification)
+      case check.state
+      when :approved then digital_id_approved(verification, check.reading)
+      when :declined, :expired then close_digital_id(verification, reason: check.state)
+      when :review then digital_id_in_review(verification)
+      else false
+      end
+    end
+
+    # A digital ID attempt that waits for its call gets the pass with no call
+    # when the member now qualifies: the guardian of a member under 18 passed
+    # the ID check after the member did (see GuardianIdCheck). An attempt
+    # with a booked call keeps the call. Returns true on a pass.
+    def pass_waiting_digital_id(verification)
+      return false unless verification&.digital_id_call? && verification.awaiting_call?
+      return false if verification.digital_id_session_id.blank? || verification.digital_id_deleted_at.present?
+
+      user = verification.user
+      reading = digital_id_reading(verification)
+      return false if user.nil? || reading.nil? || account_mismatches(user, reading).any?
+
+      pass_digital_id_without_call(verification, user, reading)
+    end
+
+    # Ends a digital ID attempt without a call. The member can start a new
+    # attempt at once, with the provider or with an upload. reason is a key
+    # of verification.digital_id.closed in the locale file. The member sees
+    # that text. The provider is told to delete its copy.
+    def close_digital_id(verification, reason:, actor: nil)
+      note = I18n.t("verification.digital_id.closed.#{reason}", provider: digital_id_provider_name)
+      verification.with_lock do
+        return false unless verification.digital_id_pending?
+
+        verification.assign_attributes(resubmission_note: note, pre_reviewed_at: Time.current)
+        verification.close_digital_id!
+        VerificationEvent.record!(verification, :digital_id_closed, actor:, reason: reason.to_s)
+      end
+      notify_member(verification) unless actor
+      NotifyIdentityTeamJob.perform_later("digital_id_closed", verification)
+      DeleteDigitalIdSessionJob.perform_later(verification.id) if verification.digital_id_session_id.present?
+      true
+    end
+
+    # What the provider read from the ID, for the call page. Nil when the
+    # check has no approved reading. Never stored.
+    def digital_id_reading(verification)
+      return nil if verification.digital_id_session_id.blank?
+
+      DigitalIdProvider.fetch!.check(verification).reading
+    end
+
+    # The identifiers for a pass of a digital ID call: the provider's values,
+    # plus the two things the provider does not give. The verifier turns the
+    # place of birth into a country, and types the US state of a driving
+    # licence when the provider found none. No place of birth on the ID
+    # counts as "not shown". Never stored.
+    def digital_id_identifiers(verification, country_of_birth: nil, country_of_birth_absent: false, issuing_region: nil)
+      reading = digital_id_reading(verification)
+      return nil if reading.nil?
+
+      VerificationIdentifiers.new(
+        document_type: reading.document_type, issuing_country: reading.issuing_country, document_number: reading.document_number,
+        national_id: reading.national_id, national_id_absent: reading.national_id.nil?,
+        legal_name: reading.legal_name, date_of_birth: reading.date_of_birth,
+        issuing_region: reading.issuing_region || issuing_region.to_s.strip.upcase.presence,
+        country_of_birth: country_of_birth.to_s.strip.upcase.presence,
+        # "No place of birth" only when the ID shows none: a city alone needs its country.
+        country_of_birth_absent: reading.place_of_birth.nil? && (country_of_birth_absent || country_of_birth.blank?)
+      )
+    end
+
     # An identity team member takes the attempt for pre-review. Only they can
     # see the image while it is in pre-review.
     def start_pre_review(verification, by:)
-      return false unless identity_member?(by, verification)
+      return false unless identity_member?(by, verification) && verification.document_call?
 
       verification.with_lock do
         return false unless verification.submitted?
@@ -296,6 +426,8 @@ module VerificationFlow
 
       notify_member(verification)
       NotifyIdentityTeamJob.perform_later("decided", verification, actor: by, outcome:)
+      # The values went to the Knot, so the provider's copy can go.
+      DeleteDigitalIdSessionJob.perform_later(verification.id) if verification.digital_id_session_id.present?
       if escalated
         notify_leads_of_escalation(verification)
         NotifyIdentityTeamJob.perform_later("escalated", verification)
@@ -368,6 +500,115 @@ module VerificationFlow
 
     private
 
+    def digital_id_provider_name = DigitalIdProvider.current&.name || "the ID check provider"
+
+    # The provider approved the ID. The attempt goes on to the call only when
+    # the reading is complete and the name and the birth date match the
+    # account, as on a document call.
+    def digital_id_approved(verification, reading)
+      user = verification.user
+      return false if user.nil?
+
+      needed = reading && [reading.document_type, reading.issuing_country, reading.document_number, reading.legal_name, reading.date_of_birth]
+      return close_digital_id(verification, reason: :unreadable) if needed.nil? || needed.any?(&:nil?)
+      return close_digital_id(verification, reason: :details_mismatch) if account_mismatches(user, reading).any?
+      return true if pass_digital_id_without_call(verification, user, reading)
+
+      verification.with_lock do
+        return false unless verification.digital_id_pending?
+
+        verification.assign_attributes(pre_reviewed_at: Time.current, document_type: reading.document_type)
+        verification.pass_digital_id!
+        VerificationEvent.record!(verification, :digital_id_passed, provider: verification.digital_id_provider,
+                                                                    document_type: reading.document_type)
+      end
+      notify_member(verification)
+      NotifyIdentityTeamJob.perform_later("digital_id_passed", verification)
+      true
+    end
+
+    # The pass with no call. Returns false when this attempt needs the call:
+    # a member under 18, a place of birth that names no country, a value the
+    # Knot needs that the provider did not give, or a match in the Knot (the
+    # review stays on the attempt for the verifiers).
+    def pass_digital_id_without_call(verification, user, reading)
+      return false unless DigitalIdUsage.no_call_for?(user)
+
+      country = reading.country_of_birth
+      return false if reading.place_of_birth.present? && country.nil?
+
+      identifiers = VerificationIdentifiers.new(
+        document_type: reading.document_type, issuing_country: reading.issuing_country, document_number: reading.document_number,
+        national_id: reading.national_id, national_id_absent: reading.national_id.nil?,
+        legal_name: reading.legal_name, date_of_birth: reading.date_of_birth, issuing_region: reading.issuing_region,
+        country_of_birth: country, country_of_birth_absent: country.nil?
+      )
+      return false unless identifiers.valid?
+
+      passed = false
+      Verification.transaction do
+        verification.lock!
+        next unless verification.digital_id_pending? || verification.awaiting_call?
+        # A match opens the manual review on the attempt, and the call follows.
+        next if KnotLinker.pass_errors(verification, identifiers:, second_verifier: nil).any?
+
+        record_pass_without_call!(verification, user, reading, identifiers)
+        passed = true
+      end
+      return false unless passed
+
+      notify_member(verification)
+      NotifyIdentityTeamJob.perform_later("digital_id_verified", verification)
+      DeleteDigitalIdSessionJob.perform_later(verification.id)
+      true
+    rescue KnotLinker::DuplicateAccount, ActiveRecord::RecordNotUnique
+      # A pass at the same time took the same document. The call decides.
+      verification.reload
+      false
+    end
+
+    def record_pass_without_call!(verification, user, reading, identifiers)
+      reason = I18n.t("verification.digital_id.automatic_reason", provider: digital_id_provider_name)
+      now = Time.current
+      waited = verification.awaiting_call?
+      # The consent whose guardian passed the ID check, for a member under 18.
+      consent = if user.minor?
+                  user.guardian_consents.granted.where.not(id_checked_at: nil).where.not(id: GuardianConsent.needs_review.select(:id))
+                      .order(:granted_at).last
+                end
+      verification.assign_attributes(pre_reviewed_at: verification.pre_reviewed_at || now, document_type: reading.document_type,
+                                     age_consistent: true, decision_reason: reason, decided_at: now, guardian_consent: consent)
+      verification.verify_digital_id!
+      unless waited
+        VerificationEvent.record!(verification, :digital_id_passed, provider: verification.digital_id_provider,
+                                                                    document_type: reading.document_type)
+      end
+      VerificationEvent.record!(verification, :decided, outcome: "verified", reason:, automatic: true,
+                                                        verification_method: verification.verification_method,
+                                                        document_type: reading.document_type, attendees: { member_id: user.id },
+                                                        age_consistent: true, guardian_consent_id: consent&.id,
+                                                        guardian_id_checked: consent.present?)
+      # A US license or state ID with a US address shows residency. Any other
+      # document gives no result: the member uses the residency check.
+      if reading.shows_us_residency?
+        ResidencyFlow.record_call!(verification, by: nil, outcome: "verified", us_resident: true,
+                                                 us_state: reading.issuing_region, evidence_type: "id_document")
+        VerificationEvent.record!(verification, :residency_recorded, us_resident: true, evidence_type: "id_document")
+      end
+      ActiveSupport::Notifications.instrument(VerificationIdentifiers::EVENT, verification:, outcome: "verified", identifiers:,
+                                                                              different_person_reason: nil)
+    end
+
+    # The provider wants a person to decide in its console. Tell the team one
+    # time. The attempt waits.
+    def digital_id_in_review(verification)
+      return false if verification.events.exists?(kind: "digital_id_in_review")
+
+      VerificationEvent.record!(verification, :digital_id_in_review, provider: verification.digital_id_provider)
+      NotifyIdentityTeamJob.perform_later("digital_id_in_review", verification)
+      false
+    end
+
     def identity_member?(by, verification) = by&.identity_team && by.id != verification.user_id
 
     def decision_errors(verification, user, by:, outcome:, reason:, age_consistent:, region_consistent:,
@@ -425,7 +666,7 @@ module VerificationFlow
       if user.minor? && !guardian_attended
         errors[:guardian_attended] = "is required: a parent or guardian must attend the call of a member under 18"
       end
-      if verification.document_call?
+      if verification.identifiers_required?
         if identifiers.nil?
           errors[:identifiers] = "are required for a pass"
         else

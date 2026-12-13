@@ -9,7 +9,13 @@ module FeatureFlags
   # Every flag that the app checks, with a description for the Flipper UI. Add a
   # flag here before you call Flipper.enabled? for it. The initializer creates
   # each flag at boot, disabled, so the UI shows it before anyone turns it on.
-  FLAGS = {}.freeze
+  FLAGS = {
+    digital_id_off: "Takes away the ID check with the outside provider (Didit), which every member has when the " \
+                    "provider's keys are set. The member uses the upload and the call. Turn it on for one member, a " \
+                    "group or everyone.",
+    digital_id_open_without_credit: "Keeps the digital ID path open when the provider's credit is used up. Without it, Weave closes " \
+                                    "the path and members use the upload. Turn it on for everyone, not for one member."
+  }.freeze
 
   # The strict handler for Flipper. Flipper calls it when code checks a flag that
   # is not in the store yet. A flag that is not in FLAGS raises in development and

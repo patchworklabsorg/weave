@@ -31,6 +31,13 @@
           Not verified. Apps that ask for a verified guardian (for example Krater budgets) will refuse this member.
         <% end %>
       </p>
+      <% if current.id_checked? %>
+        <p class="record-meta">
+          Guardian ID check: passed <%= time_label(current.id_checked_at) %>. An adult with the signed name showed an ID to the ID check provider. This is not the verified guardian check.
+        </p>
+      <% elsif current.id_check_result.present? %>
+        <p class="record-meta">Guardian ID check: not passed (<%= current.id_check_result.humanize(capitalize: false) %>).</p>
+      <% end %>
       <% if !current.verified? && !user.guardian_attended_standing_pass? && current_user.superadmin? && can_manage %>
         <details>
           <summary class="link text-sm cursor-pointer">Record a verified guardian</summary>

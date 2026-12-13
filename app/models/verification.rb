@@ -26,11 +26,15 @@
 # (see BreakGlass). PurgeVerificationDocumentsJob deletes it a configured
 # number of days after the attempt closes.
 #
+# On the digital ID path (verification_method "digital_id_call", see
+# DigitalIdProvider) an outside provider checks the ID. There is no image and
+# no pre-review: submitted -> awaiting_call when the provider approves. Only
+# the provider's name and its session id are stored.
+#
 # Identifiers on the ID (document number, legal name, birth date) are never
 # stored here. The verifier types them at the decision, and Weave gives them to
 # the subscribers of VerificationIdentifiers::EVENT only.
 # == Schema Information
-# Schema version: 20261023120000
 #
 # Table name: verifications
 # Database name: primary
@@ -41,6 +45,8 @@
 #  call_scheduled_for         :datetime
 #  decided_at                 :datetime
 #  decision_reason            :text
+#  digital_id_deleted_at      :datetime
+#  digital_id_provider        :string
 #  document_purged_at         :datetime
 #  document_type              :string
 #  escalated_at               :datetime
@@ -60,6 +66,7 @@
 #  created_at                 :datetime         not null
 #  updated_at                 :datetime         not null
 #  call_scheduled_by_id       :bigint
+#  digital_id_session_id      :string
 #  escalation_resolved_by_id  :bigint
 #  guardian_consent_id        :bigint
 #  knot_id                    :bigint
@@ -73,6 +80,7 @@
 #
 #  index_verifications_on_account_deleted_at         (account_deleted_at)
 #  index_verifications_on_call_scheduled_by_id       (call_scheduled_by_id)
+#  index_verifications_on_digital_id_session_id      (digital_id_session_id) UNIQUE
 #  index_verifications_on_escalation_resolved_by_id  (escalation_resolved_by_id)
 #  index_verifications_on_guardian_consent_id        (guardian_consent_id)
 #  index_verifications_on_knot_id                    (knot_id)
@@ -186,6 +194,23 @@ class Verification < ApplicationRecord
       transitions from: %i[awaiting_call call_scheduled], to: :call_scheduled
     end
 
+    # The digital ID path: the provider's check takes the place of the upload
+    # and the pre-review (see VerificationFlow.refresh_digital_id).
+    event :pass_digital_id do
+      transitions from: :submitted, to: :awaiting_call, guard: :digital_id_call?
+    end
+
+    # A pass with no call (see VerificationFlow, "no call for adults").
+    # From awaiting_call: a member under 18 whose guardian passed the ID
+    # check after the member did (see GuardianIdCheck).
+    event :verify_digital_id do
+      transitions from: %i[submitted awaiting_call], to: :verified, guard: :digital_id_call?
+    end
+
+    event :close_digital_id do
+      transitions from: :submitted, to: :needs_resubmission, guard: :digital_id_call?
+    end
+
     event :mark_verified do
       transitions from: :call_scheduled, to: :verified
     end
@@ -196,6 +221,8 @@ class Verification < ApplicationRecord
   end
 
   scope :in_progress, -> { where(status: OPEN_STATES) }
+  scope :document_calls, -> { where(verification_method: "document_call") }
+  scope :digital_id_calls, -> { where(verification_method: "digital_id_call") }
   scope :escalation_open, -> { failed.where.not(escalated_at: nil).where(escalation_resolved_at: nil) }
   scope :knot_review_open, -> { call_scheduled.where.not(knot_review_reason: nil) }
   # The fraud-evidence hold: attempts linked to a blacklisted Knot are exempt
@@ -207,6 +234,16 @@ class Verification < ApplicationRecord
   def document_call? = verification_method == "document_call"
 
   def digital_id_call? = verification_method == "digital_id_call"
+
+  # The member is in the provider's check, or the result is not in yet.
+  def digital_id_pending? = digital_id_call? && submitted?
+
+  # A pass needs the identifiers from the ID: typed by the verifier on a
+  # document call, read from the provider on a digital ID call.
+  def identifiers_required? = document_call? || digital_id_session_id.present?
+
+  # The provider's check alone gave this pass: no call and no verifier.
+  def automatic_pass? = verified? && digital_id_call? && verifier_id.nil? && call_scheduled_for.nil?
 
   def in_progress? = OPEN_STATES.include?(status)
 

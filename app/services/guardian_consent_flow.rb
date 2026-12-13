@@ -79,6 +79,9 @@ module GuardianConsentFlow
       return false unless consent.needs_review?
 
       consent.record_review!(by:, note:)
+      # A guardian who passed the ID check while the consent waited now
+      # counts: a member's attempt that waits for a call can pass.
+      VerificationFlow.pass_waiting_digital_id(consent.user&.latest_verification) if consent.id_checked?
       true
     end
 

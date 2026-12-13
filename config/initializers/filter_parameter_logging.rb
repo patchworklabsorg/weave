@@ -19,5 +19,9 @@ Rails.application.config.filter_parameters += [
   :reason, :evidence_url, :voucher, :outcome,
   # Key custody: a key holder's share of the master key, the wrapped copies
   # and the WebAuthn answers must never reach the logs (see KeyCustody).
-  :share, :ciphertext, :prf, :credential, :wrapped
+  :share, :ciphertext, :prf, :credential, :wrapped,
+  # The Didit webhook body can carry the whole decision (the values read
+  # from an ID and links to its images). Exact name only: "decision_reason"
+  # and the like stay readable in the audit rows.
+  /\Adecision\z/
 ]

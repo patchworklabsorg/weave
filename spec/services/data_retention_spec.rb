@@ -75,5 +75,12 @@ RSpec.describe DataRetention do
       expect(category.legal_basis).not_to include("translation missing", "%{")
     end
     expect(DataCategories.find("verification_audit").legal_basis).to include("3 years")
+    expect(DataCategories.find("id_check_provider").legal_basis).to include("365 days")
+  end
+
+  it "does not name a face template when the provider keeps none" do
+    allow(DigitalIdProvider).to receive(:face_days).and_return(0)
+
+    expect(DataCategories.find("id_check_provider").legal_basis).not_to include("template", "%{")
   end
 end

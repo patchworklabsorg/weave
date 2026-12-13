@@ -31,8 +31,11 @@ en:
       submitted: "We got your document. Our identity team will check it. Then they contact you by email or Slack to agree a time for the call."
       pre_review: "Our identity team is checking your document."
       awaiting_call: "Your document is OK. A member of our identity team will contact you by email or Slack to agree a time for your call."
+      awaiting_call_digital_id: "%{provider} checked your ID, and it is OK. A member of our identity team will contact you by email or Slack to agree a time for your call."
       call_scheduled: "Your call is on %{call_time}."
       needs_resubmission: "Your document has a problem: %{note}"
+      needs_resubmission_digital_id: "Your ID check stopped. %{note}"
+      submitted_digital_id: "Your ID check with %{provider} is not complete, or we wait for the result. If you did not finish it, open the check again."
       verified: "You are verified. You can use the programs that need verification."
       reverification_required: "You must verify your identity again: %{reason} Upload an ID and join a new call. Your verification has no time limit. Only a change like this makes a new call necessary."
       guardian_needed: "You are under 18. A parent or guardian must join your verification call. You cannot pass without them."
@@ -48,6 +51,48 @@ en:
         state_id_card: "US state ID card"
         residence_permit: "Residence permit"
         other: "Other official photo ID"
+    # The digital ID path: an outside provider checks the ID (see DigitalIdProvider).
+    digital_id:
+      provider_fallback: "the ID check provider"
+      title: "Verify with %{provider}"
+      intro: "You can show your ID to %{provider}, an identity verification company, in place of an upload to us. We get no image of your ID."
+      steps:
+        - "You go to the %{provider} page. You take a photo of your ID and a selfie."
+        - "%{provider} checks the document. This usually takes a few minutes."
+        - "If the check is OK, we agree a time for the call with you by email or Slack."
+        - "You join a short live video call. You hold up the same ID. We do not record the call. If you are under 18, a parent or guardian must join the call."
+        - "We tell you the result."
+      # For a member under 18 whose guardian did not pass the ID check yet
+      # (see GuardianIdCheck).
+      guardian_hint: "You need no video call if your parent or guardian confirms who they are with %{provider}. They can do that from the page where they gave their consent. The link is in the email we sent them."
+      # For a member who is 18 or older (see digital_id.no_call_for_adults),
+      # and for a member under 18 whose guardian passed the ID check.
+      steps_no_call:
+        - "You go to the %{provider} page. You take a photo of your ID and a selfie."
+        - "%{provider} checks the document. This usually takes a few minutes."
+        - "If the check is OK, you are verified. There is no video call."
+        - "In some cases we must look again. Then we ask you for a short live video call, and we agree a time with you by email or Slack."
+      automatic_reason: "%{provider} checked the ID and the face of the member. The name and the date of birth match the account, and the fraud check found no match. No call. For a member under 18, %{provider} also checked the ID of the guardian who gave the consent."
+      face_template:
+        one: "%{provider} keeps a template of your face for 1 day. The template is numbers, not a photo. %{provider} uses it only for us, to find a person who verifies with two names. It is deleted sooner when you delete your account."
+        other: "%{provider} keeps a template of your face for %{count} days. The template is numbers, not a photo. %{provider} uses it only for us, to find a person who verifies with two names. It is deleted sooner when you delete your account."
+      data: "%{provider} keeps the photos of your ID and your selfie in the European Union. We tell %{provider} to delete them when we record your result. %{provider} gives us the values on your ID (your name, your date of birth and the document number). We compare them with your account and make one-way hashes from them for the fraud check. We do not keep the values."
+      data_notice_read: "I read what Patchwork Labs does with my data, and I agree that %{provider} checks my ID."
+      submit: "Continue to %{provider}"
+      continue: "Open the check again"
+      cancel: "Stop this check"
+      cancel_confirm: "Stop this check? You can start again, with %{provider} or with an upload."
+      cancelled: "The check was stopped. You can start again."
+      returned: "Thank you. We read the result from %{provider}. This page shows it when it is ready."
+      unavailable: "We could not reach %{provider}. Try again later, or upload your ID."
+      # The note on a closed attempt. The member reads it.
+      closed:
+        declined: "%{provider} could not confirm your ID. Start again, or upload your ID."
+        expired: "The check with %{provider} was not completed in time. Start again, or upload your ID."
+        cancelled: "You stopped the check with %{provider}."
+        unreadable: "%{provider} could not read all the values on your ID. Start again with a clear photo, or upload your ID."
+        details_mismatch: "The name or the date of birth on your ID is different from your account. Correct your account, then start again."
+        unavailable: "We could not reach %{provider}. Start again later, or upload your ID."
     blockers:
       under_minimum_age: "You must be 13 or older."
       no_birthday: "Add your birthday to your account first."
@@ -68,6 +113,15 @@ en:
       needs_resubmission:
         subject: "Your ID document has a problem"
         body: "Hi %{first_name}, our identity team found a problem with the document you uploaded: %{note} Please upload a new document."
+      needs_resubmission_digital_id:
+        subject: "Your ID check did not finish"
+        body: "Hi %{first_name}, your ID check did not finish. %{note} You can start again on your verification page."
+      awaiting_call_digital_id:
+        subject: "Your ID check is OK"
+        body: "Hi %{first_name}, your ID check is OK. A member of our identity team will contact you by email or Slack to agree a time for your live call. Have the same ID with you for the call. If you are under 18, a parent or guardian must join the call."
+      verified_digital_id:
+        subject: "You are verified"
+        body: "Hi %{first_name}, you passed identity verification. You can now use the Patchwork Labs programs that need it. We told the company that checked your ID to delete your photos."
       awaiting_call:
         subject: "Your ID document is OK"
         body: "Hi %{first_name}, our identity team checked your document, and it is OK. A member of the team will contact you by email or Slack to agree a time for your live call. Have the same ID with you for the call."
@@ -111,6 +165,22 @@ en:
         residency_pre_review_started: "%{actor} took the residency document %{link} for pre-review."
         residency_rejected: "%{actor} sent the residency document %{link} back. The member must upload a new one."
         residency_decided: "%{actor} recorded the residency result on %{link}."
+        digital_id_started: "The member started a digital ID check on %{link}. No work for the team yet."
+        digital_id_passed: "The digital ID check on %{link} is OK. Next: agree a call time with the member."
+        digital_id_closed: "The digital ID check on %{link} stopped. The member can start again."
+        digital_id_verified: "The digital ID check on %{link} is OK. The member is verified with no call."
+        guardian_id_in_review: "The digital ID provider asks for a manual review of the ID check of the guardian for %{link}. One cause: the face is the face of another person that the provider knows. Decide it in the provider's console."
+        digital_id_in_review: "The digital ID provider asks for a manual review of %{link}. Decide it in the provider's console."
+        # The use alerts (see DigitalIdUsage). No member and no attempt.
+        digital_id_usage: "%{provider} use this month reached %{threshold}%% of the free credit: %{checks} checks started, about %{cost} of %{credit}. The free credit pays for about %{free_checks} checks. After that, %{provider} charges for each check."
+        # The same alert with the provider's own balance.
+        digital_id_balance: "%{provider} use this month reached %{threshold}%% of the free credit: %{cost} of %{credit} is used and %{left} is left, enough for about %{checks_left} more checks. Weave started %{checks} checks this month. %{after}"
+        digital_id_balance_after:
+          stops: "When the credit is used up, %{provider} refuses new checks until next month or a top-up. Weave then closes the digital ID path, and members use the upload."
+          charges: "Automatic top-up is on, so %{provider} charges the card when the balance is low."
+          kept_open: "The credit can't pay for one more check, and an admin keeps the digital ID path open (the digital_id_open_without_credit flag). %{provider} refuses new checks until next month or a top-up, and members see an error."
+          closed: "The credit can't pay for one more check. Weave closed the digital ID path, and members use the upload until next month or a top-up."
+        digital_id_usage_blocked: "%{provider} use this month reached %{threshold}%% of the free credit: %{checks} checks started, about %{cost} of %{credit}. Weave closed the digital ID path until next month, so there is no charge. Members use the upload."
       scheduling_dm: "Hi %{member}, our identity team checked your ID document, and it is OK. %{reviewer} will agree a time for your live call with you here. Tell us the days and times that work for you. If you are under 18, a parent or guardian must join the call."
     reverification_reasons:
       birthday_changed: "the birthday on your account changed."

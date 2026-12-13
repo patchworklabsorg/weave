@@ -66,6 +66,43 @@ shared: &shared
     # use, so a stolen key alone opens nothing.
     require_user_verification: true
 
+  # The digital ID path (see DigitalIdProvider and DigitalIdUsage). The
+  # provider (Didit) gives a free credit each month and charges after it.
+  # Weave counts the checks it starts and alerts the identity team's Slack
+  # channel at each threshold. Prices from Didit, 2026-11-27: $10 of free
+  # credit a month, $0.33 for a full check.
+  digital_id:
+    # true: a member who is 18 or older is verified with no call when the
+    # provider approves the ID, the name and the birthday match the account,
+    # and the fraud check (the Knot) finds no match. Any other case, and every
+    # member under 18, has the live call. Decided by Jasper, 2026-12-03.
+    no_call_for_adults: true
+    # true: a member under 18 is verified with no call too, when their
+    # parent or guardian passed the provider's ID check after the consent
+    # (see GuardianIdCheck). The guardian's check is a second check, at the
+    # same price. false: the guardian is not asked for an ID, and every
+    # member under 18 has the call with the guardian. Jasper's idea,
+    # 2026-12-03. It replaces the rule of 2026-10-12 (a guardian must attend
+    # the call) for these members only.
+    no_call_for_minors: true
+    # The duplicate face check. Days that the provider keeps a template of
+    # a face (numbers, no photo) after Weave deletes the session. It finds a
+    # person who comes back with another name. 0: the provider keeps nothing.
+    # The provider's own data retention period is a second limit: the
+    # shorter one counts. Jasper asked for the check on 2026-12-04. 365 is
+    # the provider's default period on the free plan.
+    face_template_days: 365
+    monthly_free_credit_cents: 1000
+    price_per_check_cents: 33
+    # Percent of the free credit. One alert for each, one time per month.
+    alert_at_percent: [50, 80, 100]
+    # true: close the digital ID path when the next check would go over the
+    # free credit. Members then use the upload until the next month. The
+    # path closes with false too when the provider's balance can't pay for
+    # one more check and automatic top-up is off: the provider refuses new
+    # checks then (see DigitalIdUsage).
+    block_at_limit: false
+
 development:
   <<: *shared
 
