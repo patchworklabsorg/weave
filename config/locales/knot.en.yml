@@ -9,6 +9,7 @@ en:
     errors:
       national_id_required: "is required for an ID from this country. Type the national identity number, or confirm that this document does not show one."
       issuing_region_required: "is required for a US driving licence or a US state ID card. Type the two-letter state code."
+      no_us_national_id_card: "can't be a national identity card from the US. For a US state ID, select US state ID card."
       us_only_document: "must be US for a US state ID card. For an ID card from another country, select National identity card."
       country_of_birth_required: "is required. Type the country of the place of birth on the ID, or confirm that this document does not show a place of birth."
       birth_duplicate_account: "The legal name, birth date and country of birth match the Knot of another live account. One person can have one account. If you and the second verifier are sure this is a different person, write why under \"Not the same person\". If not, do not record a pass and tell the identity team lead."

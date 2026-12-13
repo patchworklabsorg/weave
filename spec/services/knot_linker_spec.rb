@@ -354,6 +354,18 @@ RSpec.describe KnotLinker do
       expect(old.knot_hashes.where(kind: "document", digest: state_digest)).to exist
     end
 
+    it "counts a state ID card recorded before as a US national identity card as strong when the name and birth date also match" do
+      live = create(:user, :verified)
+      pass(live)
+      card = identifiers(document_type: "state_id_card", issuing_country: "US", issuing_region: "MA",
+                         document_number: "S1234567", country_of_birth: "AT")
+      legacy = KnotHasher.legacy_digests(card).first
+      live.reload.knot.knot_hashes.create!(kind: legacy.kind, digest: legacy.digest)
+      verification = create(:verification, :call_scheduled, user: newcomer)
+
+      expect(decide(verification, ids: card).errors.keys).to eq([:identifiers])
+    end
+
     it "counts a match to an older digest without the state as soft only" do
       old = deleted_member_knot
       legacy = KnotHasher.legacy_digests(licence("CA")).first

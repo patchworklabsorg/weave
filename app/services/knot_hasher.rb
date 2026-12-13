@@ -87,12 +87,15 @@ module KnotHasher
     # Digests that Weave only looks up and never stores. Before 2026-11-08 a
     # US driving licence was hashed without its state. Two states can give
     # the same number, so a match to that older digest only counts as soft
-    # (see KnotLinker.match). A state ID card was never hashed without its
-    # state, so it has no legacy digest.
+    # (see KnotLinker.match). Before 2026-12-13 Weave had no state ID card
+    # type, so verifiers recorded a US state ID card as a national identity
+    # card from the US, without its state. A state ID card looks up that
+    # digest the same way.
     def legacy_digests(identifiers)
-      return [] unless identifiers.us_driving_licence? && identifiers.document_number.present?
+      return [] unless identifiers.state_scoped? && identifiers.document_number.present?
 
-      [digest("document", identifiers.document_type, "US", normalize_number(identifiers.document_number))].compact
+      legacy_type = identifiers.document_type == "state_id_card" ? "national_id_card" : identifiers.document_type
+      [digest("document", legacy_type, "US", normalize_number(identifiers.document_number))].compact
     end
 
     # The birth digests: the full name, and each form with one word left out

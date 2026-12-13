@@ -65,6 +65,8 @@ VerificationIdentifiers = Data.define(:document_type, :issuing_country, :documen
     if issuing_country && issuing_country != "US" && self.class::US_ONLY_DOCUMENT_TYPES.include?(document_type)
       found[:issuing_country] = I18n.t("knot.errors.us_only_document")
     end
+    # The US issues no national identity card. A US card is a state ID card.
+    found[:document_type] = I18n.t("knot.errors.no_us_national_id_card") if document_type == "national_id_card" && issuing_country == "US"
     found[:date_of_birth] = "is not a date" if date_of_birth == :invalid
     found[:national_id] = I18n.t("knot.errors.national_id_required") if national_id_missing?
     if state_scoped? && issuing_region.nil?

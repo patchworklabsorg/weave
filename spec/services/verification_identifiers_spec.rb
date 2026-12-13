@@ -106,6 +106,11 @@ RSpec.describe VerificationIdentifiers do
     it "is a known document type" do
       expect(Verification::DOCUMENT_TYPES).to include("state_id_card")
     end
+
+    it "refuses a national identity card from the US" do
+      expect(described_class.from_params(params.merge(document_type: "national_id_card", issuing_country: "us")).errors)
+        .to eq(document_type: I18n.t("knot.errors.no_us_national_id_card"))
+    end
   end
 
   it "hides the values when inspected or logged" do

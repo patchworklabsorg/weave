@@ -205,8 +205,12 @@ RSpec.describe KnotHasher do
       expect(document(card("MA"))).not_to eq(document(licence))
     end
 
-    it "has no older digest without the state" do
-      expect(described_class.legacy_digests(card("MA"))).to eq([])
+    it "looks up the older national identity card digest without the state" do
+      older = OpenSSL::HMAC.hexdigest("SHA256", described_class.pepper,
+                                      ["document", "national_id_card", "US", "S1234567"].join(described_class::SEPARATOR))
+
+      expect(described_class.legacy_digests(card("MA")).map(&:digest)).to eq([older])
+      expect(described_class.legacy_digests(card("NY"))).to eq(described_class.legacy_digests(card("MA")))
     end
   end
 
