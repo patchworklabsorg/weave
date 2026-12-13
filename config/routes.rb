@@ -45,13 +45,13 @@
 #                                              DELETE /guardian/:token(.:format)                                                                        guardian_consents#destroy
 #                            guardian_id_check POST   /guardian/:token/id-check(.:format)                                                               guardian_id_checks#create
 #                     guardian_id_check_return GET    /guardian-id-check/return(.:format)                                                               guardian_id_checks#return
+#               return_verification_digital_id GET    /verification/digital_id/return(.:format)                                                         verification_digital_ids#return
+#                      verification_digital_id DELETE /verification/digital_id(.:format)                                                                verification_digital_ids#destroy
+#                                              POST   /verification/digital_id(.:format)                                                                verification_digital_ids#create
 #          not_resident_verification_residency POST   /verification/residency/not_resident(.:format)                                                    residency_checks#not_resident
 #                       verification_residency POST   /verification/residency(.:format)                                                                 residency_checks#create
 #                                 verification GET    /verification(.:format)                                                                           verifications#show
 #                                              POST   /verification(.:format)                                                                           verifications#create
-#               return_verification_digital_id GET    /verification/digital_id/return(.:format)                                                         verification_digital_ids#return
-#                      verification_digital_id DELETE /verification/digital_id(.:format)                                                                verification_digital_ids#destroy
-#                                              POST   /verification/digital_id(.:format)                                                                verification_digital_ids#create
 #                                              GET    /.well-known/*path                                                                                well_known#show
 #                                              GET    /security.txt(.:format)                                                                           redirect(301, /.well-known/security.txt)
 #                                       signup GET    /signup(.:format)                                                                                 users#new
