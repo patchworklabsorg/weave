@@ -13,6 +13,7 @@
     elsif @latest.needs_resubmission? then t("verification.page.needs_resubmission", note: @latest.resubmission_note)
     elsif @latest.digital_id_pending? then t("verification.page.submitted_digital_id", provider: provider_name)
     elsif @latest.call_scheduled? then t("verification.page.call_scheduled", call_time: @latest.call_time_for_member(Time.zone))
+    elsif @latest.awaiting_call? && @latest.digital_id_call? then t("verification.page.awaiting_call_digital_id", provider: provider_name)
     else t("verification.page.#{@latest.status}")
     end
   accept = "image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf"

@@ -31,6 +31,7 @@ en:
       submitted: "We got your document. Our identity team will check it. Then they contact you by email or Slack to agree a time for the call."
       pre_review: "Our identity team is checking your document."
       awaiting_call: "Your document is OK. A member of our identity team will contact you by email or Slack to agree a time for your call."
+      awaiting_call_digital_id: "%{provider} checked your ID, and it is OK. A member of our identity team will contact you by email or Slack to agree a time for your call."
       call_scheduled: "Your call is on %{call_time}."
       needs_resubmission: "Your document has a problem: %{note}"
       needs_resubmission_digital_id: "Your ID check stopped. %{note}"
