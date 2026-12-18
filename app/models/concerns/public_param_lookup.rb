@@ -2,8 +2,8 @@
 
 # Strict lookup for a public id taken from a URL or a form. It accepts the
 # bare hashid (what `to_param` returns) or the prefixed public id. A numeric
-# primary key never resolves. Use these instead of `find` in controllers:
-# `find` falls back to the numeric id.
+# primary key never resolves. Use these in controllers. Since encoded_ids 2.0,
+# `find` also refuses a numeric string, but these never depend on that setting.
 module PublicParamLookup
   extend ActiveSupport::Concern
 
