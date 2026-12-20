@@ -6,158 +6,37 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Patchwork Labs Identity Provider (IDP) - An OAuth 2.0 authorization server and identity management system built with Rails 8.0. This application provides user authentication, authorization, profile management, and OAuth 2.0 provider capabilities for the Patchwork Labs ecosystem.
 
-## Development Commands
+## Commands
 
-### Running the Application
-```bash
-bin/dev                          # Start all services (web, CSS watch, JS watch via Procfile.dev)
-bin/rails server                 # Rails server only
-bin/rails console                # Interactive console
-```
+`bin/dev` (all services), `bin/rails test`, `rspec` (both suites coexist), `bin/rubocop`, `bin/brakeman --no-pager`, `bin/rails zeitwerk:check`, `bin/rails db:migrate`, `bundle exec annotaterb models` (run after every migration), `bun run build`, `bin/rails tailwindcss:build`.
 
-### Testing
-```bash
-bin/rails test                   # Run Minitest suite
-rspec                            # Run RSpec suite (both frameworks coexist)
-bin/rails test test/models/user_test.rb  # Single test file
-```
-
-### Code Quality
-```bash
-bin/rubocop                      # Lint Ruby code (Rails Omakase + custom rules)
-bin/rubocop -A                   # Auto-fix safe offenses
-bin/brakeman --no-pager         # Security vulnerability scan
-bin/rails zeitwerk:check         # Verify autoloading configuration
-```
-
-### Database
-```bash
-bin/rails db:migrate             # Run pending migrations
-bin/rails db:rollback            # Rollback last migration
-bundle exec annotaterb models    # Update model schema annotations (run after migrations)
-```
-
-### Assets
-```bash
-bun install                      # Install JavaScript dependencies
-bun run build                    # Build JavaScript (Rollup via bun)
-bin/rails tailwindcss:build      # Build Tailwind CSS
-bin/rails tailwindcss:watch      # Watch and rebuild CSS
-bin/rails assets:precompile      # Production asset compilation
-```
-
-### Admin Tools (Development)
-- Flipper (Feature Flags): http://localhost:3000/flipper
-- Blazer (BI Dashboard): http://localhost:3000/blazer
-- Mission Control (Jobs): http://localhost:3000/admin/jobs
-- Letter Opener (Email Preview): http://localhost:3000/letter_opener
+Dev admin tools: `/flipper`, `/blazer`, `/admin/jobs` (Mission Control), `/letter_opener`.
 
 ## Architecture
 
-### OAuth 2.0 Provider
-This application is a complete OAuth 2.0 authorization server built on Doorkeeper. Key endpoints:
-
-- Authorization: `GET /oauth/authorize` - Authorization code flow entry point
-- Token Exchange: `POST /oauth/token` - Exchange authorization codes for access tokens
-- UserInfo: `GET /oauth/userinfo` - RFC 7662 user information endpoint
-- Introspection: `POST /oauth/introspect` - Token introspection
-- Revocation: `POST /oauth/revoke` - Revoke access/refresh tokens
-- Discovery: `GET /.well-known/oauth-authorization-server` - RFC 8414 metadata
-
-Supported flows: Authorization Code with PKCE, Client Credentials, Refresh Token
-
-### Controller Organization
-- **Public Routes**: `auth_controller.rb`, `users_controller.rb`, `home_controller.rb`
-- **Admin Namespace** (`app/controllers/admin/`): User management, OAuth app management, services, webhooks
-- **API Namespace** (`app/controllers/api/`): Programmatic access endpoints
-- **OAuth** (`app/controllers/oauth/`): Custom OAuth extensions (userinfo, etc.)
-- **Webhooks** (`app/controllers/webhooks/`): Service webhook receivers
-
-### Service Pattern
-Business logic lives in service objects (`app/services/`), not controllers or models. Controllers should be thin, delegating complex operations to services.
-
-Example: `SlackService` handles Slack API interactions, `SyncUserToSlackJob` orchestrates profile sync workflow.
-
-### Model Serializers
-**Always create serializers for models exposed via API** (`app/serializers/`). Use Jbuilder for JSON API responses. Never return raw ActiveRecord objects from API endpoints.
-
-### Public ID System
-Uses `encoded_ids` gem for Stripe-style public IDs (e.g., `user_01HQXYZ...`). All public-facing IDs use this format instead of database primary keys.
-
-Access via:
-- `user.pd_id` - Returns encoded public ID
-- `User.find_by_pd_id(id)` - Find by public ID
-
-### Soft Deletions
-Models use `acts_as_paranoid` for soft deletion. Records are never hard-deleted; they're marked with `deleted_at` timestamp.
-
-- Default scopes automatically exclude soft-deleted records
-- Use `.with_deleted` to include soft-deleted records
-- Use `.only_deleted` to query only soft-deleted records
-
-### Background Jobs
-Uses Solid Queue (database-backed Active Job adapter). Jobs live in `app/jobs/`.
-
-- Keep jobs idempotent
-- Handle failures gracefully with retries
-- Monitor via Mission Control at `/admin/jobs`
+- This app is an OAuth 2.0 server on Doorkeeper. Custom extensions (userinfo and others) live in `app/controllers/oauth/`. Redirect URIs are strictly validated.
+- Business logic lives in service objects (`app/services/`), not controllers or models.
+- **Always create a serializer** (`app/serializers/`, Jbuilder) for a model exposed through the API. Never return raw ActiveRecord objects.
+- **Public IDs**: all public-facing IDs use `encoded_ids` (`user.pd_id`, `User.find_by_pd_id`), never database primary keys.
+- **Soft delete**: models use `acts_as_paranoid`. Default scopes hide deleted rows; use `.with_deleted` or `.only_deleted`.
+- `strong_migrations` is on. Follow the suggested safe alternative; never disable a check without understanding the risk.
+- Secrets in the database use Lockbox. Rate limiting is in `config/initializers/rack_attack.rb`.
 
 ### Webhooks System
 Services register webhooks for the events in `Service::Webhook::EVENT_TYPES` (users, sessions, group memberships). Models call `WebhookDispatcher.emit(event, data)`, which writes a `WebhookDelivery` per active webhook in the same transaction. `DeliverWebhookJob` sends the signed POST, retries, and checks the URL with `WebhookUrlGuard` (SSRF). Build payloads in `WebhookPayloads`, and add a new event to `EVENT_TYPES` first. Payload and signature format: `docs/WEBHOOKS.md`.
 
 Admins manage services, API keys and webhooks at `/admin/services` (changes and signing secrets: superadmin only). The webhook page shows the delivery log.
 
-### Database Migrations
-Uses `strong_migrations` gem to catch dangerous migration patterns. If a migration is flagged:
-- Read the error message carefully
-- Follow the suggested safe alternative
-- Never disable safety checks without understanding the risk
+Feature flags use Flipper (`Flipper.enabled?(:name, current_user)`).
 
-After migrations, always run: `bundle exec annotaterb models`
-
-### Security Considerations
-- All user passwords use BCrypt hashing
-- Sensitive data encrypted with Lockbox
-- Rate limiting via Rack::Attack (configured in `config/initializers/rack_attack.rb`)
-- OAuth redirect URIs are strictly validated
-
-### Feature Flags
-Use Flipper for feature rollouts. Check flags with:
-```ruby
-if Flipper.enabled?(:feature_name, current_user)
-  # New feature code
-end
-```
-
-Manage flags at `/flipper` in development.
-
-## Key Conventions
-
-### Routing
-RESTful routes are strongly preferred. Nested resources follow Rails conventions:
-```ruby
-resources :services do
-  resources :keys, controller: "service_keys"
-  resources :webhooks, controller: "service_webhooks"
-end
-```
-
-### Model Concerns
-Shared model behavior lives in `app/models/concerns/`. Examples:
-- Encryptable data patterns
-- Common scopes
-- State machine definitions (via AASM gem)
-
-### Testing Structure
-Both RSpec (`spec/`) and Minitest (`test/`) coexist. New tests should follow the existing pattern for the model/controller being tested.
-
-System tests use Capybara + Selenium WebDriver.
+Routes are RESTful. Both RSpec (`spec/`) and Minitest (`test/`) coexist: follow the pattern of the thing under test. System tests use Capybara + Selenium.
 
 ### Audit Logging
 All console access is audited via Console1984. In production and staging, `bin/rails console` and `bin/rails dbconsole` wait until the person who started them signs them in at `/admin/console_access`, and the session is recorded under that person. The app's database role (`weave_app`) cannot delete or rewrite the audit tables. `dbconsole` opens an audited SQL console, not psql. Details: `docs/CONSOLE_ACCESS.md`. Reviewers read the sessions at `/admin/console` (Audits1984).
 
+
 ## UI
-Weave is the reference implementation of the Patchwork design system. Read `docs/UI.md` before you touch a view. The guide (principles, tokens, components, icons) is in internal-docs under `design/`.
+Weave is the reference implementation of the Patchwork design system. Read `docs/UI.md` before you touch a view.
 
 - Tokens and component classes: `app/assets/tailwind/application.css`. Use token utilities (`bg-paper`, `text-ink-soft`, `border-hairline`), never a hex, a raw Tailwind palette color or an inline `style=""`.
 - Helpers: `page_header`, `badge`, `nav_link`, `empty_state`, `form_errors`, `copy_button`, `avatar`, `dl_row` (`app/helpers/ui_helper.rb`), `time_label` (`app/helpers/time_helper.rb`) and `icon(:name)` (Lucide, `app/helpers/icon_helper.rb`). No emoji in the interface.
