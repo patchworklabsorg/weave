@@ -212,6 +212,75 @@ RSpec.describe GuardianIdCheck do
       expect(verification.events.where(kind: "digital_id_passed").count).to eq(1)
     end
 
+    it "waits for the guardian's check, not for a call" do
+      verification = nil
+      expect { verification = member_attempt }.to have_enqueued_job(NotifyIdentityTeamJob).with("digital_id_waits_for_guardian", anything)
+
+      expect(verification).to have_attributes(status: "awaiting_call", digital_id_hold: "guardian")
+      expect(verification).to be_no_call_hold
+      expect(VerificationMailer.status_changed(verification).subject).to include(I18n.t("verification.mailer.awaiting_guardian_digital_id.subject"))
+    end
+
+    it "gets a call when the guardian asks for one, and still passes when the guardian does the check later" do
+      consent
+      verification = member_attempt
+
+      expect { described_class.choose_call(consent) }.to have_enqueued_job(NotifyIdentityTeamJob).with("guardian_call", verification, actor: nil)
+      expect(verification.reload.digital_id_hold).to eq("call")
+      expect(described_class.choose_call(consent)).to be(false)
+
+      allow(provider).to receive(:check) do |subject|
+        DigitalIdProvider::Check.new(state: :approved, reading: subject.is_a?(GuardianConsent) ? guardian_reading : member_reading)
+      end
+      started
+      described_class.refresh(consent)
+      expect(verification.reload).to have_attributes(status: "verified", digital_id_hold: nil)
+    end
+
+    it "gets a call at once when the guardian asked before the member's check" do
+      described_class.choose_call(consent)
+
+      expect(member_attempt.digital_id_hold).to eq("call")
+    end
+
+    it "gets a call when the guardian used every try" do
+      consent
+      verification = member_attempt
+      2.times { finish(nil, state: :declined) }
+      expect(verification.reload.digital_id_hold).to eq("guardian")
+
+      finish(nil, state: :declined)
+      expect(verification.reload.digital_id_hold).to eq("call")
+    end
+
+    it "gets a call when an admin records the consent offline" do
+      verification = member_attempt
+      expect(verification.digital_id_hold).to eq("guardian")
+
+      result = nil
+      expect do
+        result = GuardianConsentFlow.record_offline(member, guardian_name: "Grace Hopper", guardian_email: "grace@example.org",
+                                                            recorded_by: create(:user, :superadmin), note: "Signed form on file.")
+      end.to have_enqueued_job(NotifyIdentityTeamJob).with("guardian_call", verification, actor: nil)
+      expect(result.consent).to be_offline
+      expect(described_class.call_needed?(member)).to be(true)
+      expect(verification.reload.digital_id_hold).to eq("call")
+    end
+
+    it "does not pass after a verifier asked for a call" do
+      verification = member_attempt
+      expect(VerificationFlow.request_call(verification, by: create(:user, :identity_team))).to be(true)
+      allow(provider).to receive(:check) do |subject|
+        DigitalIdProvider::Check.new(state: :approved, reading: subject.is_a?(GuardianConsent) ? guardian_reading : member_reading)
+      end
+
+      started
+      described_class.refresh(consent)
+
+      expect(consent.reload).to be_id_checked
+      expect(verification.reload).to have_attributes(status: "awaiting_call", digital_id_hold: "requested_call")
+    end
+
     it "passes a waiting attempt when an admin reviews a flagged consent the guardian passed" do
       finish(guardian_reading)
       consent.update!(flags: ["same_device"])

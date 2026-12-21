@@ -15,7 +15,7 @@ RSpec.describe "Guardian ID check", type: :request do
   it "offers the check on the page of a granted consent, and lets the form go to the provider" do
     get guardian_consent_path(token:)
 
-    expect(response.body).to include("Confirm who you are (optional)", "Check my ID with Fake ID", guardian_id_check_path(token:))
+    expect(response.body).to include("Next step: confirm who you are", "We want a video call instead", "Check my ID with Fake ID", guardian_id_check_path(token:))
   end
 
   it "does not offer it when the member has no digital ID path" do
@@ -88,6 +88,48 @@ RSpec.describe "Guardian ID check", type: :request do
     post guardian_id_check_path(token: "nope")
 
     expect(provider.started).to be_empty
+  end
+
+  describe "the call in place of the check" do
+    it "records the choice, shows it, and still offers the check" do
+      post guardian_call_path(token:)
+      expect(response).to redirect_to(guardian_consent_path(token:))
+      follow_redirect!
+
+      expect(consent.reload.call_preferred_at).to be_present
+      expect(response.body).to include("You asked for a video call.", "Check my ID with Fake ID")
+      expect(response.body).not_to include("We want a video call instead")
+    end
+
+    it "is offered when the digital ID path is closed" do
+      Flipper.enable(DigitalIdProvider::OFF_FLAG)
+
+      get guardian_consent_path(token:)
+
+      expect(response.body).to include("We want a video call instead")
+    end
+
+    it "does nothing for the member's own session, a pending consent or an unknown token" do
+      sign_in_via_magic_link(member)
+      post guardian_call_path(token:)
+      expect(consent.reload.call_preferred_at).to be_nil
+
+      delete logout_path
+      pending_token = SecureRandom.urlsafe_base64(32)
+      pending = create(:guardian_consent, user: create(:user, :verified, :minor), raw_token: pending_token)
+      post guardian_call_path(token: pending_token)
+      post guardian_call_path(token: "nope")
+      expect(pending.reload.call_preferred_at).to be_nil
+    end
+
+    it "says that the tries are used up" do
+      consent.update!(digital_id_checks: GuardianIdCheck::MAX_CHECKS)
+
+      get guardian_consent_path(token:)
+
+      expect(response.body).to include("You used all the tries")
+      expect(response.body).not_to include("Check my ID", "We want a video call instead")
+    end
   end
 
   it "deletes an open session when the guardian takes the consent back" do

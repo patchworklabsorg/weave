@@ -74,13 +74,16 @@ shared: &shared
   digital_id:
     # true: a member who is 18 or older is verified with no call when the
     # provider approves the ID, the name and the birthday match the account,
-    # and the fraud check (the Knot) finds no match. Any other case, and every
-    # member under 18, has the live call. Decided by Jasper, 2026-12-03.
+    # and the fraud check (the Knot) finds no match. A match has the live
+    # call. A value that the provider could not read is typed by a verifier,
+    # with no call (see Verification::DIGITAL_ID_HOLDS). Decided by Jasper,
+    # 2026-12-03 and 2026-12-21.
     no_call_for_adults: true
     # true: a member under 18 is verified with no call too, when their
     # parent or guardian passed the provider's ID check after the consent
     # (see GuardianIdCheck). The guardian's check is a second check, at the
-    # same price. false: the guardian is not asked for an ID, and every
+    # same price. It is the normal step after the consent, and the guardian
+    # can ask for a call instead. false: the guardian is not asked for an ID, and every
     # member under 18 has the call with the guardian. Jasper's idea,
     # 2026-12-03. It replaces the rule of 2026-10-12 (a guardian must attend
     # the call) for these members only.

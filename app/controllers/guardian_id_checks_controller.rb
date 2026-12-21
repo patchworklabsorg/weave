@@ -27,6 +27,13 @@ class GuardianIdChecksController < ApplicationController
     open_check(consent)
   end
 
+  # The guardian wants a video call in place of the check.
+  def call
+    consent = GuardianConsent.for_token(params[:token])
+    GuardianIdCheck.choose_call(consent) if consent && current_user&.id != consent.user_id
+    redirect_to guardian_consent_path(token: params[:token])
+  end
+
   # The provider sends the guardian back here. The provider's webhook brings
   # the result too, so a provider that does not answer now is not an error.
   # A guardian who did the check on another device has no token here, and

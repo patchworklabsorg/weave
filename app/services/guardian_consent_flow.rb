@@ -53,6 +53,8 @@ module GuardianConsentFlow
       return Result.new(consent:, errors: consent.errors.to_hash.transform_values(&:first)) unless consent.persisted?
 
       GuardianConsentMailer.granted(consent).deliver_later
+      # An offline consent has no page for the guardian's ID check.
+      VerificationFlow.guardian_needs_call(user)
       Result.new(consent:, errors: {})
     end
 

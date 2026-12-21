@@ -13,7 +13,9 @@ class Identity::VerificationsController < Identity::BaseController
     @awaiting_pre_review = Verification.submitted.document_calls.includes(:user).order(:created_at)
     @digital_id_checks = Verification.submitted.digital_id_calls.includes(:user).order(:created_at)
     @in_pre_review = Verification.pre_review.includes(:user, :pre_reviewer).order(:pre_review_started_at)
-    @awaiting_call = Verification.awaiting_call.includes(:user).order(:pre_reviewed_at)
+    @awaiting_details = Verification.waiting_for_details.includes(:user).order(:pre_reviewed_at)
+    @awaiting_guardian = Verification.waiting_for_guardian.includes(:user).order(:pre_reviewed_at)
+    @awaiting_call = Verification.waiting_for_call_time.includes(:user).order(:pre_reviewed_at)
     @calls = Verification.call_scheduled.includes(:user).order(:call_scheduled_for)
     @escalations = Verification.escalation_open.includes(:user).order(:escalated_at)
     @recent = Verification.where(status: %w[verified failed needs_resubmission]).includes(:user)
@@ -22,6 +24,7 @@ class Identity::VerificationsController < Identity::BaseController
 
   def show
     load_page
+    load_digital_id_reading if @verification.awaiting_call? && @verification.digital_id_hold == "details"
   end
 
   # The call page: the verifier opens it when the call starts. It shows the
@@ -115,6 +118,30 @@ class Identity::VerificationsController < Identity::BaseController
       redirect_to identity_verification_path(@verification),
                   alert: "Give a time in the future. The document must be OK first, or the attempt must have a call."
     end
+  end
+
+  # The verifier wants a call before this attempt can pass.
+  def request_call
+    if VerificationFlow.request_call(@verification, by: current_user)
+      redirect_to identity_verification_path(@verification), notice: "This attempt now needs a call. Agree a time with the member, then record it here."
+    else
+      redirect_to identity_verification_path(@verification), alert: "This attempt does not wait for anything now, or it is your own."
+    end
+  end
+
+  # The verifier types what the provider could not read. Never stored.
+  def give_details
+    result = VerificationFlow.give_digital_id_details(@verification, by: current_user, country_of_birth: params[:country_of_birth].to_s,
+                                                                     issuing_region: params[:issuing_region].to_s)
+    if !result.success?
+      redirect_to identity_verification_path(@verification), alert: result.errors.values.first
+    elsif result.verification.verified?
+      redirect_to identity_verification_path(@verification), notice: "The member is verified. No call is needed."
+    else
+      redirect_to identity_verification_path(@verification), notice: "Weave could not pass this attempt with no call. Read what it waits for now."
+    end
+  rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured
+    redirect_to identity_verification_path(@verification), alert: "Weave could not read the ID check from the provider. Try again in a minute."
   end
 
   def decide

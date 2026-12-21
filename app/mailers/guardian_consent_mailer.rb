@@ -19,6 +19,7 @@ class GuardianConsentMailer < ApplicationMailer
   def receipt(consent, token)
     @consent = consent
     @user = consent.user
+    @id_check_next = GuardianIdCheck.offered?(consent)
     @consent_url = guardian_consent_url(token:)
 
     mail(to: consent.guardian_email, subject: env_subject(t("guardian_consent.mailer.receipt_subject", first_name: @user.first_name)))

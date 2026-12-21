@@ -17,6 +17,7 @@
 #
 #  id                        :bigint           not null, primary key
 #  account_deleted_at        :datetime
+#  call_preferred_at         :datetime
 #  digital_id_checks         :integer          default(0), not null
 #  digital_id_deleted_at     :datetime
 #  digital_id_provider       :string

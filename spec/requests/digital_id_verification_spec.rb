@@ -239,6 +239,92 @@ RSpec.describe "Digital ID verification", type: :request do
       expect(response.body).not_to include("Take for pre-review")
     end
 
+    describe "an attempt that waits, but not for a call" do
+      def approved(user: member, **values)
+        provider.state = :approved
+        provider.reading = digital_id_reading(legal_name: "#{user.legal_first_name} #{user.legal_last_name}", date_of_birth: user.birthday, **values)
+        verification = VerificationFlow.submit(user, document: nil, document_type: nil, verification_method: "digital_id_call").verification
+        VerificationFlow.start_digital_id(verification, return_url: "https://weave.example")
+        VerificationFlow.refresh_digital_id(verification.reload)
+        verification.reload
+      end
+
+      before do
+        allow(DigitalIdUsage).to receive(:no_call_for?).and_call_original
+        sign_in_via_magic_link(verifier)
+      end
+
+      it "asks for the missing country on the attempt page, with no call form, and verifies the member" do
+        verification = approved(place_of_birth: "Berlin")
+
+        get identity_verifications_path
+        expect(response.body).to include("One value missing: no call needed")
+
+        get identity_verification_path(verification)
+        expect(response.body).to include("One value is missing", "<strong>Berlin</strong>", "Country of birth (two letters)", "Ask for a call instead")
+        expect(response.body).not_to include("US state that issued the ID", "Call time (")
+
+        patch give_details_identity_verification_path(verification), params: { country_of_birth: "" }
+        expect(flash[:alert]).to eq(I18n.t("verification.team.details_missing"))
+
+        patch give_details_identity_verification_path(verification), params: { country_of_birth: "DE" }
+        expect(flash[:notice]).to eq("The member is verified. No call is needed.")
+        follow_redirect!
+        expect(response.body).to include("none (no call)")
+      end
+
+      it "still opens the page when the provider does not answer" do
+        verification = approved(place_of_birth: "Berlin")
+        provider.error = DigitalIdProvider::Error.new("down")
+
+        get identity_verification_path(verification)
+        expect(response.body).to include("Weave could not read the result")
+
+        patch give_details_identity_verification_path(verification), params: { country_of_birth: "DE" }
+        expect(flash[:alert]).to include("Try again in a minute")
+      end
+
+      it "asks for a call from the page, and then shows the call form" do
+        verification = approved(place_of_birth: "Berlin")
+
+        patch request_call_identity_verification_path(verification)
+        follow_redirect!
+
+        expect(response.body).to include("This attempt now needs a call.")
+        expect(response.body).not_to include("One value is missing")
+        expect(verification.reload.digital_id_hold).to eq("requested_call")
+        get identity_verifications_path
+        expect(response.body).to include("Document OK: agree a call time")
+      end
+
+      it "waits for the guardian of a member under 18, on the team's page and on the member's page" do
+        minor = create(:user, :verified, :minor, legal_first_name: "Ada", legal_last_name: "Hopper")
+        create(:guardian_consent, :granted, user: minor)
+        verification = approved(user: minor, place_of_birth: nil)
+
+        get identity_verifications_path
+        expect(response.body).to include("Waiting for the guardian&#39;s ID check")
+        get identity_verification_path(verification)
+        expect(response.body).to include("They are verified when the guardian passes their own check")
+
+        delete logout_path
+        sign_in_via_magic_link(minor)
+        get verification_path
+        expect(response.body).to include("Now your parent or guardian must check their own ID")
+      end
+
+      it "is closed to a person outside the identity team" do
+        verification = approved(place_of_birth: "Berlin")
+        delete logout_path
+        sign_in_via_magic_link(create(:user, :verified))
+
+        patch give_details_identity_verification_path(verification), params: { country_of_birth: "DE" }
+        patch request_call_identity_verification_path(verification)
+
+        expect(verification.reload).to have_attributes(status: "awaiting_call", digital_id_hold: "details")
+      end
+    end
+
     it "asks on the call page only for what the provider could not read" do
       verification = attempt(:scheduled)
       sign_in_via_magic_link(verifier)

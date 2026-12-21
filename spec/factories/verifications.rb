@@ -12,6 +12,7 @@
 #  decided_at                 :datetime
 #  decision_reason            :text
 #  digital_id_deleted_at      :datetime
+#  digital_id_hold            :string
 #  digital_id_provider        :string
 #  document_purged_at         :datetime
 #  document_type              :string

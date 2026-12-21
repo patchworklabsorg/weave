@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -616,6 +616,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
     t.datetime "digital_id_deleted_at"
     t.string "id_check_result"
     t.datetime "id_checked_at"
+    t.datetime "call_preferred_at"
     t.index ["digital_id_session_id"], name: "index_guardian_consents_on_digital_id_session_id", unique: true
     t.index ["recorded_by_id"], name: "index_guardian_consents_on_recorded_by_id"
     t.index ["reviewed_by_id"], name: "index_guardian_consents_on_reviewed_by_id"
@@ -1401,6 +1402,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
     t.string "digital_id_provider"
     t.string "digital_id_session_id"
     t.datetime "digital_id_deleted_at"
+    t.string "digital_id_hold"
     t.index ["account_deleted_at"], name: "index_verifications_on_account_deleted_at"
     t.index ["call_scheduled_by_id"], name: "index_verifications_on_call_scheduled_by_id"
     t.index ["digital_id_session_id"], name: "index_verifications_on_digital_id_session_id", unique: true
