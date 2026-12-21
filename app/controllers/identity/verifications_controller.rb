@@ -118,22 +118,7 @@ class Identity::VerificationsController < Identity::BaseController
   end
 
   def decide
-    result = VerificationFlow.decide(
-      @verification,
-      by: current_user,
-      outcome: params[:details_mismatch] == "1" ? "failed" : params[:outcome].to_s,
-      reason: params[:reason].to_s.strip,
-      age_consistent: yes_no(params[:age_consistent]),
-      region_consistent: yes_no(params[:region_consistent]),
-      second_verifier: (User.identity_team.find_by(p_id: params[:second_verifier]) if params[:second_verifier].present?),
-      guardian_attended: params[:guardian_attended] == "1",
-      identifiers: identifiers_for_decision,
-      details_mismatch: params[:details_mismatch] == "1",
-      different_person_reason: params[:different_person_reason].to_s.strip.presence,
-      residency: { us_resident: yes_no(params[:us_resident]), us_state: params[:us_state].to_s,
-                   evidence_type: params[:residency_evidence].to_s
-}
-    )
+    result = record_outcome
     if result.success?
       redirect_to identity_verification_path(@verification), notice: "Recorded the outcome: #{result.verification.status}."
     elsif (@mismatch = result.errors.slice(*VerificationFlow::MISMATCH_KEYS)).any?
@@ -213,6 +198,30 @@ class Identity::VerificationsController < Identity::BaseController
   end
 
 
+  # On a digital ID call the verifier gives only the outcome and what the
+  # provider could not read. On a document call the verifier types everything.
+  def record_outcome
+    common = {
+      by: current_user,
+      outcome: params[:details_mismatch] == "1" ? "failed" : params[:outcome].to_s,
+      reason: params[:reason].to_s.strip,
+      second_verifier: (User.identity_team.find_by(p_id: params[:second_verifier]) if params[:second_verifier].present?),
+      guardian_attended: params[:guardian_attended] == "1",
+      details_mismatch: params[:details_mismatch] == "1",
+      different_person_reason: params[:different_person_reason].to_s.strip.presence
+    }
+    if @verification.digital_id_session_id.present?
+      typed = params[:identifiers].respond_to?(:permit) ? params[:identifiers].permit(:country_of_birth, :issuing_region) : {}
+      return VerificationFlow.decide_digital_id(@verification, **common, country_of_birth: typed[:country_of_birth],
+                                                                         issuing_region: typed[:issuing_region])
+    end
+
+    residency = { us_resident: yes_no(params[:us_resident]), us_state: params[:us_state].to_s, evidence_type: params[:residency_evidence].to_s }
+    VerificationFlow.decide(@verification, **common, age_consistent: yes_no(params[:age_consistent]),
+                                                     region_consistent: yes_no(params[:region_consistent]),
+                                                     identifiers: identifiers_from_params, residency:)
+  end
+
   # What the verifier typed in the outcome form, to show it again after a
   # name or birthday mismatch. It is never stored.
   def decision_form_values
@@ -226,26 +235,13 @@ class Identity::VerificationsController < Identity::BaseController
   end
 
   # What the provider read from the ID, for the call page of a digital ID
-  # call: the verifier needs the place of birth. Shown, never stored.
+  # call: the page asks only for what the provider could not read. Never stored.
   def load_digital_id_reading
     return if @verification.digital_id_session_id.blank?
 
     @digital_id_reading = VerificationFlow.digital_id_reading(@verification)
   rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured
-    @digital_id_unreadable = true
-  end
-
-  # A document call: the verifier typed the identifiers. A digital ID call:
-  # the provider has them, and the verifier adds the country of birth (and
-  # the US state when the provider found none). Only a pass needs them.
-  def identifiers_for_decision
-    return identifiers_from_params if @verification.digital_id_session_id.blank?
-    return nil unless params[:outcome].to_s == "verified" && params[:details_mismatch] != "1"
-
-    raw = params[:identifiers].respond_to?(:permit) ? params[:identifiers].permit(:country_of_birth, :country_of_birth_absent, :issuing_region) : {}
-    VerificationFlow.digital_id_identifiers(@verification, country_of_birth: raw[:country_of_birth],
-                                                           country_of_birth_absent: raw[:country_of_birth_absent] == "1",
-                                                           issuing_region: raw[:issuing_region])
+    @digital_id_reading = nil # the page says that a pass must wait
   end
 
   # Says which field differs, never the account value.

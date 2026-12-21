@@ -272,8 +272,8 @@
           <%= dl_row "Outcome" do %><%= @verification.status.humanize %>, <%= time_label(@verification.decided_at, :datetime) %><% end %>
           <%= dl_row "Verifier", "#{@verification.verifier&.full_name || 'a deleted user'}#{", second verifier: #{@verification.second_verifier&.full_name || 'a deleted user'}" if @verification.second_verifier_id}" %>
           <%= dl_row "Guardian attended", @verification.guardian_attended ? "yes" : "no" %>
-          <%= dl_row "Age consistent", @verification.age_consistent ? "yes" : "no" %>
-          <%= dl_row "Region consistent", @verification.region_consistent ? "yes" : "no" %>
+          <%= dl_row "Age consistent", { true => "yes", false => "no" }.fetch(@verification.age_consistent, "not checked") %>
+          <%= dl_row "Region consistent", { true => "yes", false => "no" }.fetch(@verification.region_consistent, "not checked") %>
           <%= dl_row "Reason", @verification.decision_reason %>
           <% if @residency_check&.decided? && !@residency_check.us_resident.nil? %>
             <%= dl_row "US residency", @residency_check.us_resident ? "yes, #{@residency_check.us_state_name} (#{@residency_check.evidence_label.downcase})" : "no" %>

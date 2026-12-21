@@ -239,15 +239,43 @@ RSpec.describe "Digital ID verification", type: :request do
       expect(response.body).not_to include("Take for pre-review")
     end
 
-    it "shows the place of birth on the call page, and no fields for the ID numbers" do
+    it "asks on the call page only for what the provider could not read" do
       verification = attempt(:scheduled)
       sign_in_via_magic_link(verifier)
 
       get call_identity_verification_path(verification)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("The ID check by Fake", "Berlin")
-      expect(response.body).not_to include("identifiers[document_number]", "C01X00T47")
+      expect(response.body).to include("Berlin", "identifiers[country_of_birth]")
+      expect(response.body).not_to include("identifiers[document_number]", "C01X00T47", "identifiers[issuing_region]", "age_consistent",
+                                           "region_consistent", "us_resident", "second_verifier", "guardian_attended", "details_mismatch")
+
+      provider.reading = digital_id_reading(place_of_birth: "Berlin, Germany")
+      get call_identity_verification_path(verification)
+      expect(response.body).not_to include("identifiers[")
+    end
+
+    it "asks for a second verifier when the Knot found a match" do
+      verification = attempt(:scheduled)
+      verification.update!(knot_review_reason: "birth_match")
+      sign_in_via_magic_link(verifier)
+
+      get call_identity_verification_path(verification)
+
+      expect(response.body).to include("Second verifier (a pass needs one)", "different_person_reason")
+    end
+
+    it "offers the details mismatch fail when the account changed after the check" do
+      verification = attempt(:scheduled)
+      member.update_columns(legal_last_name: "Other") # rubocop:disable Rails/SkipsModelValidations
+      sign_in_via_magic_link(verifier)
+
+      patch decide_identity_verification_path(verification), params: { outcome: "verified", identifiers: { country_of_birth: "DE" } }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Failed: details don")
+
+      patch decide_identity_verification_path(verification), params: { details_mismatch: "1" }
+      expect(verification.reload).to be_failed
     end
 
     it "still opens the call page when the provider does not answer" do
@@ -265,8 +293,7 @@ RSpec.describe "Digital ID verification", type: :request do
       sign_in_via_magic_link(verifier)
 
       patch decide_identity_verification_path(verification), params: {
-        outcome: "verified", reason: "Face matched the ID held up on the call.", age_consistent: "yes", region_consistent: "yes",
-        us_resident: "no", identifiers: { country_of_birth: "DE" }
+        outcome: "verified", reason: "", identifiers: { country_of_birth: "DE" }
       }
 
       expect(response).to redirect_to(identity_verification_path(verification))
@@ -280,8 +307,7 @@ RSpec.describe "Digital ID verification", type: :request do
       sign_in_via_magic_link(verifier)
 
       patch decide_identity_verification_path(verification), params: {
-        outcome: "verified", reason: "Checked.", age_consistent: "yes", region_consistent: "yes", us_resident: "no",
-        identifiers: { country_of_birth: "DE" }
+        outcome: "verified", identifiers: { country_of_birth: "DE" }
       }
 
       expect(response).to redirect_to(call_identity_verification_path(verification))

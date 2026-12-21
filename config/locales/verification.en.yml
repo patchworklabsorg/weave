@@ -72,6 +72,7 @@ en:
         - "%{provider} checks the document. This usually takes a few minutes."
         - "If the check is OK, you are verified. There is no video call."
         - "In some cases we must look again. Then we ask you for a short live video call, and we agree a time with you by email or Slack."
+      call_reason: "Verified on the call. Before it, %{provider} checked the ID and the face of the member."
       automatic_reason: "%{provider} checked the ID and the face of the member. The name and the date of birth match the account, and the fraud check found no match. No call. For a member under 18, %{provider} also checked the ID of the guardian who gave the consent."
       face_template:
         one: "%{provider} keeps a template of your face for 1 day. The template is numbers, not a photo. %{provider} uses it only for us, to find a person who verifies with two names. It is deleted sooner when you delete your account."

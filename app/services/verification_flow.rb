@@ -214,13 +214,32 @@ module VerificationFlow
       DigitalIdProvider.fetch!.check(verification).reading
     end
 
+    # The verifier records the outcome of a digital ID call. The provider
+    # checked the ID, the face, the name and the birth date, so the verifier
+    # gives only the outcome and what the provider could not read: the country
+    # of an unclear place of birth, and the US state of a licence.
+    #
+    # - Age: a pass needs the birth date on the ID to match the account, so it
+    #   is consistent. Region: nobody checks it on this path, so it stays nil.
+    # - Residency: the same as a pass with no call (see residency_from).
+    # - Reason: a fail needs one. A pass without one gets a standard text.
+    #
+    # Raises DigitalIdProvider::Error when a pass can't read the provider. A
+    # fail does not read it.
+    def decide_digital_id(verification, by:, outcome:, reason: nil, country_of_birth: nil, issuing_region: nil, **)
+      passing = outcome == "verified"
+      reading = digital_id_reading(verification) if passing
+      identifiers = digital_id_identifiers(reading, country_of_birth:, issuing_region:)
+      reason = reason.presence || (I18n.t("verification.digital_id.call_reason", provider: digital_id_provider_name) if passing)
+      decide(verification, by:, outcome:, reason:, identifiers:, age_consistent: (true if passing), region_consistent: nil,
+                           residency: residency_from(reading), **)
+    end
+
     # The identifiers for a pass of a digital ID call: the provider's values,
-    # plus the two things the provider does not give. The verifier turns the
-    # place of birth into a country, and types the US state of a driving
-    # licence when the provider found none. No place of birth on the ID
-    # counts as "not shown". Never stored.
-    def digital_id_identifiers(verification, country_of_birth: nil, country_of_birth_absent: false, issuing_region: nil)
-      reading = digital_id_reading(verification)
+    # plus what the verifier typed. The place of birth gives the country when
+    # it names one. No place of birth on the ID counts as "not shown". Never
+    # stored.
+    def digital_id_identifiers(reading, country_of_birth: nil, issuing_region: nil)
       return nil if reading.nil?
 
       VerificationIdentifiers.new(
@@ -228,9 +247,9 @@ module VerificationFlow
         national_id: reading.national_id, national_id_absent: reading.national_id.nil?,
         legal_name: reading.legal_name, date_of_birth: reading.date_of_birth,
         issuing_region: reading.issuing_region || issuing_region.to_s.strip.upcase.presence,
-        country_of_birth: country_of_birth.to_s.strip.upcase.presence,
+        country_of_birth: reading.country_of_birth || country_of_birth.to_s.strip.upcase.presence,
         # "No place of birth" only when the ID shows none: a city alone needs its country.
-        country_of_birth_absent: reading.place_of_birth.nil? && (country_of_birth_absent || country_of_birth.blank?)
+        country_of_birth_absent: reading.place_of_birth.nil? && country_of_birth.blank?
       )
     end
 
@@ -368,7 +387,8 @@ module VerificationFlow
     #
     # residency is a Hash with :us_resident (true or false), :us_state and
     # :evidence_type: the US residency result (see ResidencyFlow). A pass
-    # needs it, because every verified member gets a result.
+    # needs it on a document call. nil (only from decide_digital_id): the call
+    # gives no result, and the member uses the residency check.
     def decide(verification, by:, outcome:, reason:, age_consistent:, region_consistent:,
                second_verifier: nil, guardian_attended: false, identifiers: nil, details_mismatch: false, residency: {},
                different_person_reason: nil)
@@ -382,7 +402,7 @@ module VerificationFlow
       errors = decision_errors(verification, user, by:, outcome:, reason:, age_consistent:, region_consistent:,
                                                    second_verifier:, guardian_attended:, identifiers:, details_mismatch:,
                                                    different_person_reason:)
-      if outcome == "verified" && !errors.key?(:base)
+      if outcome == "verified" && residency && !errors.key?(:base)
         errors.merge!(ResidencyFlow.call_errors(verification, us_resident: residency[:us_resident],
                                                               us_state: residency[:us_state], evidence_type: residency[:evidence_type]))
       end
@@ -411,8 +431,10 @@ module VerificationFlow
           },
           age_consistent:, region_consistent:, details_mismatch:
         )
-        residency_check = ResidencyFlow.record_call!(verification, by:, outcome:, us_resident: residency[:us_resident],
-                                                                   us_state: residency[:us_state], evidence_type: residency[:evidence_type])
+        if residency
+          residency_check = ResidencyFlow.record_call!(verification, by:, outcome:, us_resident: residency[:us_resident],
+                                                                     us_state: residency[:us_state], evidence_type: residency[:evidence_type])
+        end
         if residency_check&.decided?
           VerificationEvent.record!(verification, :residency_recorded, actor: by, us_resident: residency_check.us_resident,
                                                                        evidence_type: residency_check.evidence_type)
@@ -499,6 +521,15 @@ module VerificationFlow
     end
 
     private
+
+    # The residency result that the ID itself gives: a US license or state ID
+    # with a US address shows residency. Any other document gives no result
+    # (nil), and the member uses the residency check.
+    def residency_from(reading)
+      return nil unless reading&.shows_us_residency?
+
+      { us_resident: true, us_state: reading.issuing_region, evidence_type: "id_document" }
+    end
 
     def digital_id_provider_name = DigitalIdProvider.current&.name || "the ID check provider"
 
@@ -588,11 +619,8 @@ module VerificationFlow
                                                         document_type: reading.document_type, attendees: { member_id: user.id },
                                                         age_consistent: true, guardian_consent_id: consent&.id,
                                                         guardian_id_checked: consent.present?)
-      # A US license or state ID with a US address shows residency. Any other
-      # document gives no result: the member uses the residency check.
-      if reading.shows_us_residency?
-        ResidencyFlow.record_call!(verification, by: nil, outcome: "verified", us_resident: true,
-                                                 us_state: reading.issuing_region, evidence_type: "id_document")
+      if (residency = residency_from(reading))
+        ResidencyFlow.record_call!(verification, by: nil, outcome: "verified", **residency)
         VerificationEvent.record!(verification, :residency_recorded, us_resident: true, evidence_type: "id_document")
       end
       ActiveSupport::Notifications.instrument(VerificationIdentifiers::EVENT, verification:, outcome: "verified", identifiers:,
@@ -632,7 +660,8 @@ module VerificationFlow
       end
       errors[:outcome] = "must be verified or failed" unless OUTCOMES.include?(outcome)
       errors[:reason] = "is required: write what you checked and why you decided" if reason.blank?
-      unless details_mismatch
+      # Nobody asks these on a digital ID call (see decide_digital_id).
+      unless details_mismatch || verification.digital_id_session_id.present?
         errors[:age_consistent] = "must be yes or no" if age_consistent.nil?
         errors[:region_consistent] = "must be yes or no" if region_consistent.nil?
       end

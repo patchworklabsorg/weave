@@ -34,11 +34,7 @@ RSpec.describe VerificationFlow do
     verification.reload
   end
 
-  def decide(verification, outcome: "verified", **overrides)
-    described_class.decide(verification, by: verifier, outcome:, reason: "Face matched the ID held up on the call.",
-                                         age_consistent: true, region_consistent: true,
-                                         residency: { us_resident: false, us_state: "", evidence_type: "" }, **overrides)
-  end
+  def decide(verification, outcome: "verified", **) = described_class.decide_digital_id(verification, by: verifier, outcome:, **)
 
   describe ".submit" do
     it "makes an attempt with no image and no pre-review notice" do
@@ -224,49 +220,90 @@ RSpec.describe VerificationFlow do
       verification = scheduled
       seen = nil
       subscription = ActiveSupport::Notifications.subscribe(VerificationIdentifiers::EVENT) { |event| seen = event.payload[:identifiers] }
-      identifiers = described_class.digital_id_identifiers(verification, country_of_birth: "de")
 
       result = nil
-      expect { result = decide(verification, identifiers:) }.to have_enqueued_job(DeleteDigitalIdSessionJob).with(verification.id)
+      expect { result = decide(verification, country_of_birth: "de") }.to have_enqueued_job(DeleteDigitalIdSessionJob).with(verification.id)
 
       expect(result).to be_success
-      expect(verification.reload).to be_verified
+      expect(verification.reload).to have_attributes(status: "verified", verifier:, age_consistent: true, region_consistent: nil,
+                                                     decision_reason: I18n.t("verification.digital_id.call_reason", provider: "Fake ID"))
       expect(seen).to have_attributes(document_number: "C01X00T47", legal_name: "Erika Mustermann", country_of_birth: "DE",
                                       national_id_absent: true, country_of_birth_absent: false)
     ensure
       ActiveSupport::Notifications.unsubscribe(subscription)
     end
 
-    it "needs the provider's values for a pass" do
-      expect(decide(scheduled, identifiers: nil).errors).to include(identifiers: "are required for a pass")
+    it "needs the provider's values for a pass, but not for a fail" do
+      verification = scheduled
+      provider.error = DigitalIdProvider::Error.new("down")
+
+      expect { decide(verification) }.to raise_error(DigitalIdProvider::Error)
+      expect(verification.reload).to be_call_scheduled
+      expect(decide(verification, outcome: "failed", reason: "Another person was on the call.")).to be_success
     end
 
-    it "needs the country of birth when the ID shows a place of birth" do
+    it "asks for the country of birth only when the place of birth names none" do
       verification = scheduled
+      expect(decide(verification).errors.keys).to eq([:identifiers_country_of_birth])
 
-      result = decide(verification, identifiers: described_class.digital_id_identifiers(verification))
+      provider.reading = digital_id_reading(place_of_birth: "Berlin, Germany")
+      expect(decide(verification)).to be_success
+    end
 
-      expect(result.errors.keys).to eq([:identifiers_country_of_birth])
+    it "keeps the country that the ID names over a typed one" do
+      identifiers = described_class.digital_id_identifiers(digital_id_reading(place_of_birth: "Berlin, Germany"), country_of_birth: "FR")
+
+      expect(identifiers.country_of_birth).to eq("DE")
     end
 
     it "counts no place of birth on the ID as not shown" do
       verification = scheduled
       provider.reading = digital_id_reading(place_of_birth: nil)
 
-      expect(decide(verification, identifiers: described_class.digital_id_identifiers(verification))).to be_success
+      expect(decide(verification)).to be_success
     end
 
     it "lets the verifier give the US state that the provider did not find" do
-      provider_reading = digital_id_reading(document_type: "driving_licence", issuing_country: "US", place_of_birth: nil)
-      verification = scheduled
-      provider.reading = provider_reading
+      reading = digital_id_reading(document_type: "driving_licence", issuing_country: "US", place_of_birth: nil)
 
-      expect(described_class.digital_id_identifiers(verification)).not_to be_valid
-      expect(described_class.digital_id_identifiers(verification, issuing_region: "vt")).to be_valid
+      expect(described_class.digital_id_identifiers(reading)).not_to be_valid
+      expect(described_class.digital_id_identifiers(reading, issuing_region: "vt")).to be_valid
     end
 
-    it "fails without the provider's values" do
-      expect(decide(scheduled, outcome: "failed", identifiers: nil)).to be_success
+    it "records US residency from a US license with a US address" do
+      verification = scheduled
+      provider.reading = digital_id_reading(document_type: "driving_licence", issuing_country: "US", issuing_region: "VT", place_of_birth: nil)
+
+      expect(decide(verification)).to be_success
+      expect(ResidencyFlow.current_check(member)).to have_attributes(us_resident: true, us_state: "VT", evidence_type: "id_document",
+                                                                     decided_by: verifier)
+    end
+
+    it "gives no residency result from a passport, or from a state that the verifier typed" do
+      verification = scheduled
+      provider.reading = digital_id_reading(document_type: "driving_licence", issuing_country: "US", place_of_birth: nil)
+
+      expect(decide(verification, issuing_region: "VT")).to be_success
+      expect(member.reload.us_residency_status).to eq("needs_check")
+    end
+
+    it "needs a reason for a fail" do
+      expect(decide(scheduled, outcome: "failed").errors.keys).to eq([:reason])
+    end
+
+    it "does not pass when the account changed after the check" do
+      verification = scheduled
+      member.update_columns(legal_last_name: "Other") # rubocop:disable Rails/SkipsModelValidations
+
+      expect(decide(verification, country_of_birth: "DE").errors.keys).to eq([:identifiers_legal_name])
+    end
+
+    it "still needs the guardian on the call of a member under 18" do
+      verification = scheduled
+      member.update_columns(birthday: 16.years.ago.to_date) # rubocop:disable Rails/SkipsModelValidations
+      provider.reading = digital_id_reading(date_of_birth: member.birthday)
+
+      expect(decide(verification, country_of_birth: "DE").errors).to include(:guardian_attended)
     end
   end
 
