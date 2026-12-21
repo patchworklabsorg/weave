@@ -20,12 +20,12 @@ class NotifyIdentityTeamJob < ApplicationJob
   queue_as :default
 
   NEEDS_ACTION = %w[verification_submitted residency_submitted escalated digital_id_passed digital_id_in_review
-                    guardian_id_in_review].freeze
+                    guardian_id_in_review digital_id_needs_details guardian_call].freeze
   KINDS = (NEEDS_ACTION + %w[
     pre_review_started pre_review_taken_over document_approved document_rejected scheduling_dm_opened
     call_scheduled decided escalation_resolved
     residency_pre_review_started residency_rejected residency_decided
-    digital_id_started digital_id_closed digital_id_verified
+    digital_id_started digital_id_closed digital_id_verified digital_id_waits_for_guardian call_requested
   ]).freeze
 
   retry_on Slack::Web::Api::Errors::TooManyRequestsError, attempts: 10,

@@ -13,9 +13,19 @@
     elsif @latest.needs_resubmission? then t("verification.page.needs_resubmission", note: @latest.resubmission_note)
     elsif @latest.digital_id_pending? then t("verification.page.submitted_digital_id", provider: provider_name)
     elsif @latest.call_scheduled? then t("verification.page.call_scheduled", call_time: @latest.call_time_for_member(Time.zone))
+    elsif @latest.awaiting_call? && @latest.digital_id_hold == "guardian"
+      t(current_user.guardian_consent_missing? ? "verification.page.awaiting_guardian_consent" : "verification.page.awaiting_guardian", provider: provider_name)
+    elsif @latest.awaiting_call? && @latest.digital_id_hold == "details" then t("verification.page.awaiting_details", provider: provider_name)
     elsif @latest.awaiting_call? && @latest.digital_id_call? then t("verification.page.awaiting_call_digital_id", provider: provider_name)
     else t("verification.page.#{@latest.status}")
     end
+  # The guardian of a member under 18 can still do their own ID check, so no call is planned.
+  guardian_check = @digital_id_provider && current_user.minor? && GuardianIdCheck.enabled? &&
+                   !current_user.guardian_id_checked? && !GuardianIdCheck.call_needed?(current_user)
+  steps = if DigitalIdUsage.no_call_for?(current_user) then "steps_no_call"
+          elsif guardian_check then "steps_guardian"
+          else "steps"
+          end
   accept = "image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf"
 %>
 
@@ -48,9 +58,9 @@
         </div>
       <% end %>
 
-      <% if current_user.minor? && @status != "verified" %>
+      <% if current_user.minor? && @status != "verified" && !current_user.guardian_id_checked? %>
         <p class="text-sm text-ink">
-          <%= t("verification.page.guardian_needed") %>
+          <%= guardian_check ? t("verification.page.guardian_needed_digital_id", provider: provider_name) : t("verification.page.guardian_needed") %>
           <% if current_user.guardian_consent_missing? %>
             <%= link_to t("verification.page.guardian_consent_link"), guardian_consent_request_path, class: "link" %>
           <% end %>
@@ -176,13 +186,10 @@
         <div class="space-y-3 text-sm">
           <p class="text-ink"><%= t("verification.digital_id.intro", provider: provider_name) %></p>
           <ol class="list-decimal pl-5 space-y-1 text-ink">
-            <% t(DigitalIdUsage.no_call_for?(current_user) ? "verification.digital_id.steps_no_call" : "verification.digital_id.steps").each do |step| %>
+            <% t("verification.digital_id.#{steps}").each do |step| %>
               <li><%= format(step, provider: provider_name) %></li>
             <% end %>
           </ol>
-          <% if current_user.minor? && GuardianIdCheck.enabled? && !current_user.guardian_id_checked? %>
-            <p class="text-ink"><%= t("verification.digital_id.guardian_hint", provider: provider_name) %></p>
-          <% end %>
           <p class="text-ink-soft">
             <%= t("verification.digital_id.data", provider: provider_name) %>
             <%= t("verification.digital_id.face_template", provider: provider_name, count: DigitalIdProvider.face_days) if DigitalIdProvider.face_days.positive? %>

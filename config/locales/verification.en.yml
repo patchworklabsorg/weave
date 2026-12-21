@@ -32,6 +32,9 @@ en:
       pre_review: "Our identity team is checking your document."
       awaiting_call: "Your document is OK. A member of our identity team will contact you by email or Slack to agree a time for your call."
       awaiting_call_digital_id: "%{provider} checked your ID, and it is OK. A member of our identity team will contact you by email or Slack to agree a time for your call."
+      awaiting_guardian: "%{provider} checked your ID, and it is OK. Now your parent or guardian must check their own ID, from the page where they gave their consent. The link is in the email we sent them. You are verified when they pass. If they can't do it, they can ask for a video call on the same page."
+      awaiting_guardian_consent: "%{provider} checked your ID, and it is OK. Now ask a parent or guardian for consent. After that, they check their own ID on the same page, and you are verified when they pass."
+      awaiting_details: "%{provider} checked your ID, and it is OK. Our identity team completes one last detail. You do not have to do anything."
       call_scheduled: "Your call is on %{call_time}."
       needs_resubmission: "Your document has a problem: %{note}"
       needs_resubmission_digital_id: "Your ID check stopped. %{note}"
@@ -39,6 +42,7 @@ en:
       verified: "You are verified. You can use the programs that need verification."
       reverification_required: "You must verify your identity again: %{reason} Your verification has no time limit. Only a change like this makes a new check necessary."
       guardian_needed: "You are under 18. A parent or guardian must join your verification call. You cannot pass without them."
+      guardian_needed_digital_id: "You are under 18. A parent or guardian must check their own ID with %{provider}, or join a video call with you."
       guardian_consent_link: "First, ask them for consent."
       failed: "You did not pass the call. You can try again from %{retry_date}. A different person from our identity team will run your next call."
       failed_can_retry: "You did not pass the last call. You can try again now. A different person from our identity team will run your next call."
@@ -60,11 +64,14 @@ en:
         - "You go to the %{provider} page. You take a photo of your ID and a selfie."
         - "%{provider} checks the document. This usually takes a few minutes."
         - "If the check is OK, we agree a time for the call with you by email or Slack."
-        - "You join a short live video call. You hold up the same ID. We do not record the call. If you are under 18, a parent or guardian must join the call."
+        - "You join a short live video call. We do not record the call. If you are under 18, a parent or guardian must join the call."
         - "We tell you the result."
-      # For a member under 18 whose guardian did not pass the ID check yet
-      # (see GuardianIdCheck).
-      guardian_hint: "You need no video call if your parent or guardian confirms who they are with %{provider}. They can do that from the page where they gave their consent. The link is in the email we sent them."
+      # For a member under 18 whose guardian can still do the ID check.
+      steps_guardian:
+        - "You go to the %{provider} page. You take a photo of your ID and a selfie."
+        - "Your parent or guardian does the same with their own ID, from the page where they gave their consent. The link is in the email we sent them."
+        - "When both checks are OK, you are verified. There is no video call."
+        - "If your parent or guardian can't do the check, or if we must look again, you join a short live video call together. We agree a time with you by email or Slack."
       # For a member who is 18 or older (see digital_id.no_call_for_adults),
       # and for a member under 18 whose guardian passed the ID check.
       steps_no_call:
@@ -72,6 +79,7 @@ en:
         - "%{provider} checks the document. This usually takes a few minutes."
         - "If the check is OK, you are verified. There is no video call."
         - "In some cases we must look again. Then we ask you for a short live video call, and we agree a time with you by email or Slack."
+      call_reason: "Verified on the call. Before it, %{provider} checked the ID and the face of the member."
       automatic_reason: "%{provider} checked the ID and the face of the member. The name and the date of birth match the account, and the fraud check found no match. No call. For a member under 18, %{provider} also checked the ID of the guardian who gave the consent."
       face_template:
         one: "%{provider} keeps a template of your face for 1 day. The template is numbers, not a photo. %{provider} uses it only for us, to find a person who verifies with two names. It is deleted sooner when you delete your account."
@@ -93,6 +101,13 @@ en:
         unreadable: "%{provider} could not read all the values on your ID. Start again with a clear photo."
         details_mismatch: "The name or the date of birth on your ID is different from your account. Correct your account, then start again."
         unavailable: "We could not reach %{provider}. Start again later."
+    # Errors on the identity team's pages.
+    team:
+      not_allowed: "Only an identity team member who is not the member can do this."
+      no_details_needed: "This attempt does not wait for a value from the team."
+      failed_before: "You failed this member before. A different verifier must do this."
+      details_missing: "Type the value that is missing, with two letters."
+      not_waiting: "Weave can't pass this attempt now. The account may have changed, or a call was booked. Ask for a call."
     blockers:
       under_minimum_age: "You must be 13 or older."
       no_birthday: "Add your birthday to your account first."
@@ -119,7 +134,13 @@ en:
         body: "Hi %{first_name}, your ID check did not finish. %{note} You can start again on your verification page."
       awaiting_call_digital_id:
         subject: "Your ID check is OK"
-        body: "Hi %{first_name}, your ID check is OK. A member of our identity team will contact you by email or Slack to agree a time for your live call. Have the same ID with you for the call. If you are under 18, a parent or guardian must join the call."
+        body: "Hi %{first_name}, your ID check is OK. A member of our identity team will contact you by email or Slack to agree a time for a short live call. You do not need your ID for it. If you are under 18, a parent or guardian must join the call."
+      awaiting_guardian_digital_id:
+        subject: "Your parent or guardian must check their ID"
+        body: "Hi %{first_name}, your ID check is OK. Now your parent or guardian must check their own ID, from the page where they gave their consent. The link is in the email we sent them. If they did not give consent yet, ask them from your account first. You are verified when they pass. If they can't do the check, they can ask for a video call on the same page."
+      call_scheduled_digital_id:
+        subject: "Your verification call"
+        body: "Hi %{first_name}, your verification call is on %{call_time}. We do not record the call. If you are under 18, a parent or guardian must join the call."
       verified_digital_id:
         subject: "You are verified"
         body: "Hi %{first_name}, you passed identity verification. You can now use the Patchwork Labs programs that need it. We told the company that checked your ID to delete your photos."
@@ -170,6 +191,10 @@ en:
         digital_id_passed: "The digital ID check on %{link} is OK. Next: agree a call time with the member."
         digital_id_closed: "The digital ID check on %{link} stopped. The member can start again."
         digital_id_verified: "The digital ID check on %{link} is OK. The member is verified with no call."
+        digital_id_waits_for_guardian: "The digital ID check on %{link} is OK. Now the guardian does their own ID check. No work for the team yet."
+        digital_id_needs_details: "The digital ID check on %{link} is OK, but one value is missing. Next: type it on the attempt page. No call is needed."
+        guardian_call: "The guardian can't do the ID check for %{link}, or asked for a call. Next: agree a call time with the member."
+        call_requested: "%{actor} asked for a call on %{link}. Next: agree a call time with the member."
         guardian_id_in_review: "The digital ID provider asks for a manual review of the ID check of the guardian for %{link}. One cause: the face is the face of another person that the provider knows. Decide it in the provider's console."
         digital_id_in_review: "The digital ID provider asks for a manual review of %{link}. Decide it in the provider's console."
         # The use alerts (see DigitalIdUsage). No member and no attempt.

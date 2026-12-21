@@ -46,6 +46,7 @@
 #  decided_at                 :datetime
 #  decision_reason            :text
 #  digital_id_deleted_at      :datetime
+#  digital_id_hold            :string
 #  digital_id_provider        :string
 #  document_purged_at         :datetime
 #  document_type              :string
@@ -123,6 +124,12 @@ class Verification < ApplicationRecord
   # The only reasons a pass stops standing. A pass has no time limit.
   REVERIFICATION_REASONS = %w[birthday_changed legal_name_changed blacklist_review].freeze
 
+  # What a digital ID attempt in awaiting_call waits for (see VerificationFlow).
+  # nil: an attempt from before the holds, which waits for a call.
+  DIGITAL_ID_HOLDS = %w[guardian details call requested_call].freeze
+  # The holds that no call answers.
+  NO_CALL_HOLDS = %w[guardian details].freeze
+
   # These columns are the decision. They can't change after it.
   DECISION_COLUMNS = %w[verifier_id second_verifier_id guardian_attended guardian_consent_id age_consistent
                         region_consistent decision_reason decided_at].freeze
@@ -166,6 +173,7 @@ class Verification < ApplicationRecord
   validates :reverification_reason, inclusion: { in: REVERIFICATION_REASONS }, allow_nil: true
   validates :reverification_reason, presence: true, if: :reverification_required_at?
   validates :knot_review_reason, inclusion: { in: KnotLinker::REVIEW_REASONS }, allow_nil: true
+  validates :digital_id_hold, inclusion: { in: DIGITAL_ID_HOLDS }, allow_nil: true
   validate :decision_unchanged, on: :update
 
   aasm column: :status, whiny_persistence: true do
@@ -223,6 +231,10 @@ class Verification < ApplicationRecord
   scope :in_progress, -> { where(status: OPEN_STATES) }
   scope :document_calls, -> { where(verification_method: "document_call") }
   scope :digital_id_calls, -> { where(verification_method: "digital_id_call") }
+  scope :waiting_for_guardian, -> { awaiting_call.where(digital_id_hold: "guardian") }
+  scope :waiting_for_details, -> { awaiting_call.where(digital_id_hold: "details") }
+  # A call time is needed. The hold is nil on a document call.
+  scope :waiting_for_call_time, -> { awaiting_call.where(digital_id_hold: [nil] + (DIGITAL_ID_HOLDS - NO_CALL_HOLDS)) }
   scope :escalation_open, -> { failed.where.not(escalated_at: nil).where(escalation_resolved_at: nil) }
   scope :knot_review_open, -> { call_scheduled.where.not(knot_review_reason: nil) }
   # The fraud-evidence hold: attempts linked to a blacklisted Knot are exempt
@@ -241,6 +253,9 @@ class Verification < ApplicationRecord
   # A pass needs the identifiers from the ID: typed by the verifier on a
   # document call, read from the provider on a digital ID call.
   def identifiers_required? = document_call? || digital_id_session_id.present?
+
+  # The attempt waits, but not for a call.
+  def no_call_hold? = awaiting_call? && NO_CALL_HOLDS.include?(digital_id_hold)
 
   # The provider's check alone gave this pass: no call and no verifier.
   def automatic_pass? = verified? && digital_id_call? && verifier_id.nil? && call_scheduled_for.nil?

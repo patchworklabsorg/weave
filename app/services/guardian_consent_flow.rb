@@ -53,6 +53,8 @@ module GuardianConsentFlow
       return Result.new(consent:, errors: consent.errors.to_hash.transform_values(&:first)) unless consent.persisted?
 
       GuardianConsentMailer.granted(consent).deliver_later
+      # An offline consent has no page for the guardian's ID check.
+      VerificationFlow.guardian_needs_call(user, reason: "offline_consent")
       Result.new(consent:, errors: {})
     end
 
@@ -70,7 +72,9 @@ module GuardianConsentFlow
     def verify(consent, by:, note:)
       return false unless consent.granted? && !consent.verified?
 
+      reviewing = consent.needs_review?
       consent.record_verification!(by:, note:)
+      review_done(consent) if reviewing
       true
     end
 
@@ -79,13 +83,22 @@ module GuardianConsentFlow
       return false unless consent.needs_review?
 
       consent.record_review!(by:, note:)
-      # A guardian who passed the ID check while the consent waited now
-      # counts: a member's attempt that waits for a call can pass.
-      VerificationFlow.pass_waiting_digital_id(consent.user&.latest_verification) if consent.id_checked?
+      review_done(consent)
       true
     end
 
     private
+
+    # A guardian who passed the ID check while the consent waited now counts:
+    # a member's attempt that waits can pass. Any other guardian can do the
+    # check from now on, so they hear about it.
+    def review_done(consent)
+      if consent.id_checked?
+        VerificationFlow.pass_waiting_or_retry(consent.user&.latest_verification)
+      elsif GuardianIdCheck.offered?(consent) && !GuardianIdCheck.call_needed?(consent.user)
+        GuardianConsentMailer.id_check_ready(consent).deliver_later
+      end
+    end
 
     # Flags a consent for the admin review queue. The consent stands: an admin
     # checks it, and revokes it if the guardian is not real.

@@ -34,11 +34,7 @@ RSpec.describe VerificationFlow do
     verification.reload
   end
 
-  def decide(verification, outcome: "verified", **overrides)
-    described_class.decide(verification, by: verifier, outcome:, reason: "Face matched the ID held up on the call.",
-                                         age_consistent: true, region_consistent: true,
-                                         residency: { us_resident: false, us_state: "", evidence_type: "" }, **overrides)
-  end
+  def decide(verification, outcome: "verified", **) = described_class.decide_digital_id(verification, by: verifier, outcome:, **)
 
   describe ".submit" do
     it "makes an attempt with no image and no pre-review notice" do
@@ -127,7 +123,7 @@ RSpec.describe VerificationFlow do
 
       expect(verification.reload).to have_attributes(status: "awaiting_call", pre_reviewer: nil, document_type: "passport")
       expect(verification.pre_reviewed_at).to be_present
-      expect(verification.events.last).to have_attributes(kind: "digital_id_passed", data: { "provider" => "fake", "document_type" => "passport" })
+      expect(verification.events.last).to have_attributes(kind: "digital_id_passed", data: { "provider" => "fake", "document_type" => "passport", "waits_for" => "call" })
     end
 
     it "stores no value from the ID" do
@@ -224,49 +220,90 @@ RSpec.describe VerificationFlow do
       verification = scheduled
       seen = nil
       subscription = ActiveSupport::Notifications.subscribe(VerificationIdentifiers::EVENT) { |event| seen = event.payload[:identifiers] }
-      identifiers = described_class.digital_id_identifiers(verification, country_of_birth: "de")
 
       result = nil
-      expect { result = decide(verification, identifiers:) }.to have_enqueued_job(DeleteDigitalIdSessionJob).with(verification.id)
+      expect { result = decide(verification, country_of_birth: "de") }.to have_enqueued_job(DeleteDigitalIdSessionJob).with(verification.id)
 
       expect(result).to be_success
-      expect(verification.reload).to be_verified
+      expect(verification.reload).to have_attributes(status: "verified", verifier:, age_consistent: true, region_consistent: nil,
+                                                     decision_reason: I18n.t("verification.digital_id.call_reason", provider: "Fake ID"))
       expect(seen).to have_attributes(document_number: "C01X00T47", legal_name: "Erika Mustermann", country_of_birth: "DE",
                                       national_id_absent: true, country_of_birth_absent: false)
     ensure
       ActiveSupport::Notifications.unsubscribe(subscription)
     end
 
-    it "needs the provider's values for a pass" do
-      expect(decide(scheduled, identifiers: nil).errors).to include(identifiers: "are required for a pass")
+    it "needs the provider's values for a pass, but not for a fail" do
+      verification = scheduled
+      provider.error = DigitalIdProvider::Error.new("down")
+
+      expect { decide(verification) }.to raise_error(DigitalIdProvider::Error)
+      expect(verification.reload).to be_call_scheduled
+      expect(decide(verification, outcome: "failed", reason: "Another person was on the call.")).to be_success
     end
 
-    it "needs the country of birth when the ID shows a place of birth" do
+    it "asks for the country of birth only when the place of birth names none" do
       verification = scheduled
+      expect(decide(verification).errors.keys).to eq([:identifiers_country_of_birth])
 
-      result = decide(verification, identifiers: described_class.digital_id_identifiers(verification))
+      provider.reading = digital_id_reading(place_of_birth: "Berlin, Germany")
+      expect(decide(verification)).to be_success
+    end
 
-      expect(result.errors.keys).to eq([:identifiers_country_of_birth])
+    it "keeps the country that the ID names over a typed one" do
+      identifiers = described_class.digital_id_identifiers(digital_id_reading(place_of_birth: "Berlin, Germany"), country_of_birth: "FR")
+
+      expect(identifiers.country_of_birth).to eq("DE")
     end
 
     it "counts no place of birth on the ID as not shown" do
       verification = scheduled
       provider.reading = digital_id_reading(place_of_birth: nil)
 
-      expect(decide(verification, identifiers: described_class.digital_id_identifiers(verification))).to be_success
+      expect(decide(verification)).to be_success
     end
 
     it "lets the verifier give the US state that the provider did not find" do
-      provider_reading = digital_id_reading(document_type: "driving_licence", issuing_country: "US", place_of_birth: nil)
-      verification = scheduled
-      provider.reading = provider_reading
+      reading = digital_id_reading(document_type: "driving_licence", issuing_country: "US", place_of_birth: nil)
 
-      expect(described_class.digital_id_identifiers(verification)).not_to be_valid
-      expect(described_class.digital_id_identifiers(verification, issuing_region: "vt")).to be_valid
+      expect(described_class.digital_id_identifiers(reading)).not_to be_valid
+      expect(described_class.digital_id_identifiers(reading, issuing_region: "vt")).to be_valid
     end
 
-    it "fails without the provider's values" do
-      expect(decide(scheduled, outcome: "failed", identifiers: nil)).to be_success
+    it "records US residency from a US license with a US address" do
+      verification = scheduled
+      provider.reading = digital_id_reading(document_type: "driving_licence", issuing_country: "US", issuing_region: "VT", place_of_birth: nil)
+
+      expect(decide(verification)).to be_success
+      expect(ResidencyFlow.current_check(member)).to have_attributes(us_resident: true, us_state: "VT", evidence_type: "id_document",
+                                                                     decided_by: verifier)
+    end
+
+    it "gives no residency result from a passport, or from a state that the verifier typed" do
+      verification = scheduled
+      provider.reading = digital_id_reading(document_type: "driving_licence", issuing_country: "US", place_of_birth: nil)
+
+      expect(decide(verification, issuing_region: "VT")).to be_success
+      expect(member.reload.us_residency_status).to eq("needs_check")
+    end
+
+    it "needs a reason for a fail" do
+      expect(decide(scheduled, outcome: "failed").errors.keys).to eq([:reason])
+    end
+
+    it "does not pass when the account changed after the check" do
+      verification = scheduled
+      member.update_columns(legal_last_name: "Other") # rubocop:disable Rails/SkipsModelValidations
+
+      expect(decide(verification, country_of_birth: "DE").errors.keys).to eq([:identifiers_legal_name])
+    end
+
+    it "still needs the guardian on the call of a member under 18" do
+      verification = scheduled
+      member.update_columns(birthday: 16.years.ago.to_date) # rubocop:disable Rails/SkipsModelValidations
+      provider.reading = digital_id_reading(date_of_birth: member.birthday)
+
+      expect(decide(verification, country_of_birth: "DE").errors).to include(:guardian_attended)
     end
   end
 
@@ -376,8 +413,76 @@ RSpec.describe VerificationFlow do
       expect(other.reload.us_residency_status).to eq("needs_check")
     end
 
-    it "keeps the call when the place of birth names no country" do
-      expect(approve(digital_id_reading(place_of_birth: "Berlin"))).to be_awaiting_call
+    describe "a value that the provider could not read" do
+      def waiting = approve(digital_id_reading(place_of_birth: "Berlin"))
+
+      def give(verification, by: verifier, **values) = described_class.give_digital_id_details(verification, by:, **values)
+
+      it "waits for the team with no email to the member, and passes when a verifier types it" do
+        verification = started
+        expect { approve(digital_id_reading(place_of_birth: "Berlin"), verification) }
+          .to have_enqueued_job(NotifyIdentityTeamJob).with("digital_id_needs_details", verification)
+        expect(verification).to have_attributes(status: "awaiting_call", digital_id_hold: "details")
+
+        expect(give(verification, country_of_birth: "de")).to be_success
+
+        expect(verification.reload).to have_attributes(status: "verified", verifier: nil, digital_id_hold: nil)
+        expect(verification).to be_automatic_pass
+        event = verification.events.find_by(kind: "digital_id_details_given")
+        expect(event).to have_attributes(actor: verifier, data: { "fields" => ["country_of_birth"] })
+      end
+
+      it "passes with the US state of a licence" do
+        reading = digital_id_reading(document_type: "driving_licence", issuing_country: "US", issuing_region: nil, place_of_birth: nil)
+        verification = approve(reading)
+        expect(verification.digital_id_hold).to eq("details")
+
+        expect(give(verification, issuing_region: "VT")).to be_success
+        expect(verification.reload).to be_verified
+      end
+
+      it "refuses a wrong or empty value, the member, a person outside the team, and a verifier who failed the member" do
+        verification = waiting
+        expect(give(verification, country_of_birth: "Germany").errors[:base]).to eq(I18n.t("verification.team.details_missing"))
+        expect(give(verification).errors[:base]).to eq(I18n.t("verification.team.details_missing"))
+        expect(give(verification, by: create(:user), country_of_birth: "DE").errors[:base]).to eq(I18n.t("verification.team.not_allowed"))
+        allow(member).to receive(:identity_team).and_return(true)
+        expect(give(verification, by: member, country_of_birth: "DE").errors[:base]).to eq(I18n.t("verification.team.not_allowed"))
+        allow(described_class).to receive(:excluded_verifier_ids).and_return([verifier.id])
+        expect(give(verification, country_of_birth: "DE").errors[:base]).to eq(I18n.t("verification.team.failed_before"))
+
+        expect(verification.reload).to have_attributes(status: "awaiting_call", digital_id_hold: "details")
+      end
+
+      it "gets a call when the Knot finds a match with the value" do
+        verification = waiting
+        allow(KnotLinker).to receive(:pass_errors).and_return({ base: "match" })
+
+        expect { expect(give(verification, country_of_birth: "DE")).to be_success }
+          .to have_enqueued_job(NotifyIdentityTeamJob).with("digital_id_passed", verification)
+
+        expect(verification.reload).to have_attributes(status: "awaiting_call", digital_id_hold: "call")
+        expect(verification.events.where(kind: "digital_id_details_given")).to be_empty
+      end
+
+      it "takes no value after a verifier asked for a call" do
+        verification = waiting
+        expect(described_class.request_call(verification, by: member)).to be(false)
+        expect { expect(described_class.request_call(verification, by: verifier)).to be(true) }
+          .to have_enqueued_mail(VerificationMailer, :status_changed)
+        expect(described_class.request_call(verification, by: verifier)).to be(false)
+
+        expect(give(verification, country_of_birth: "DE").errors[:base]).to eq(I18n.t("verification.team.no_details_needed"))
+      end
+
+      it "does not pass by itself after a verifier asked for a call" do
+        verification = waiting
+        described_class.request_call(verification, by: verifier)
+
+        expect(described_class.pass_waiting_digital_id(verification)).to be(false)
+        expect(verification.reload).to be_awaiting_call
+        expect(verification.events.find_by(kind: "call_requested")).to have_attributes(actor: verifier, data: { "reason" => "verifier" })
+      end
     end
 
     it "keeps the call for a member under 18" do

@@ -15,6 +15,8 @@
     ["Waiting for pre-review", @awaiting_pre_review, ->(v) { safe_join(["Submitted ", time_label(v.created_at, :relative)]) }],
     ["In the digital ID check", @digital_id_checks, ->(v) { safe_join(["Started ", time_label(v.created_at, :relative)]) }],
     ["In pre-review", @in_pre_review, ->(v) { "Pre-reviewer: #{v.pre_reviewer&.full_name || 'a deleted user'}" }],
+    ["One value missing: no call needed", @awaiting_details, ->(v) { safe_join(["ID check OK ", time_label(v.pre_reviewed_at, :relative)]) }],
+    ["Waiting for the guardian's ID check", @awaiting_guardian, ->(v) { safe_join(["Member's ID check OK ", time_label(v.pre_reviewed_at, :relative)]) }],
     ["Document OK: agree a call time", @awaiting_call, ->(v) { safe_join([v.digital_id_call? ? "Digital ID check OK " : "Document OK ", time_label(v.pre_reviewed_at, :relative)]) }],
     ["Calls", @calls, ->(v) { safe_join(["Call on ", time_label(v.call_scheduled_for, :datetime)]) }],
     ["Recently closed", @recent, ->(v) { safe_join([v.status.humanize, ", ", time_label(v.updated_at, :relative)]) }]

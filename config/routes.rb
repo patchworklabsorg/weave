@@ -44,6 +44,7 @@
 #                                              POST   /guardian/:token(.:format)                                                                        guardian_consents#create
 #                                              DELETE /guardian/:token(.:format)                                                                        guardian_consents#destroy
 #                            guardian_id_check POST   /guardian/:token/id-check(.:format)                                                               guardian_id_checks#create
+#                                guardian_call POST   /guardian/:token/call(.:format)                                                                   guardian_id_checks#call
 #                     guardian_id_check_return GET    /guardian-id-check/return(.:format)                                                               guardian_id_checks#return
 #               return_verification_digital_id GET    /verification/digital_id/return(.:format)                                                         verification_digital_ids#return
 #                      verification_digital_id DELETE /verification/digital_id(.:format)                                                                verification_digital_ids#destroy
@@ -129,6 +130,8 @@
 #        reject_document_identity_verification PATCH  /identity/verifications/:id/reject_document(.:format)                                             identity/verifications#reject_document
 #       approve_document_identity_verification PATCH  /identity/verifications/:id/approve_document(.:format)                                            identity/verifications#approve_document
 #          schedule_call_identity_verification PATCH  /identity/verifications/:id/schedule_call(.:format)                                               identity/verifications#schedule_call
+#           request_call_identity_verification PATCH  /identity/verifications/:id/request_call(.:format)                                                identity/verifications#request_call
+#           give_details_identity_verification PATCH  /identity/verifications/:id/give_details(.:format)                                                identity/verifications#give_details
 #                   call_identity_verification GET    /identity/verifications/:id/call(.:format)                                                        identity/verifications#call
 #                 decide_identity_verification PATCH  /identity/verifications/:id/decide(.:format)                                                      identity/verifications#decide
 #     resolve_escalation_identity_verification PATCH  /identity/verifications/:id/resolve_escalation(.:format)                                          identity/verifications#resolve_escalation
@@ -542,6 +545,7 @@ Rails.application.routes.draw do
   # The guardian shows an ID to the digital ID provider (see GuardianIdCheck).
   # The provider gets the return URL, so that URL has no token.
   post "guardian/:token/id-check", to: "guardian_id_checks#create", as: :guardian_id_check
+  post "guardian/:token/call", to: "guardian_id_checks#call", as: :guardian_call
   get "guardian-id-check/return", to: "guardian_id_checks#return", as: :guardian_id_check_return
 
   # Identity verification for program resources (see VerificationFlow). The
@@ -693,6 +697,8 @@ Rails.application.routes.draw do
         patch :reject_document
         patch :approve_document
         patch :schedule_call
+        patch :request_call
+        patch :give_details
         get :call
         patch :decide
         patch :resolve_escalation

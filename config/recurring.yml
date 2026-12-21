@@ -50,6 +50,12 @@ purge_guardian_consents:
   class: PurgeGuardianConsentsJob
   schedule: every day at 4am
 
+# Decide again on the digital ID attempts that wait for a guardian and no
+# longer have to (see VerificationFlow.guardian_wait_over?).
+settle_waiting_attempts:
+  class: SettleWaitingAttemptsJob
+  schedule: every hour
+
 # Repair drift in the system groups (staff, board, ...). User callbacks keep
 # them in sync; this catches changes that skipped callbacks.
 sync_system_groups:

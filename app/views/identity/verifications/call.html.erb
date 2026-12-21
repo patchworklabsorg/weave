@@ -5,7 +5,6 @@
   mismatch = @mismatch || {}
   knot_match = %w[birth_match flagged_match].include?(@verification.knot_review_reason)
   digital = @verification.digital_id_session_id.present?
-  reading = @digital_id_reading
   step = 0
 %>
 
@@ -14,7 +13,7 @@
     <p class="text-sm"><%= link_to "Back to #{@verification.public_id}", identity_verification_path(@verification), class: "link-quiet text-ink-soft" %></p>
     <h1 class="page-title">Call with <%= @user.full_name %></h1>
     <p class="page-lede">
-      Booked for <%= time_label(@verification.call_scheduled_for, :datetime) %>. Go through the steps in order, then record the outcome at the end.
+      Booked for <%= time_label(@verification.call_scheduled_for, :datetime) %>. <%= digital ? "Talk to the member, then record the outcome." : "Go through the steps in order, then record the outcome at the end." %>
     </p>
   </div>
 </header>
@@ -42,6 +41,10 @@
     </div>
   <% end %>
 
+  <% if digital %>
+    <%= render "digital_id_outcome", verification: @verification, user: @user, reading: @digital_id_reading, team: @team, excluded_ids: @excluded_ids,
+                                      guardian_consent: @guardian_consent, values:, typed:, mismatch:, knot_match: %>
+  <% else %>
   <%= form_with url: decide_identity_verification_path(@verification), method: :patch, class: "space-y-6", html: { autocomplete: "off" } do |form| %>
     <section class="card" aria-labelledby="call-who">
       <div class="card-header">
@@ -53,15 +56,7 @@
           <%= dl_row("Member email") { copy_button(@user.email, label: "Copy the member's email") } %>
           <% if @user.minor? %>
             <%= dl_row "Parent or guardian" do %>
-              <% if @guardian_consent&.guardian_email.present? %>
-                <span class="block"><%= @guardian_consent.guardian_name %>, <%= @guardian_consent.guardian_email %></span>
-                <% unless @guardian_consent.granted? %>
-                  <% state = @guardian_consent.pending? && @guardian_consent.link_expired? ? "pending, and the link expired" : @guardian_consent.status %>
-                  <span class="field-hint block mt-1">The guardian consent is <%= state %>. The call can't pass until a guardian grants consent.</span>
-                <% end %>
-              <% else %>
-                No guardian email on file. A parent or guardian must join the call.
-              <% end %>
+              <%= render "call_guardian", guardian_consent: @guardian_consent %>
             <% end %>
           <% end %>
         </dl>
@@ -111,57 +106,6 @@
       </div>
     </section>
 
-    <% if digital %>
-      <section class="card" aria-labelledby="call-digital-id">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title" id="call-digital-id"><%= step += 1 %>. The ID check by <%= @verification.digital_id_provider.to_s.humanize %></h2>
-            <p class="card-lede">
-              The provider read the ID, so you type no number, name or date. When you record a pass, Weave gets the values from the provider,
-              compares the name and the birthday with the account, keeps one-way hashes for the fraud check, and tells the provider to delete its copy.
-            </p>
-          </div>
-        </div>
-        <div class="card-body space-y-4">
-          <% if @digital_id_unreadable || reading.nil? %>
-            <div class="callout callout-warning">
-              <%= icon(:triangle_alert, size: 18) %>
-              <div class="callout-body">
-                <p>Weave could not read the result from the provider now. A pass needs it. Load this page again in a minute. A fail does not need it.</p>
-              </div>
-            </div>
-          <% end %>
-          <div class="form-grid form-grid-2">
-            <%= fields_for :identifiers do |ids| %>
-              <div class="field-group">
-                <%= ids.label :country_of_birth, "Country of birth (two letters)", class: "field-label" %>
-                <%= ids.text_field :country_of_birth, value: typed[:country_of_birth] || reading&.country_of_birth, maxlength: 2, aria: { describedby: "country_of_birth_hint" }, class: "field" %>
-                <p id="country_of_birth_hint" class="field-hint">
-                  <% if reading&.place_of_birth %>
-                    The ID shows this place of birth: <strong><%= reading.place_of_birth %></strong>. Type its country.
-                  <% elsif reading %>
-                    The provider found no place of birth on the ID. Leave this empty.
-                  <% else %>
-                    From the place of birth on the ID. For a city, type its country.
-                  <% end %>
-                </p>
-                <label class="flex items-center gap-2 text-sm">
-                  <%= ids.check_box :country_of_birth_absent, { checked: typed[:country_of_birth_absent] == "1", class: "checkbox" }, "1", nil %>
-                  This document does not show a place of birth
-                </label>
-              </div>
-              <% if reading.nil? || (reading.state_scoped? && reading.issuing_region.nil?) %>
-                <div class="field-group">
-                  <%= ids.label :issuing_region, class: "field-label" do %>US state (two letters) <span class="optional">(US driving licence or state ID only)</span><% end %>
-                  <%= ids.text_field :issuing_region, value: typed[:issuing_region], maxlength: 2, aria: { describedby: "issuing_region_hint" }, class: "field" %>
-                  <p id="issuing_region_hint" class="field-hint">The provider did not give the state. Each state numbers its own licences and ID cards.</p>
-                </div>
-              <% end %>
-            <% end %>
-          </div>
-        </div>
-      </section>
-    <% else %>
     <section class="card" aria-labelledby="call-identifiers">
       <div class="card-header">
         <div>
@@ -225,8 +169,6 @@
         </div>
       </div>
     </section>
-
-    <% end %>
 
     <% if knot_match %>
       <section class="card" aria-labelledby="call-same-person">
@@ -294,5 +236,6 @@
         </div>
       </div>
     </section>
+  <% end %>
   <% end %>
 </div>

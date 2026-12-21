@@ -4,8 +4,9 @@
 # DigitalIdProvider). After the consent, the guardian can show an ID to the
 # digital ID provider from the consent page. With a pass, the member needs no
 # verification call (digital_id.no_call_for_minors in
-# config/kyc/verification.yml). Without it, the member has the call with the
-# guardian, as before. The check is the guardian's choice.
+# config/kyc/verification.yml). It is the normal step after the consent. A
+# guardian who can't or does not want to do it joins a call with the member
+# (choose_call), so the check stays the guardian's choice.
 #
 #   guardian consents -> "Confirm who you are" -> the provider's page
 #   -> the provider's webhook, or the guardian's return -> refresh
@@ -29,6 +30,32 @@ module GuardianIdCheck
 
   class << self
     def enabled? = DigitalIdUsage.config.fetch(:no_call_for_minors)
+
+    # The guardian of this member can't do the check, or chose the call: the
+    # consent was given offline (there is no page), every try is used up, or
+    # the guardian said so. No consent yet: the check can still come.
+    def call_needed?(user)
+      consent = user&.guardian_consents&.granted&.order(:granted_at)&.last
+      return false if consent.nil?
+
+      consent.offline? || consent.call_preferred_at.present? || (consent.digital_id_checks >= MAX_CHECKS && !consent.id_check_open?)
+    end
+
+    # The consent page offers the call in place of the check.
+    def call_offered?(consent)
+      enabled? && consent&.granted? && !consent.id_checked? && !consent.offline? && consent.call_preferred_at.nil? &&
+        consent.user&.minor? == true
+    end
+
+    # The guardian wants a call. They can still do the check later: a pass
+    # then counts, unless a call is booked.
+    def choose_call(consent)
+      return false unless call_offered?(consent)
+
+      consent.update!(call_preferred_at: Time.current)
+      VerificationFlow.guardian_needs_call(consent.user, reason: "chose_call")
+      true
+    end
 
     # The consent page shows the check: the consent stands, the member is
     # under 18 and has the digital ID path, and no check passed yet.
@@ -130,17 +157,13 @@ module GuardianIdCheck
       return false unless recorded
 
       DeleteGuardianIdSessionJob.perform_later(consent.id)
-      pass_waiting_attempt(consent) if result == "passed"
+      if result == "passed"
+        # The member can pass the provider's check before the guardian does.
+        VerificationFlow.pass_waiting_or_retry(consent.user&.latest_verification)
+      elsif call_needed?(consent.user)
+        VerificationFlow.guardian_needs_call(consent.user, reason: "tries_used")
+      end
       true
-    end
-
-    # The member passed the provider's check before the guardian did, so the
-    # attempt waits for a call that it no longer needs.
-    def pass_waiting_attempt(consent)
-      VerificationFlow.pass_waiting_digital_id(consent.user&.latest_verification)
-    rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured => e
-      Rails.logger.warn("Waiting attempt not read after the guardian ID check of #{consent.public_id}: #{e.message}")
-      false
     end
 
   end

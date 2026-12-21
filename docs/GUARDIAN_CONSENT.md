@@ -62,7 +62,7 @@ An email link proves only that someone reads that inbox. A member could give a f
 
 ### The guardian's ID check
 
-With the digital ID path on (`digital_id.no_call_for_minors`, see `docs/KYC.md`, "Digital ID"), the page of a granted consent offers "Confirm who you are". The guardian shows an ID and a selfie to the ID check provider. Weave checks that the person is 18 or older and that the signed name is on the ID. It stores the result and the date (`id_checked_at`), and no value from the ID. With a pass, the member needs no identity verification call.
+With the digital ID path on (`digital_id.no_call_for_minors`, see `docs/KYC.md`, "Digital ID"), the page of a granted consent shows "Next step: confirm who you are", and the receipt email says so too. The guardian shows an ID and a selfie to the ID check provider. Weave checks that the person is 18 or older and that the signed name is on the ID. It stores the result and the date (`id_checked_at`), and no value from the ID. With a pass, the member needs no identity verification call. A guardian who does not want to do the check presses "We want a video call instead" (`call_preferred_at`), and the member then has a call with the guardian. After 3 tries, or with an offline consent, the member has the call too.
 
 This check does not show that the adult is the member's parent or guardian, and it is not the verified guardian check below (`verified_at`). A revoke or a new guardian ends it, because it belongs to the consent.
 
