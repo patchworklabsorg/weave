@@ -14,6 +14,9 @@
           The ID check is OK. Type what the provider could not read, and the member is verified. No call is needed.
         <% else %>
           The member's ID check is OK. They are verified when the guardian passes their own check. No work for the team now.
+          <% if guardian_consent&.needs_review? %>
+            The consent waits for an admin check first (<%= link_to "Consents", admin_guardian_consents_path, class: "link" %>). The guardian can do their check after it.
+          <% end %>
         <% end %>
       </p>
     </div>
@@ -63,7 +66,7 @@
     <div class="space-y-1.5 border-t border-hairline pt-4">
       <%= button_to "Ask for a call instead", request_call_identity_verification_path(verification), method: :patch, class: "btn btn-secondary",
             data: { turbo_confirm: "Ask for a call? The member can then pass only on a call." } %>
-      <p class="field-hint">Use this when something looks wrong, or when the guardian does not answer. We email the member.</p>
+      <p class="field-hint">Use this when something looks wrong<%= ", or when the guardian does not answer" unless details %>. We email the member.</p>
     </div>
   </div>
 </section>

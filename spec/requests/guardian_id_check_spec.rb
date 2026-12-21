@@ -122,6 +122,15 @@ RSpec.describe "Guardian ID check", type: :request do
       expect(pending.reload.call_preferred_at).to be_nil
     end
 
+    it "says that the check comes after the review of a flagged consent" do
+      consent.update!(flags: ["quick_grant"])
+
+      get guardian_consent_path(token:)
+
+      expect(response.body).to include("Our team checks your consent first", "We want a video call instead")
+      expect(response.body).not_to include("Check my ID")
+    end
+
     it "says that the tries are used up" do
       consent.update!(digital_id_checks: GuardianIdCheck::MAX_CHECKS)
 

@@ -178,9 +178,35 @@ module VerificationFlow
     # Looks again at a digital ID attempt that waits: the guardian passed the
     # ID check, or an admin reviewed the consent. The attempt passes with no
     # call, or gets its new hold. It stays as it is when a verifier asked for
-    # a call or when a call is booked. Returns true on a pass.
+    # a call or when a call is booked. Returns true on a pass. Raises
+    # DigitalIdProvider::Error when the provider can't be read.
     def pass_waiting_digital_id(verification)
-      settle_waiting(verification).nil?
+      result = settle_waiting(verification)
+      # It can never pass by itself (the account changed, or the reading is
+      # gone), so a person decides.
+      if result == :not_waiting && verification&.user
+        hold_for_call(verification, "call", from: ["guardian"], reason: "no_automatic_pass", kind: "digital_id_passed")
+      end
+      result.nil?
+    end
+
+    # pass_waiting_digital_id now, or in a job with retries when the provider
+    # does not answer.
+    def pass_waiting_or_retry(verification)
+      pass_waiting_digital_id(verification)
+    rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured => e
+      Rails.logger.warn("Waiting attempt #{verification.public_id} not read: #{e.message}")
+      SettleWaitingAttemptsJob.perform_later(verification.id)
+      false
+    end
+
+    # An attempt that waits for the guardian, but does not have to any more:
+    # the guardian passed or can't do the check, or the member turned 18.
+    def guardian_wait_over?(verification)
+      user = verification.user
+      return false unless user && verification.awaiting_call? && verification.digital_id_hold == "guardian"
+
+      !user.minor? || !GuardianIdCheck.enabled? || user.guardian_id_checked? || GuardianIdCheck.call_needed?(user)
     end
 
     # The verifier gives what the provider could not read (the "details"
@@ -209,16 +235,18 @@ module VerificationFlow
     def request_call(verification, by:)
       return false unless identity_member?(by, verification)
 
-      hold_for_call(verification, "requested_call", from: [nil, *Verification::DIGITAL_ID_HOLDS] - ["requested_call"], by:)
+      hold_for_call(verification, "requested_call", from: [nil, *Verification::DIGITAL_ID_HOLDS] - ["requested_call"], by:,
+                                                    reason: "verifier", kind: "call_requested")
     end
 
     # The guardian can't or does not want to do the ID check (see
-    # GuardianIdCheck.call_needed?), so the attempt needs a call.
-    def guardian_needs_call(user)
+    # GuardianIdCheck.call_needed?), so the attempt needs a call. reason goes
+    # in the audit record: chose_call, tries_used or offline_consent.
+    def guardian_needs_call(user, reason:)
       verification = user&.latest_verification
       return false if verification.nil?
 
-      hold_for_call(verification, "call", from: ["guardian"])
+      hold_for_call(verification, "call", from: ["guardian"], reason:, kind: "guardian_call")
     end
 
     # Ends a digital ID attempt without a call. The member can start a new
@@ -590,6 +618,8 @@ module VerificationFlow
                                                                     document_type: reading.document_type, waits_for: hold)
       end
       notify_hold(verification)
+      # The guardian can finish between the decision above and the save.
+      SettleWaitingAttemptsJob.perform_later(verification.id) if guardian_wait_over?(Verification.find(verification.id))
       true
     end
 
@@ -603,7 +633,9 @@ module VerificationFlow
     end
 
     # Runs the decision again for an attempt that waits. Returns nil on a
-    # pass, the hold that stays or is new, or :not_waiting.
+    # pass, the hold that stays or is new, or :not_waiting. An attempt from
+    # before the holds (nil) can pass, but it never gets a hold: the team may
+    # be agreeing a call time.
     def settle_waiting(verification, by: nil, **typed)
       return :not_waiting unless verification&.digital_id_call? && verification.awaiting_call?
       return :not_waiting if verification.digital_id_hold == "requested_call"
@@ -618,7 +650,7 @@ module VerificationFlow
 
       changed = verification.with_lock do
         # A booked call or a verifier's request came first.
-        next false if !verification.awaiting_call? || ["requested_call", hold].include?(verification.digital_id_hold)
+        next false if !verification.awaiting_call? || [nil, "requested_call", hold].include?(verification.digital_id_hold)
 
         verification.update!(digital_id_hold: hold)
         true
@@ -627,15 +659,15 @@ module VerificationFlow
       hold
     end
 
-    def hold_for_call(verification, hold, from:, by: nil)
+    def hold_for_call(verification, hold, from:, reason:, kind:, by: nil)
       verification.with_lock do
         return false unless verification.digital_id_call? && verification.awaiting_call? && from.include?(verification.digital_id_hold)
 
         verification.update!(digital_id_hold: hold)
-        VerificationEvent.record!(verification, :call_requested, actor: by, by_guardian: by.nil?)
+        VerificationEvent.record!(verification, :call_requested, actor: by, reason:)
       end
       notify_member(verification)
-      NotifyIdentityTeamJob.perform_later(by ? "call_requested" : "guardian_call", verification, actor: by)
+      NotifyIdentityTeamJob.perform_later(kind, verification, actor: by)
       true
     end
 

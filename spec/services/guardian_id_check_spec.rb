@@ -281,6 +281,81 @@ RSpec.describe GuardianIdCheck do
       expect(verification.reload).to have_attributes(status: "awaiting_call", digital_id_hold: "requested_call")
     end
 
+    describe "a wait that must not get stuck" do
+      def both_readings
+        ->(subject) { DigitalIdProvider::Check.new(state: :approved, reading: subject.is_a?(GuardianConsent) ? guardian_reading : member_reading) }
+      end
+
+      it "tries again in a job when the provider does not answer after the guardian passed" do
+        consent
+        verification = member_attempt
+        started
+        allow(provider).to receive(:check) { |s| s.is_a?(GuardianConsent) ? both_readings.call(s) : raise(DigitalIdProvider::Error, "down") }
+
+        expect { described_class.refresh(consent) }.to have_enqueued_job(SettleWaitingAttemptsJob).with(verification.id)
+        expect(verification.reload.digital_id_hold).to eq("guardian")
+
+        allow(provider).to receive(:check, &both_readings)
+        SettleWaitingAttemptsJob.perform_now(verification.id)
+        expect(verification.reload).to be_verified
+      end
+
+      it "gets a call when the account changed while it waited" do
+        consent
+        verification = member_attempt
+        started
+        allow(provider).to receive(:check) do |s|
+          s.is_a?(GuardianConsent) ? both_readings.call(s) : DigitalIdProvider::Check.new(state: :approved, reading: digital_id_reading(legal_name: "Other Name"))
+        end
+
+        described_class.refresh(consent)
+
+        expect(verification.reload).to have_attributes(status: "awaiting_call", digital_id_hold: "call")
+        expect(verification.events.last.data).to eq("reason" => "no_automatic_pass")
+      end
+
+      it "settles in the hourly run when the member turned 18, and leaves the others" do
+        verification = member_attempt
+        expect { SettleWaitingAttemptsJob.perform_now }.not_to have_enqueued_job(SettleWaitingAttemptsJob).with(verification.id)
+
+        allow(provider).to receive(:check, &both_readings)
+        travel_to(member.birthday + 18.years + 1.day) do
+          expect { SettleWaitingAttemptsJob.perform_now }.to have_enqueued_job(SettleWaitingAttemptsJob).with(verification.id)
+          SettleWaitingAttemptsJob.perform_now(verification.id)
+        end
+        expect(verification.reload).to have_attributes(status: "verified", digital_id_hold: nil)
+      end
+
+      it "decides again when the guardian asked for a call while the attempt was saved" do
+        consent
+        allow(described_class).to receive(:call_needed?).and_return(false, true)
+
+        expect { member_attempt }.to have_enqueued_job(SettleWaitingAttemptsJob)
+      end
+
+      it "never gives a hold to an attempt from before the holds, and still passes it" do
+        consent
+        verification = member_attempt
+        verification.update_columns(digital_id_hold: nil) # rubocop:disable Rails/SkipsModelValidations
+
+        VerificationFlow.pass_waiting_digital_id(verification)
+        expect(verification.reload).to have_attributes(status: "awaiting_call", digital_id_hold: nil)
+
+        started
+        allow(provider).to receive(:check, &both_readings)
+        described_class.refresh(consent)
+        expect(verification.reload).to be_verified
+      end
+
+      it "emails the guardian when the review of a flagged consent opens the check" do
+        consent.update!(flags: ["quick_grant"])
+
+        expect { GuardianConsentFlow.review(consent, by: create(:user, :superadmin), note: "Spoke with the guardian.") }
+          .to have_enqueued_mail(GuardianConsentMailer, :id_check_ready).with(consent)
+        expect(GuardianConsentMailer.id_check_ready(consent).body.encoded).to include("confirm who you are")
+      end
+    end
+
     it "passes a waiting attempt when an admin reviews a flagged consent the guardian passed" do
       finish(guardian_reading)
       consent.update!(flags: ["same_device"])

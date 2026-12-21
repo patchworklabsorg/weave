@@ -481,7 +481,7 @@ RSpec.describe VerificationFlow do
 
         expect(described_class.pass_waiting_digital_id(verification)).to be(false)
         expect(verification.reload).to be_awaiting_call
-        expect(verification.events.find_by(kind: "call_requested")).to have_attributes(actor: verifier, data: { "by_guardian" => false })
+        expect(verification.events.find_by(kind: "call_requested")).to have_attributes(actor: verifier, data: { "reason" => "verifier" })
       end
     end
 

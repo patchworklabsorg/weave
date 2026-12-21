@@ -54,7 +54,7 @@ module GuardianConsentFlow
 
       GuardianConsentMailer.granted(consent).deliver_later
       # An offline consent has no page for the guardian's ID check.
-      VerificationFlow.guardian_needs_call(user)
+      VerificationFlow.guardian_needs_call(user, reason: "offline_consent")
       Result.new(consent:, errors: {})
     end
 
@@ -82,8 +82,13 @@ module GuardianConsentFlow
 
       consent.record_review!(by:, note:)
       # A guardian who passed the ID check while the consent waited now
-      # counts: a member's attempt that waits for a call can pass.
-      VerificationFlow.pass_waiting_digital_id(consent.user&.latest_verification) if consent.id_checked?
+      # counts: a member's attempt that waits can pass. Any other guardian can
+      # do the check from now on, so they hear about it.
+      if consent.id_checked?
+        VerificationFlow.pass_waiting_or_retry(consent.user&.latest_verification)
+      elsif GuardianIdCheck.offered?(consent) && !GuardianIdCheck.call_needed?(consent.user)
+        GuardianConsentMailer.id_check_ready(consent).deliver_later
+      end
       true
     end
 

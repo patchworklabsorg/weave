@@ -35,7 +35,7 @@ module GuardianIdCheck
     # consent was given offline (there is no page), every try is used up, or
     # the guardian said so. No consent yet: the check can still come.
     def call_needed?(user)
-      consent = user.guardian_consents.granted.order(:granted_at).last
+      consent = user&.guardian_consents&.granted&.order(:granted_at)&.last
       return false if consent.nil?
 
       consent.offline? || consent.call_preferred_at.present? || (consent.digital_id_checks >= MAX_CHECKS && !consent.id_check_open?)
@@ -53,7 +53,7 @@ module GuardianIdCheck
       return false unless call_offered?(consent)
 
       consent.update!(call_preferred_at: Time.current)
-      VerificationFlow.guardian_needs_call(consent.user)
+      VerificationFlow.guardian_needs_call(consent.user, reason: "chose_call")
       true
     end
 
@@ -158,20 +158,12 @@ module GuardianIdCheck
 
       DeleteGuardianIdSessionJob.perform_later(consent.id)
       if result == "passed"
-        pass_waiting_attempt(consent)
+        # The member can pass the provider's check before the guardian does.
+        VerificationFlow.pass_waiting_or_retry(consent.user&.latest_verification)
       elsif call_needed?(consent.user)
-        VerificationFlow.guardian_needs_call(consent.user)
+        VerificationFlow.guardian_needs_call(consent.user, reason: "tries_used")
       end
       true
-    end
-
-    # The member passed the provider's check before the guardian did, so the
-    # attempt waits for a call that it no longer needs.
-    def pass_waiting_attempt(consent)
-      VerificationFlow.pass_waiting_digital_id(consent.user&.latest_verification)
-    rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured => e
-      Rails.logger.warn("Waiting attempt not read after the guardian ID check of #{consent.public_id}: #{e.message}")
-      false
     end
 
   end

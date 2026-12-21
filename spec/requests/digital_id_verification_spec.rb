@@ -307,6 +307,11 @@ RSpec.describe "Digital ID verification", type: :request do
         get identity_verification_path(verification)
         expect(response.body).to include("They are verified when the guardian passes their own check")
 
+        verification.update_columns(digital_id_hold: "call") # rubocop:disable Rails/SkipsModelValidations
+        get identity_verification_path(verification)
+        expect(response.body).to include("Keep the call")
+        verification.update_columns(digital_id_hold: "guardian") # rubocop:disable Rails/SkipsModelValidations
+
         delete logout_path
         sign_in_via_magic_link(minor)
         get verification_path
