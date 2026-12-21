@@ -347,6 +347,13 @@ RSpec.describe GuardianIdCheck do
         expect(verification.reload).to be_verified
       end
 
+      it "does the same when an admin records a verified guardian in place of the review" do
+        consent.update!(flags: ["quick_grant"])
+
+        expect { GuardianConsentFlow.verify(consent, by: create(:user, :superadmin), note: "Signed form and a call.") }
+          .to have_enqueued_mail(GuardianConsentMailer, :id_check_ready).with(consent)
+      end
+
       it "emails the guardian when the review of a flagged consent opens the check" do
         consent.update!(flags: ["quick_grant"])
 
