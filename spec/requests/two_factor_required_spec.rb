@@ -99,6 +99,20 @@ RSpec.describe "Required two-factor sign-in", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "goes back to the page after a passkey when backup codes exist already" do
+      User::BackupCode.generate_set!(admin, active: true)
+      get "/admin/users"
+      add_passkey
+
+      expect(response).to redirect_to("/admin/users")
+    end
+
+    it "still shows the setup when the OAuth request is too long to keep" do
+      get oauth_authorization_path, params: { client_id: "x", state: "s" * 3000 }
+
+      expect(response).to redirect_to("/profile/two_factor")
+    end
+
     it "holds an OAuth authorization until the setup is done" do
       application = Doorkeeper::Application.create!(name: "Client", redirect_uri: "https://client.example.com/callback", scopes: "profile",
                                                     requires_code_of_conduct: false, requires_guardian_consent: false)

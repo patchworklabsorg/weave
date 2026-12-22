@@ -182,12 +182,12 @@ RSpec.describe "Return to the requested page after sign-in", type: :request do
       end
     end
 
-    it "sends the person to the dashboard instead" do
+    it "gives no destination, so the sign-in ends on the dashboard" do
       controller = AuthController.new
       controller.request = ActionDispatch::TestRequest.create
       allow(controller).to receive(:session).and_return({ ReturnAfterSignIn::SESSION_KEY => "//evil.com" })
 
-      expect(controller.send(:post_login_destination)).to eq(root_path)
+      expect(controller.send(:take_destination)).to be_nil
     end
   end
 end

@@ -21,9 +21,11 @@ Doorkeeper.configure do
 
     if current_user&.email_verified? && current_user.can_authenticate?
       if authenticator.two_factor_setup_due?
-        # The page after the setup sends them back here. A silent request
-        # (prompt=none) gets login_required instead, and is not resumed.
-        if request.get? && params[:prompt] != "none"
+        # The page after the setup sends them back here. Not for a silent
+        # request (prompt=none), and not for one too long for the session,
+        # which is a 4 KB cookie.
+        if request.get? && params[:prompt] != "none" && request.fullpath.bytesize <= 1500
+          session.delete(ReturnAfterSignIn::SESSION_KEY)
           session[:oauth_client_id] = params[:client_id] if params[:client_id]
           session[:oauth_return_to] = request.fullpath
         end
