@@ -1,0 +1,5 @@
+<p style="margin: 0 0 16px 0; color: #2a2050;">A certificate that signs Weave's SAML responses expires in <strong><%= @days %> days</strong>, on <%= TimeHelper.time_text(@expires_at, :date) %>.</p>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">After that date, SAML apps can refuse every sign-in. Each app must have the new certificate before Weave uses it, so start the rotation now. The steps are in docs/SAML.md.</p>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;"><a href="<%= @apps_url %>" style="color: #6c3ec1;">Open the list of SAML apps</a></p>

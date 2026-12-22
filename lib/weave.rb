@@ -55,6 +55,20 @@ module Weave
         "#{env.fetch('DB_PORT', 5432)}/#{env.fetch('POSTGRES_DB')}"
     end
 
+    # The base URL that Weave names itself with to other apps: the OIDC issuer
+    # and the SAML entity ID. Apps pin it, so it never comes from the Host
+    # header. OIDC_ISSUER overrides it. Test uses the Rack::Test default host,
+    # so the issuer and the URLs built from a request agree.
+    def oauth_base_url(rails_env: Rails.env, env: ENV)
+      return env["OIDC_ISSUER"] unless env["OIDC_ISSUER"].to_s.strip.empty?
+
+      case rails_env.to_s
+      when "production" then url(env)
+      when "test"       then "http://www.example.com"
+      else                   "http://localhost:3000"
+      end
+    end
+
     # The WebAuthn origin (config/initializers/webauthn.rb). Production and
     # staging use url. Development uses WEBAUTHN_ORIGIN, or else localhost on
     # PORT (foreman's bin/dev sets PORT=5000), or else port 3000. Test always

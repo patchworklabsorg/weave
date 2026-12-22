@@ -20,5 +20,11 @@
         <% end %>
       <% end %>
     </dl>
+    <h3 class="section-title mt-5">For the app's settings</h3>
+    <dl class="dl dl-stack">
+      <%= dl_row("Weave metadata URL") { copy_button(SamlIdp.config.entity_id, label: "Copy metadata URL") } %>
+      <%= dl_row("Weave entity ID") { copy_button(SamlIdp.config.entity_id, label: "Copy Weave entity ID") } %>
+      <%= dl_row("Sign-on URL") { copy_button(SamlIdp.config.single_service_post_location, label: "Copy sign-on URL") } %>
+    </dl>
   </div>
 </div>
