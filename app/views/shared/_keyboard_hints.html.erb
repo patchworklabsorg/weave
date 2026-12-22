@@ -1,0 +1,18 @@
+<%# The shortcuts of this page (see the KeyboardHints concern). Open until the
+    person presses "Got it"; the keynav controller toggles it on ?. %>
+<% hints = keyboard_hints %>
+<% return if hints.empty? %>
+<section class="key-hints" aria-label="Keyboard shortcuts" data-keynav-target="hints"<%= " hidden" unless new_keyboard_hints? %>>
+  <ul class="key-hints-list">
+    <% hints.each_value do |hint| %>
+      <li><% hint.keys.each do |key| %><kbd class="kbd"><%= key %></kbd> <% end %><%= hint.text %></li>
+    <% end %>
+    <li><kbd class="kbd">?</kbd> show or hide these keys</li>
+  </ul>
+  <%= form_with url: keyboard_hints_path, method: :patch, data: { action: "submit->keynav#dismiss" } do |form| %>
+    <% hints.each_key do |name| %>
+      <%= hidden_field_tag "names[]", name, id: nil %>
+    <% end %>
+    <%= form.button "Got it", class: "btn btn-secondary btn-sm", name: nil, data: { keynav_target: "dismiss" } %>
+  <% end %>
+</section>

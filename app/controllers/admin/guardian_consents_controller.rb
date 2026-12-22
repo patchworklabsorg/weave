@@ -4,6 +4,8 @@
 # GuardianConsentSignals). An admin contacts the guardian, then marks the
 # consent as checked, or a superadmin revokes it from the user's page.
 class Admin::GuardianConsentsController < Admin::BaseController
+  keyboard_hint :list, only: :index
+
   RECENT_LIMIT = 20
 
   def index

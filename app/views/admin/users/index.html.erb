@@ -49,7 +49,7 @@
                 </td>
                 <td class="actions">
                   <% if user.is_viewable?(current_user) %>
-                    <%= link_to "View", admin_user_path(user), class: "btn btn-quiet btn-sm", data: { turbo_frame: "_top" } %>
+                    <%= link_to "View", admin_user_path(user), class: "btn btn-quiet btn-sm", data: { turbo_frame: "_top", row_link: true } %>
                   <% end %>
                   <% if user.is_impersonatable?(current_user) && !impersonating? %>
                     <%# Turbo is off on this form (the sign-in swap must be a real

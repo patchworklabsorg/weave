@@ -20,7 +20,7 @@
             <div class="record flex-col items-stretch">
               <div class="record-main space-y-2">
                 <p class="record-title">
-                  <%= link_to consent.user.full_name, admin_user_path(consent.user), class: "link" %>
+                  <%= link_to consent.user.full_name, admin_user_path(consent.user), class: "link", data: { row_link: true } %>
                 </p>
                 <p class="record-meta">
                   Guardian: <%= consent.guardian_name %> (<%= consent.guardian_email %>), signed as <%= consent.signed_name %>
@@ -77,7 +77,7 @@
             <tbody>
               <% @recent.each do |consent| %>
                 <tr>
-                  <td><%= link_to consent.user.full_name, admin_user_path(consent.user), class: "link-quiet font-medium" %></td>
+                  <td><%= link_to consent.user.full_name, admin_user_path(consent.user), class: "link-quiet font-medium", data: { row_link: true } %></td>
                   <td><%= consent.reviewed_by&.full_name || "A deleted user" %></td>
                   <td class="text-ink-soft"><%= consent.review_note %></td>
                   <td class="whitespace-nowrap text-ink-soft"><%= time_label(consent.reviewed_at, :relative) %></td>

@@ -2,11 +2,15 @@
 
 class Admin::BaseController < ApplicationController
   include EnsureEnabled
+  include KeyboardHints
 
   before_action :authenticate_user!
   before_action :require_admin
 
   layout "admin"
+
+  keyboard_hint :back
+  keyboard_hint :command_bar
 
   private
 

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Admin::UsersController < Admin::BaseController
+  keyboard_hint :list, only: :index
+
   # Shown and changed only after the admin breaks the glass (see
   # SensitiveDataAccess).
   SENSITIVE_FIELDS = %i[legal_first_name legal_last_name phone_number birthday].freeze

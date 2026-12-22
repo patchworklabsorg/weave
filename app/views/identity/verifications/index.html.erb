@@ -39,7 +39,7 @@
               <li class="record flex-wrap">
                 <div class="record-main">
                   <p class="record-title flex flex-wrap items-baseline gap-x-2">
-                    <%= link_to verification.public_id, identity_verification_path(verification), class: "link mono" %>
+                    <%= link_to verification.public_id, identity_verification_path(verification), class: "link mono", data: { row_link: true } %>
                     <span><%= verification.user&.full_name || "A deleted account" %></span>
                   </p>
                 </div>

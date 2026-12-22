@@ -35,7 +35,7 @@
             <% @services.each do |service| %>
               <tr>
                 <td>
-                  <%= link_to service.name, admin_service_path(service), class: "link-quiet font-medium" %>
+                  <%= link_to service.name, admin_service_path(service), class: "link-quiet font-medium", data: { row_link: true } %>
                   <% if service.description.present? %>
                     <span class="table-sub"><%= service.description %></span>
                   <% end %>
