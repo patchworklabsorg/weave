@@ -42,6 +42,7 @@
                 <td>
                   <div class="flex flex-wrap gap-1">
                     <%= badge(application.confidential? ? "Confidential" : "Public", tone: application.confidential? ? :info : :neutral) %>
+                    <%= badge("Third-party", tone: :warning) if application.third_party? %>
                     <% if AppAccess.restricted?(application) %>
                       <%= badge "Restricted", tone: :orchid %>
                     <% end %>

@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 class Admin::OauthApplicationsController < Admin::BaseController
-  before_action :set_application, only: [:show, :edit, :update, :destroy, :regenerate_secret, :access_policy, :code_of_conduct, :guardian_consent, :email_domains, :verification, :access_request_group]
-  before_action :require_superadmin, only: [:access_policy, :code_of_conduct, :guardian_consent, :email_domains, :verification, :access_request_group]
+  before_action :set_application, only: [:show, :edit, :update, :destroy, :regenerate_secret, :access_policy, :code_of_conduct, :guardian_consent, :email_domains, :verification, :access_request_group, :trust_level]
+  before_action :require_superadmin, only: [:access_policy, :code_of_conduct, :guardian_consent, :email_domains, :verification, :access_request_group, :trust_level]
   # The response holds a working client secret, which lets its holder act as
   # the app (an `introspect` app included). Only a superadmin may get one.
   before_action :require_superadmin_for_secret, only: [:regenerate_secret]
@@ -132,6 +132,21 @@ class Admin::OauthApplicationsController < Admin::BaseController
     RevokeLostAppAccessJob.perform_later(application_id: @application.id) if required
     redirect_to admin_oauth_application_path(@application),
                 notice: required ? "Only verified members can use this app now." : "This app no longer requires identity verification."
+  end
+
+  # Moves an app between internal and third-party (see OauthApplicationTrust).
+  # Superadmin only: an internal app may have any scope. A third-party app may
+  # hold only some scopes, and a token keeps the scopes it was issued with, so
+  # that move revokes every token.
+  def trust_level
+    changed = @application.trust_level != params[:trust_level]
+    if @application.update(trust_level: params.require(:trust_level))
+      OauthAuthorizations.revoke_all!(@application) if changed && @application.third_party?
+      redirect_to admin_oauth_application_path(@application),
+                  notice: @application.third_party? ? "This app is now a third-party app. Members must authorize it again." : "This app is now an internal app."
+    else
+      redirect_to admin_oauth_application_path(@application), alert: "#{@application.errors.full_messages.to_sentence}."
+    end
   end
 
   # Names the group that an approved access request adds members to, or stops

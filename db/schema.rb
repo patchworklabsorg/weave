@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -939,6 +939,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.text "launcher_description"
     t.bigint "access_request_group_id"
     t.bigint "patch_id"
+    t.string "trust_level", default: "internal", null: false
     t.index ["access_request_group_id"], name: "index_oauth_applications_on_access_request_group_id"
     t.index ["patch_id"], name: "index_oauth_applications_on_patch_id"
     t.index ["uid"], name: "index_oauth_applications_on_uid", unique: true

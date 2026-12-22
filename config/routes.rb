@@ -292,6 +292,7 @@
 #        email_domains_admin_oauth_application PATCH  /admin/oauth_applications/:id/email_domains(.:format)                                             admin/oauth_applications#email_domains
 #         verification_admin_oauth_application PATCH  /admin/oauth_applications/:id/verification(.:format)                                              admin/oauth_applications#verification
 # access_request_group_admin_oauth_application PATCH  /admin/oauth_applications/:id/access_request_group(.:format)                                      admin/oauth_applications#access_request_group
+#          trust_level_admin_oauth_application PATCH  /admin/oauth_applications/:id/trust_level(.:format)                                               admin/oauth_applications#trust_level
 #        admin_oauth_application_access_grants POST   /admin/oauth_applications/:oauth_application_id/access_grants(.:format)                           admin/oauth_application_access_grants#create
 #         admin_oauth_application_access_grant DELETE /admin/oauth_applications/:oauth_application_id/access_grants/:id(.:format)                       admin/oauth_application_access_grants#destroy
 #     admin_oauth_application_role_assignments POST   /admin/oauth_applications/:oauth_application_id/roles/:role_id/assignments(.:format)              admin/oauth_application_role_assignments#create
@@ -949,6 +950,7 @@ Rails.application.routes.draw do
           patch :email_domains
           patch :verification
           patch :access_request_group
+          patch :trust_level
         end
 
         resources :access_grants, controller: "oauth_application_access_grants", only: [:create, :destroy]
