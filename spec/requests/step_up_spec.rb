@@ -119,11 +119,11 @@ RSpec.describe "Step-up", type: :request do
       expect(user.email_addresses.count).to eq(2)
     end
 
-    it "changes the primary address after the step-up, once" do
+    it "starts one primary change after the step-up" do
       confirm_with_code(:email_change, ask_for_code(:email_change))
       patch make_primary_email_address_path(address)
 
-      expect(user.reload.email).to eq(address.email)
+      expect(user.email_change_requests.sole.new_email).to eq(address.email)
       expect(user_session.reload).not_to be_recently_stepped_up(for_action: :email_change)
       expect(user_session.authenticated_at).to eq(user_session.last_step_up_at)
     end

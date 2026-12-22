@@ -33,6 +33,8 @@ class EmailAddressesController < ApplicationController
     end
   end
 
+  # Starts a primary email change. The change is done after both addresses
+  # agree (see EmailChangeRequest).
   def make_primary
     email_address = find_email_address
     if email_address.nil?
@@ -40,12 +42,14 @@ class EmailAddressesController < ApplicationController
       return
     end
 
-    if email_address.make_primary!
-      consume_step_up!
-      redirect_to edit_profile_path, notice: "#{email_address.email} is now your primary email address."
-    else
-      redirect_to edit_profile_path, alert: email_address.errors.full_messages.to_sentence
+    if email_address.primary? || !email_address.confirmed?
+      redirect_to edit_profile_path, alert: "Only a confirmed address that isn't primary yet can become your primary email."
+      return
     end
+
+    change = EmailChangeRequest.start!(current_user, new_email: email_address.email, requested_from_ip: request.remote_ip)
+    consume_step_up!
+    redirect_to edit_profile_path, notice: "Check #{change.old_email} for a link to approve the change."
   end
 
   def resend_confirmation

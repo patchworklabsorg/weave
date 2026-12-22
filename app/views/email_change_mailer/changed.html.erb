@@ -1,0 +1,9 @@
+<h2 style="margin: 0 0 16px 0; color: #2a2050; font-size: 20px; font-weight: 700;">Your primary email was changed 🧵</h2>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">Hi <%= @request.user.first_name %>,</p>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">The primary email of your Patchwork Labs account is now <strong><%= @request.new_email %></strong>. Sign-in links and account notices go there from now on, and no longer to this address.</p>
+
+<div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #ebe3f9; color: #5d5584; font-size: 13px; line-height: 1.6;">
+  <p style="margin: 0;">If you didn't make this change, contact an administrator.</p>
+</div>

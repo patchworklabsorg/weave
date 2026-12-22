@@ -24,6 +24,7 @@ class AdminPublicIdLookup
     "usess"   => ["User::Session", "Session", :user, :user],
     "pkey"    => ["User::Passkey", "Passkey", :user, :user],
     "eml"     => ["EmailAddress", "Email address", :user, :user],
+    "emc"     => ["EmailChangeRequest", "Email change", :user, :user],
     "social"  => ["SocialProfile", "Social profile", :user, :user],
     "urol"    => ["UserRole", "Role", :user, :user],
     "gcon"    => ["GuardianConsent", "Guardian consent", :user, :user],

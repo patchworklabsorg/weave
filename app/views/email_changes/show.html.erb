@@ -1,0 +1,56 @@
+<% content_for :title, "Change primary email" %>
+<div class="min-h-full flex items-center justify-center p-6">
+  <div class="patch patch-bound patch-tilt-r w-full max-w-md">
+    <div class="quilt-binding"></div>
+    <div class="p-8 sm:p-9 space-y-6">
+      <div class="text-center space-y-2">
+        <%= render "shared/wordmark", size: :lg, href: nil %>
+        <h1 class="font-display text-2xl font-bold text-ink">Change primary email</h1>
+        <p class="text-ink-soft text-sm">
+          From <strong class="text-ink wrap-anywhere"><%= @request.old_email %></strong>
+          to <strong class="text-ink wrap-anywhere"><%= @request.new_email %></strong>
+        </p>
+      </div>
+
+      <% if @step %>
+        <p class="text-sm text-ink-soft">
+          <% if @step == :approve %>
+            Sign-in links for your Weave account will go to the new address. After you approve, we email the new address to confirm it.
+          <% else %>
+            The old address approved this change. After you confirm, sign-in links for this Weave account go to the new address.
+          <% end %>
+        </p>
+        <%= button_to(@step == :approve ? "Approve change" : "Confirm new email", email_change_path(token: params[:token]),
+              method: :patch, class: "btn btn-primary btn-block") %>
+      <% elsif @request.pending? %>
+        <div class="callout callout-grape" role="status">
+          <%= icon(:info, size: 18) %>
+          <div class="callout-body">
+            <p>You approved this change. To finish it, open the link we sent to the new address.</p>
+          </div>
+        </div>
+      <% elsif @request.completed? %>
+        <div class="callout callout-success" role="status">
+          <%= icon(:circle_check, size: 18) %>
+          <div class="callout-body">
+            <p>The primary email was changed. Sign-in links now go to the new address.</p>
+          </div>
+        </div>
+      <% else %>
+        <div class="callout callout-warning" role="status">
+          <%= icon(:triangle_alert, size: 18) %>
+          <div class="callout-body">
+            <p><%= @request.cancelled? ? "This change was cancelled." : "This link has expired or can't be used now." %> The primary email did not change.</p>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @request.cancellable? %>
+        <div class="space-y-3 text-center">
+          <p class="text-sm text-ink-faint">Didn't ask for this? Cancel it, and the primary email stays the same.</p>
+          <%= button_to "Cancel change", email_change_path(token: params[:token]), method: :delete, class: "btn btn-secondary btn-block" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -72,6 +72,17 @@ RSpec.describe DeletionPipeline, "retention matrix" do # rubocop:disable RSpec/S
     expect(PaperTrail::Version.where(event: "destroy", item_type: "User")).not_to exist
   end
 
+  it "account and profile: email changes and their mail history are deleted" do
+    change = create(:email_change_request, :approved, user:)
+    [:approve, :confirm, :changed].each { |mail| EmailChangeMailer.public_send(mail, change).deliver_now }
+    expect(Ahoy::Message.where(user:).count).to eq(3)
+
+    run!
+
+    expect(EmailChangeRequest.count).to eq(0)
+    expect(Ahoy::Message.where(mailer: EmailChangeMailer.instance_methods(false).map { |name| "EmailChangeMailer##{name}" })).not_to exist
+  end
+
   it "guardian contact: deleted, not kept after the account goes" do
     consent = create(:guardian_consent, :granted, user:)
 

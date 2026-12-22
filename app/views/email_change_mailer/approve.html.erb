@@ -1,0 +1,21 @@
+<h2 style="margin: 0 0 16px 0; color: #2a2050; font-size: 20px; font-weight: 700;">Approve your email change 🧵</h2>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">Hi <%= @request.user.first_name %>,</p>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">Someone signed in to your Patchwork Labs account asked to change its primary email from this address to <strong><%= @request.new_email %></strong>. Sign-in links go to the primary email.</p>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">If this was you, approve it. We then email the new address to confirm it. The link works until <%= TimeHelper.time_text(@request.expires_at) %>.</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 8px 0 24px 0;">
+  <tr>
+    <td style="border-radius: 8px; background-color: #6c3ec1;">
+      <a href="<%= @url %>" style="display: inline-block; padding: 12px 28px; background-color: #6c3ec1; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 15px; font-family: 'Geist', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+        Review the change
+      </a>
+    </td>
+  </tr>
+</table>
+
+<div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #ebe3f9; color: #5d5584; font-size: 13px; line-height: 1.6;">
+  <p style="margin: 0;">If this wasn't you, <a href="<%= @url %>" style="color: #6c3ec1;">cancel the change</a>, remove any passkey you don't recognize, sign out of your other sessions, and contact an administrator.</p>
+</div>

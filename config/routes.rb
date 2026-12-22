@@ -102,6 +102,9 @@
 #                               email_addresses POST   /profile/emails(.:format)                                                                         email_addresses#create
 #                                 email_address DELETE /profile/emails/:id(.:format)                                                                     email_addresses#destroy
 #                         confirm_email_address GET    /emails/confirm/:token(.:format)                                                                  email_addresses#confirm
+#                                  email_change GET    /email_change/:token(.:format)                                                                    email_changes#show
+#                                               PATCH  /email_change/:token(.:format)                                                                    email_changes#update
+#                                               DELETE /email_change/:token(.:format)                                                                    email_changes#destroy
 #                              options_passkeys POST   /profile/passkeys/options(.:format)                                                               passkeys#options
 #                                      passkeys GET    /profile/passkeys(.:format)                                                                       passkeys#index
 #                                               POST   /profile/passkeys(.:format)                                                                       passkeys#create
@@ -675,6 +678,12 @@ Rails.application.routes.draw do
     end
   end
   get "/emails/confirm/:token", to: "email_addresses#confirm", as: :confirm_email_address
+
+  # The links of a primary email change (see EmailChangeRequest). The token is
+  # the proof, so no sign-in is needed.
+  get "/email_change/:token", to: "email_changes#show", as: :email_change
+  patch "/email_change/:token", to: "email_changes#update"
+  delete "/email_change/:token", to: "email_changes#destroy"
 
   # Passkeys for signing in without an email link (see PasskeysController).
   scope "/profile" do

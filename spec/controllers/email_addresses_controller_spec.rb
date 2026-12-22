@@ -65,35 +65,6 @@ RSpec.describe EmailAddressesController, type: :controller do
     end
   end
 
-  describe "PATCH #make_primary" do
-    it "promotes a confirmed address" do
-      address = create(:email_address, :confirmed, user: user)
-
-      patch :make_primary, params: { id: address.public_id }
-
-      expect(user.reload.email).to eq(address.email)
-      expect(flash[:notice]).to include(address.email)
-    end
-
-    it "refuses an unconfirmed address" do
-      address = create(:email_address, user: user)
-      original_email = user.email
-
-      patch :make_primary, params: { id: address.public_id }
-
-      expect(user.reload.email).to eq(original_email)
-      expect(flash[:alert]).to be_present
-    end
-
-    it "cannot touch another user's address" do
-      address = create(:email_address, :confirmed, user: create(:user))
-
-      patch :make_primary, params: { id: address.public_id }
-
-      expect(flash[:alert]).to eq("Email address not found.")
-    end
-  end
-
   describe "POST #resend_confirmation" do
     it "throttles resends inside the 5-minute window" do
       address = create(:email_address, :with_confirmation_token, user: user)

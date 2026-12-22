@@ -109,6 +109,16 @@ class Rack::Attack
     req.path[/\A\/login\/attempts\/([^\/.]+)/, 1] if req.post?
   end
 
+  # A primary email change emails the account's address, so limit the requests.
+  throttle("email_change/ip", limit: 3, period: 1.hour) do |req|
+    req.ip if !req.get? && req.path.match?(/\A\/+profile\/+emails\/+[^\/]+\/+make_primary\/*(\.\w+)?\z/)
+  end
+
+  # The links of a primary email change. This also limits guessing.
+  throttle("email_change_verify/ip", limit: 10, period: 5.minutes) do |req|
+    req.ip if req.path.match?(/\A\/+email_change\//)
+  end
+
   # Step-up codes and passkeys (docs/STEP_UP.md).
   throttle("step_up/ip", limit: 20, period: 1.minute) do |req|
     req.ip if req.post? && req.path.start_with?("/step_up")

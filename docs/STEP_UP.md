@@ -16,6 +16,8 @@ A sensitive action needs fresh proof of who the person is, not only a live sessi
 
 An admin changes their own email on their profile too: the admin panel does not take it.
 
+Changing the primary address also needs links in both inboxes ([EMAIL_CHANGE.md](EMAIL_CHANGE.md)).
+
 Removing a passkey and changing or removing an address use the proof up. The next one needs a new proof.
 
 ## Methods

@@ -558,6 +558,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["user_id"], name: "index_email_addresses_one_primary_per_user", unique: true, where: "is_primary"
   end
 
+  create_table "email_change_requests", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.text "old_email_ciphertext", null: false
+    t.text "new_email_ciphertext", null: false
+    t.text "old_email_token_ciphertext", null: false
+    t.string "old_email_token_bidx", null: false
+    t.text "new_email_token_ciphertext"
+    t.string "new_email_token_bidx"
+    t.string "requested_from_ip"
+    t.datetime "old_email_verified_at"
+    t.datetime "new_email_verified_at"
+    t.datetime "completed_at"
+    t.datetime "cancelled_at"
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["new_email_token_bidx"], name: "index_email_change_requests_on_new_email_token_bidx", unique: true
+    t.index ["old_email_token_bidx"], name: "index_email_change_requests_on_old_email_token_bidx", unique: true
+    t.index ["user_id"], name: "index_email_change_requests_on_user_id"
+  end
+
   create_table "flipper_features", force: :cascade do |t|
     t.string "key", null: false
     t.datetime "created_at", null: false
@@ -1657,6 +1678,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "effective_group_memberships", "groups", on_delete: :cascade
   add_foreign_key "effective_group_memberships", "users", on_delete: :cascade
   add_foreign_key "email_addresses", "users"
+  add_foreign_key "email_change_requests", "users"
   add_foreign_key "funder_consents", "users", on_delete: :cascade
   add_foreign_key "grant_disbursements", "users", on_delete: :nullify
   add_foreign_key "group_closures", "groups", column: "ancestor_id", on_delete: :cascade

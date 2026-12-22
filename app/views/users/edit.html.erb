@@ -110,10 +110,22 @@
     <div class="card-header">
       <div>
         <h2 class="card-title">Email addresses</h2>
-        <p class="card-lede">You can sign in with any confirmed email. Your primary email is where we send account notifications.</p>
+        <p class="card-lede">You can sign in with any confirmed email. Sign-in links and account notifications go to your primary email.</p>
       </div>
     </div>
     <div class="card-body space-y-4">
+      <% if (change = @user.email_change_requests.pending.last)&.pending? %>
+        <div class="callout callout-grape">
+          <%= icon(:info, size: 18) %>
+          <div class="callout-body">
+            <p>
+              Your primary email changes to <strong class="wrap-anywhere"><%= change.new_email %></strong> after you open the link we sent to
+              <strong class="wrap-anywhere"><%= change.old_email_verified? ? change.new_email : change.old_email %></strong>.
+              That email also has a link to cancel the change.
+            </p>
+          </div>
+        </div>
+      <% end %>
       <div class="record-list">
         <% @user.email_addresses.order(is_primary: :desc, created_at: :asc).each do |email_address| %>
           <div class="record flex-wrap">
@@ -133,7 +145,11 @@
                 <%= button_to "Resend confirmation", resend_confirmation_email_address_path(email_address), method: :post, class: "btn btn-quiet btn-sm" %>
               <% end %>
               <% if email_address.confirmed? && !email_address.primary? && !impersonating? %>
-                <%= button_to "Make primary", make_primary_email_address_path(email_address), method: :patch, class: "btn btn-quiet btn-sm" %>
+                <% if step_up_required?(:email_change) %>
+                  <%= link_to "Make primary", step_up_path(action_type: :email_change, return_to: edit_profile_path), class: "btn btn-quiet btn-sm" %>
+                <% else %>
+                  <%= button_to "Make primary", make_primary_email_address_path(email_address), method: :patch, class: "btn btn-quiet btn-sm" %>
+                <% end %>
               <% end %>
               <% unless email_address.primary? || impersonating? %>
                 <%= button_to "Remove", email_address_path(email_address), method: :delete,
@@ -144,6 +160,10 @@
           </div>
         <% end %>
       </div>
+
+      <p class="field-hint">
+        To change your primary email, you confirm it's you, then open a link in your current primary inbox and one in the new inbox.
+      </p>
 
       <% if step_up_required?(:email_change) && !impersonating? %>
         <%= link_to "Confirm it's you to add an email", step_up_path(action_type: :email_change, return_to: edit_profile_path), class: "btn btn-secondary" %>

@@ -1,0 +1,16 @@
+Approve your email change
+
+Hi <%= @request.user.first_name %>,
+
+Someone signed in to your Patchwork Labs account asked to change its primary
+email from this address to <%= @request.new_email %>. Sign-in links go to the
+primary email.
+
+If this was you, approve it. We then email the new address to confirm it.
+The link works until <%= TimeHelper.time_text(@request.expires_at) %>.
+
+Review the change: <%= @url %>
+
+If this wasn't you, cancel the change: <%= @url %>
+Then remove any passkey you don't recognize, sign out of your other sessions,
+and contact an administrator.
