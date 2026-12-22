@@ -36,6 +36,7 @@ An email link and a password together are still one factor.
 - After 5 wrong codes for one user, Weave refuses codes for that user for 15 minutes, in every attempt (`TwoFactor`, `AttemptLimiter`). `Rack::Attack` also allows 10 posts a minute for each attempt.
 - `user_sessions.second_factor_at` records that a session had two factors. `SessionAuthenticator` refuses a session without it when the account has an app, so the setup also signs other one-factor sessions out.
 - The secret is encrypted with Lockbox. Backup codes are bcrypt digests. Neither goes to PaperTrail, the takeout or the logs.
+- To add an app, the member confirms who they are first ([STEP_UP.md](STEP_UP.md)). The app and the backup codes can then confirm other sensitive actions.
 - To turn the app off or make new backup codes, the member enters a current code.
 - New backup codes work only after the member confirms that they saved them. The old ones work until then.
 - The member gets an email on every change, and each time a backup code is used.

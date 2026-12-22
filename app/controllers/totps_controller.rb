@@ -6,6 +6,8 @@ class TotpsController < ApplicationController
   include ManagesTwoFactor
 
   before_action :require_code, only: [:destroy]
+  # An app can give a step-up later, so a session alone must not add one.
+  before_action -> { require_step_up(:add_totp, return_to: action_name == "create" ? two_factor_path : totp_path) }, only: [:create, :show, :update]
 
   def show
     @totp = current_user.totp

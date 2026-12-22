@@ -154,6 +154,77 @@ RSpec.describe "Step-up", type: :request do
     end
   end
 
+  describe "with two-factor sign-in" do
+    before do
+      add_authenticator_app(user)
+      user_session.update!(second_factor_at: Time.current)
+    end
+
+    def confirm_with_app(action, code) = post(two_factor_step_up_path, params: { action_type: action, otp_code: code })
+
+    it "takes a code from the app, and shows no email option" do
+      get step_up_path(action_type: :add_passkey)
+      expect(response.body).to include("Confirm with a code")
+      expect(response.body).not_to include("Email me a code")
+
+      confirm_with_app(:add_passkey, "000000")
+      expect(user_session.reload).not_to be_recently_stepped_up(for_action: :add_passkey)
+
+      confirm_with_app(:add_passkey, app_code(user))
+      expect(response).to redirect_to(passkeys_path)
+      expect(user_session.reload).to be_recently_stepped_up(for_action: :add_passkey)
+    end
+
+    it "removes a lost passkey with a backup code, which works once" do
+      passkey = register_passkey(user, client: client)
+      code = User::BackupCode.generate_set!(user, active: true).first
+      confirm_with_app(:remove_passkey, code)
+      expect { delete passkey_path(passkey) }.to change(User::Passkey, :count).by(-1)
+
+      confirm_with_app(:remove_passkey, code)
+      expect(user_session.reload).not_to be_recently_stepped_up(for_action: :remove_passkey)
+    end
+
+    it "stops after five wrong codes" do
+      5.times { confirm_with_app(:add_passkey, "000000") }
+      confirm_with_app(:add_passkey, app_code(user))
+      expect(flash[:alert]).to include("Too many wrong codes")
+    end
+
+    it "refuses an emailed code, also for an OAuth client" do
+      %i[remove_passkey oidc_reauth].each { |action| expect(ask_for_code(action)).to be_nil }
+    end
+  end
+
+  describe "setting up an authenticator app" do
+    # Else a stolen session could add an app, and remove the passkey with it.
+    it "needs the passkey when the account has one" do
+      register_passkey(user, client: client)
+
+      expect { post totp_path }.not_to change(User::Totp, :count)
+      expect(response).to redirect_to(step_up_path(action_type: :add_totp, return_to: two_factor_path))
+      expect(ask_for_code(:add_totp)).to be_nil
+
+      confirm_with_passkey(:add_totp)
+      expect(response).to redirect_to(two_factor_path)
+      expect { post totp_path }.to change(User::Totp, :count).by(1)
+    end
+
+    it "does not show or finish another session's setup" do
+      TwoFactor.start_setup!(user)
+
+      get totp_path
+      expect(response).to redirect_to(/step_up/)
+      patch totp_path, params: { otp_code: app_code(user) }
+      expect(user.reload).not_to be_two_factor_on
+    end
+
+    it "does not take a code when two-factor sign-in is off" do
+      post two_factor_step_up_path, params: { action_type: :add_totp, otp_code: "000000" }
+      expect(flash[:alert]).to include("not on")
+    end
+  end
+
   describe "the emailed code" do
     it "works once" do
       code = ask_for_code(:oidc_reauth)

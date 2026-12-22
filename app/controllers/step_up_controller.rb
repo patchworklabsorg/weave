@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-# /step_up: a signed-in member proves again who they are, with a passkey or an
-# emailed code, before a sensitive action (docs/STEP_UP.md).
+# /step_up: a signed-in member proves again who they are, with a passkey, a
+# code from their app, a backup code or an emailed code, before a sensitive
+# action (docs/STEP_UP.md).
 #
 # The action and the page to go back to travel in the URL. Neither is trusted:
 # the action must be in StepUp::ACTIONS, the page must be a local path, and
@@ -18,6 +19,11 @@ class StepUpController < ApplicationController
     inactive: "This account can't sign in right now. Contact an administrator for help."
   }.freeze
 
+  CODE_ERRORS = {
+    invalid: "That code isn't right, or it was already used. Try the next code from your app.",
+    throttled: "Too many wrong codes. Wait 15 minutes, then try again."
+  }.freeze
+
   # A confirmation for an OAuth client can end in a redirect to that client
   # (see OauthClientRedirectOrigins and AuthController).
   content_security_policy do |policy|
@@ -27,6 +33,7 @@ class StepUpController < ApplicationController
   before_action :load_action
   before_action :refuse_while_impersonating
   before_action :require_email_method, only: [:email_code, :verify_code]
+  before_action :require_two_factor, only: [:two_factor]
 
   layout "sessions"
 
@@ -50,6 +57,16 @@ class StepUpController < ApplicationController
       complete_step_up
     else
       redirect_to step_up_page(code_sent: 1), alert: "That code is wrong or has expired. Try again, or ask for a new one."
+    end
+  end
+
+  # A code from the authenticator app or a backup code.
+  def two_factor
+    kind = TwoFactor.check(current_user, params[:otp_code])
+    if CODE_ERRORS.key?(kind)
+      redirect_to step_up_page, alert: CODE_ERRORS[kind]
+    else
+      complete_step_up
     end
   end
 
@@ -89,7 +106,11 @@ class StepUpController < ApplicationController
   end
 
   def require_email_method
-    redirect_to step_up_page, alert: "Use a passkey to confirm this." unless step_up_methods.include?(:email)
+    redirect_to step_up_page, alert: "You can't confirm this with a code by email." unless step_up_methods.include?(:email)
+  end
+
+  def require_two_factor
+    redirect_to step_up_page, alert: "Two-factor sign-in is not on." unless step_up_methods.include?(:code)
   end
 
   def step_up_methods = StepUp.methods_for(current_user, @step_up_action)

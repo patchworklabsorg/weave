@@ -3,6 +3,7 @@
     redirect on to that client's origin (see auth/magic_link_login). %>
 <% passkey = @methods.include?(:passkey) %>
 <% email = @methods.include?(:email) %>
+<% code = @methods.include?(:code) %>
 <div class="min-h-full flex items-center justify-center p-6">
   <div class="patch patch-bound patch-tilt-l w-full max-w-md">
     <div class="quilt-binding"></div>
@@ -47,6 +48,16 @@
         <% end %>
       <% end %>
 
+      <% if code %>
+        <%= form_with url: two_factor_step_up_path, method: :post,
+              data: { turbo: false, controller: "submit-once", action: "submit-once#submit" }, class: "space-y-4" do %>
+          <%= hidden_field_tag :action_type, @step_up_action.key, id: nil %>
+          <%= hidden_field_tag :return_to, @return_to, id: nil %>
+          <%= render "two_factor/code_field", id: "step_up_code" %>
+          <%= submit_tag "Confirm with a code", class: "btn #{passkey ? "btn-secondary" : "btn-primary"} btn-block" %>
+        <% end %>
+      <% end %>
+
       <% if email %>
         <%= form_with url: email_code_step_up_path, method: :post, data: { turbo: false } do %>
           <%= hidden_field_tag :action_type, @step_up_action.key, id: nil %>
@@ -54,7 +65,7 @@
           <%= submit_tag @code_sent ? "Send a new code" : "Email me a code",
                 class: "btn #{passkey || @code_sent ? "btn-secondary" : "btn-primary"} btn-block" %>
         <% end %>
-      <% else %>
+      <% elsif !code %>
         <p class="text-sm text-ink-faint text-center">
           You need a passkey for this, because your account has one. If you lost it, contact an administrator.
         </p>

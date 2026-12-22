@@ -39,7 +39,7 @@ A passkey sign-in ends in the same `complete_login` as a magic link: the session
 - The relying party id is `Weave.host`. A passkey made on staging does not work on production, and the reverse. Development and test use `localhost`. Test uses port 3000. Development uses `PORT` (foreman's `bin/dev` sets 5000), or port 3000 when `PORT` is unset. Set `WEBAUTHN_ORIGIN` to override it (`Weave.webauthn_origin`). Key custody (`KeyCustody.relying_party`) uses the same relying party.
 - If the sign count of a passkey goes back, Weave marks the passkey compromised, and it cannot sign in. The member must remove it and add a new one.
 - A locked, suspended or deactivated account cannot sign in with a passkey.
-- Adding or removing a passkey needs a step-up (`docs/STEP_UP.md`). When the account has a working passkey, only a passkey can give it.
+- Adding or removing a passkey needs a step-up (`docs/STEP_UP.md`). When the account has a working passkey, an emailed code cannot give it.
 - An admin cannot add or remove passkeys while impersonating a member.
 - The member gets an email when a passkey is added or removed.
 - `Rack::Attack` limits passkey requests to 20 a minute for each IP.
