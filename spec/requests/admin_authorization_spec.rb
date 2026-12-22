@@ -74,7 +74,8 @@ RSpec.describe "Admin authorization", type: :request do
   end
 
   # Whether the request stops at the policy check. Every check raises
-  # `stopped` here, so a route that answers never asked, or acted first.
+  # `stopped` here, so a route that answers never asked, or acted first. A
+  # policy without the route's query raises NameError.
   def asks_first?(route, stopped)
     values = route_params(route.defaults[:controller].delete_prefix("admin/"))
     path = route.path.required_names.reduce(route.path.spec.to_s.delete_suffix("(.:format)")) do |spec, name|
@@ -90,7 +91,12 @@ RSpec.describe "Admin authorization", type: :request do
     sign_in_via_magic_link(owner)
     stopped = Class.new(StandardError)
     allow(Pundit::Context).to receive(:new).and_wrap_original do |original, **options|
-      original.call(**options).tap { |context| allow(context).to receive(:authorize).and_raise(stopped) }
+      original.call(**options).tap do |context|
+        allow(context).to receive(:authorize) do |record, query:, policy_class:|
+          (policy_class || Pundit::PolicyFinder.new(record).policy!).instance_method(query)
+          raise stopped
+        end
+      end
     end
 
     expect(admin_routes.size).to be > 100
@@ -104,6 +110,8 @@ RSpec.describe "Admin authorization", type: :request do
     get "/admin/console"
 
     expect(response).to have_http_status(:ok)
+    # Its pages don't render with the test queue adapter.
+    expect(MissionControl::Jobs::ApplicationController).to be < Admin::EngineController
   end
 
   # Each of these had a button for one tier and a check for another.
