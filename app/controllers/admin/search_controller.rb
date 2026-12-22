@@ -4,14 +4,18 @@
 # match the query. JSON only. The shape is the Patchwork standard for a
 # command bar search endpoint (see internal-docs design/components.md):
 # a flat list of { type, label, hint, path }.
+#
+# For a Selvage moderator, each user found also gives an "Open in Selvage"
+# action (see SelvageLink).
 class Admin::SearchController < Admin::BaseController
   LIMIT = 5
 
   def index
     query = params[:q].to_s.strip
-    results = query.length >= 2 ? users(query) + groups(query) + applications(query) : []
+    return render json: [] if query.length < 2
 
-    render json: results
+    found = users(query)
+    render json: user_results(found) + selvage_results(found) + groups(query) + applications(query)
   end
 
   private
@@ -23,9 +27,21 @@ class Admin::SearchController < Admin::BaseController
     User.where("first_name ILIKE :t OR last_name ILIKE :t OR email ILIKE :t OR p_id ILIKE :t", t: term)
         .order(:first_name, :last_name).limit(LIMIT * 3)
         .select { |user| UserAdminPermissions.new(current_user, user).view? }
-        .first(LIMIT).map do |user|
-      { type: "user", label: user.full_name, hint: "#{user.email} · #{user.p_id}", path: admin_user_path(user) }
+        .first(LIMIT)
+  end
 
+  def user_results(users)
+    users.map do |user|
+      { type: "user", label: user.full_name, hint: "#{user.email} · #{user.p_id}", path: admin_user_path(user) }
+    end
+  end
+
+  def selvage_results(users)
+    return [] unless SelvageLink.visible_to?(current_user)
+
+    users.filter_map do |user|
+      url = SelvageLink.url_for(user)
+      { type: "selvage", label: "Open #{user.full_name} in Selvage", hint: user.p_id, path: url } if url
     end
   end
 

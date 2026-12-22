@@ -25,6 +25,11 @@
     </div>
   </div>
   <div class="page-actions">
+    <% if @selvage_url %>
+      <%= link_to @selvage_url, target: "_blank", rel: "noopener noreferrer", class: "btn btn-secondary" do %>
+        <%= icon(:external_link) %>Open in Selvage
+      <% end %>
+    <% end %>
     <% if admin_permissions_for(@user).manage? %>
       <%= link_to edit_admin_user_path(@user), class: "btn btn-primary" do %>
         <%= icon(:pencil) %>Edit user
