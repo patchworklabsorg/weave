@@ -22,6 +22,7 @@
 #                                oauth_userinfo GET    /oauth/userinfo(.:format)                                                                         oauth/userinfo#show
 #                          oauth_oauth_metadata GET    /oauth/.well-known/oauth-authorization-server(.:format)                                           oauth/discovery#oauth_authorization_server
 #                    oauth_openid_configuration GET    /oauth/.well-known/openid-configuration(.:format)                                                 doorkeeper/openid_connect/discovery#provider
+#                                 saml_metadata GET    /saml/metadata(.:format)                                                                          saml/metadata#show
 #                                               GET    /(*path)                                                                                          redirect(302)
 #                                          root GET    /                                                                                                 home#index
 #       accept_code_of_conduct_slack_onboarding POST   /slack/code-of-conduct(.:format)                                                                  slack_onboarding#accept_code_of_conduct
@@ -563,6 +564,9 @@ Rails.application.routes.draw do
         to: "/doorkeeper/openid_connect/discovery#provider",
         as: :openid_configuration
   end
+
+  # SAML 2.0, with Weave as the identity provider (docs/SAML.md).
+  get "/saml/metadata", to: "saml/metadata#show", as: :saml_metadata
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

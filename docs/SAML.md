@@ -26,6 +26,22 @@ You must be a superadmin, and the `saml_idp` flag must be on for you.
 
 Only a superadmin can change the SAML fields. A changed ACS URL sends signed member data to that URL, with no consent screen. The flag does not hide the settings of an app that exists, so a superadmin can always turn the app off.
 
+## Connect the app to Weave
+
+Give the app the metadata URL. If it can't read a URL, give it the values.
+
+| Setting | Value in production |
+|---|---|
+| Metadata URL | `https://weave.patchworklabs.org/saml/metadata` |
+| IdP entity ID | `https://weave.patchworklabs.org/saml/metadata` |
+| Sign-on URL (HTTP-POST and HTTP-Redirect) | `https://weave.patchworklabs.org/saml/sso` |
+| NameID format | `urn:oasis:names:tc:SAML:2.0:nameid-format:persistent` |
+| Signature | RSA-SHA256 on the response and on the assertion |
+
+The NameID is the Weave ID, the same value as the OIDC `sub`. It does not change when the member changes their email address. Weave always sends this format, also when a request asks for a different one.
+
+The metadata answers 503 until a signing key is configured.
+
 ## Attributes
 
 The app always gets the Weave ID as the NameID. It gets the attributes below only when they are selected, and never an attribute without a value. Apps store the names, so do not change a name.
@@ -40,3 +56,44 @@ The app always gets the Weave ID as the NameID. It gets the attributes below onl
 | `groups` | `urn:patchworklabs:weave:attribute:groups` | One value for each of the member's groups that is linked to the app |
 | `roles` | `urn:patchworklabs:weave:attribute:roles` | One value for each role the member has in the app |
 | `patches` | `urn:patchworklabs:weave:attribute:patches` | One value for each patch role, as `<patch slug>=<role key>` |
+
+## Signing key
+
+Weave signs with the key pair in encrypted credentials (`SamlSigningKey` in `config/initializers/saml_idp.rb`). Production and staging each need their own pair:
+
+```sh
+openssl req -x509 -newkey rsa:2048 -sha256 -days 1095 -nodes \
+  -keyout saml-key.pem -out saml-cert.pem -subj "/CN=weave.patchworklabs.org SAML"
+bin/rails credentials:edit --environment production   # or staging
+```
+
+```yaml
+saml:
+  signing_key: |
+    -----BEGIN PRIVATE KEY-----
+    ...
+  certificate: |
+    -----BEGIN CERTIFICATE-----
+    ...
+```
+
+Delete both files after you save the credentials. Weave reads the pair on the first signature, so deploy to use it.
+
+### Rotate the certificate
+
+Each app stores Weave's certificate. If Weave signs with a new key before an app has the new certificate, the app refuses every sign-in. So a rotation takes two deploys. `SamlCertificateExpiryJob` emails the owners 60 and 14 days before a certificate expires.
+
+```mermaid
+sequenceDiagram
+  participant O as Owner
+  participant W as Weave
+  participant A as SAML apps
+  O->>W: Add next_signing_key and next_certificate, deploy
+  W-->>A: Metadata lists both certificates
+  O->>A: Ask each app owner to add the new certificate
+  Note over W,A: Weave still signs with the old key
+  O->>W: Move the next pair to signing_key and certificate, deploy
+  W-->>A: Responses signed with the new key
+```
+
+The list of apps is at `/admin/oauth_applications?protocol=saml`. Do the second deploy only after every app has the new certificate.

@@ -44,4 +44,13 @@ class AdminMailer < ApplicationMailer
     mail(subject: "[IDP Alert] Guardian consent revoked for #{@user.full_name}")
   end
 
+  # A SAML signing certificate expires soon (see SamlCertificateExpiryJob).
+  def saml_certificate_expiring(owner, expires_at, days)
+    @expires_at = expires_at
+    @days = days
+    @apps_url = admin_oauth_applications_url(params: { protocol: "saml" })
+
+    mail(to: owner.email, subject: "[IDP Alert] SAML signing certificate expires in #{days} days")
+  end
+
 end
