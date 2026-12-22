@@ -34,6 +34,7 @@ class Admin::UsersController < Admin::BaseController
     @impersonations = Impersonation.where(user: @user).includes(:admin).recent_first.limit(50)
     @impersonation_action_counts = Impersonation::Action.where(impersonation: @impersonations).group(:impersonation_id).count
     @shipping_address_reads = LockboxAudit.shipping_address_reads.where(subject: @user).includes(:viewer).recent_first.limit(50)
+    @selvage_url = SelvageLink.url_for(@user) if SelvageLink.visible_to?(current_user)
   end
 
   def new
