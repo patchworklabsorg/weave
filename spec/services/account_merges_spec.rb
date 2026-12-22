@@ -238,11 +238,13 @@ RSpec.describe AccountMerges do
     it "moves vouches, and records the ids of what moved" do
       entry = create(:thread_count_entry, user: merged)
       added = create(:group_membership, added_by: merged)
+      edit = PublicActivity::Activity.create!(trackable: merged, owner: admin, key: "user.updated")
       report = create(:user, :verified, manager: merged)
 
       complete!
 
       expect(entry.reload.user).to eq(survivor)
+      expect(edit.reload.trackable).to eq(survivor)
       expect(merge.reload.summary).to include("moved"     => include("ThreadCount::Entry" => 1),
                                               "moved_ids" => include("ThreadCount::Entry" => [entry.id], "User.manager_id" => [report.id],
                                                                      "Group::Membership.added_by_id" => [added.id]))

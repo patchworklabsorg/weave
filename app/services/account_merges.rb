@@ -294,6 +294,8 @@ module AccountMerges
         end
       end
       moved["Ahoy::Message"] = repoint_rows!(Ahoy::Message.where(user_type: "User", user_id: merged.id), user_id: survivor.id)
+      # What admins did to the account, for its audit log.
+      moved["PublicActivity::Activity"] = repoint_rows!(PublicActivity::Activity.where(trackable_type: "User", trackable_id: merged.id), trackable_id: survivor.id)
       moved["LockboxAudit"] = repoint_rows!(LockboxAudit.where(subject_type: "User", subject_id: merged.id), subject_id: survivor.id)
       moved["AccessRequest.decided_by_id"] = repoint_rows!(AccessRequest.where(decided_by_id: merged.id), decided_by_id: survivor.id)
       moved["User.manager_id"] = repoint_rows!(User.where(manager_id: merged.id).where.not(id: survivor.id), manager_id: survivor.id)

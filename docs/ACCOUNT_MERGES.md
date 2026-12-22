@@ -35,7 +35,7 @@ Services get a `user.merged` webhook with `id` and `previous_id` (see [WEBHOOKS.
 | Unconfirmed emails | Deleted |
 | Manual groups | Move with role and expiry. If both are members, the row of the account that stays wins |
 | App access, app roles, patch roles, addresses, social profiles, funder consents | Move when the account that stays has none for the same app, role, type, provider or funder |
-| Grants, participation, Thread Count, guardian consents, activity, email log, address reads, sensitive data accesses, impersonation log | Move |
+| Grants, participation, Thread Count, guardian consents, activity, email log, address reads, sensitive data accesses, admin edits, impersonation log | Move |
 | Demographic answers | Move sealed, or are withdrawn when the account that stays has answers |
 | Birthday, phone number, pronouns | Fill an empty field only |
 | Slack | Moves when the account that stays has no Slack. Otherwise its own link stays, and an admin deactivates the second Slack account |
