@@ -2,6 +2,30 @@
 
 require "rails_helper"
 
+# == Schema Information
+#
+# Table name: group_nestings
+# Database name: primary
+#
+#  id              :bigint           not null, primary key
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  child_group_id  :bigint           not null
+#  created_by_id   :bigint
+#  parent_group_id :bigint           not null
+#
+# Indexes
+#
+#  index_group_nestings_on_child_group_id_and_parent_group_id  (child_group_id,parent_group_id) UNIQUE
+#  index_group_nestings_on_created_by_id                       (created_by_id)
+#  index_group_nestings_on_parent_group_id                     (parent_group_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (child_group_id => groups.id) ON DELETE => cascade
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (parent_group_id => groups.id) ON DELETE => cascade
+#
 RSpec.describe GroupNesting do
   def nesting(child, parent) = described_class.new(child_group: child, parent_group: parent)
 
