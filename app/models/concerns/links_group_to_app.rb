@@ -39,8 +39,10 @@ module LinksGroupToApp
 
     AppGroupName.where(application_id: linked_application.id, group_id: linked_group.id).find_each(&:destroy!)
     # The app takes no more requests through the group, so nobody could approve
-    # the ones that wait.
-    AccessRequests.cancel_stale!(linked_application) if !destroyed_by_association && linked_application.access_request_group_id == linked_group.id
+    # the ones that wait. A deleted group or app sees to its own requests.
+    return if destroyed_by_association&.active_record.in?([Group, Doorkeeper::Application])
+
+    AccessRequests.cancel_stale!(linked_application) if linked_application.access_request_group_id == linked_group.id
   end
 
 end

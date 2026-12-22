@@ -104,6 +104,17 @@ RSpec.describe "App owners", type: :request do
       expect(request.reload.status).to eq("cancelled")
     end
 
+    it "cancels them too when the role that linked the group is deleted" do
+      role = create(:application_role, application:)
+      create(:application_role_assignment, role:, assignee: designers)
+      application.update!(access_request_group: designers)
+      request = AccessRequest.create!(user: create(:user, :verified), application:, group: designers, reason: "Please")
+
+      role.destroy!
+
+      expect(request.reload.status).to eq("cancelled")
+    end
+
     it "links a group with a permission that a group holds on a group above it" do
       parent = create(:group)
       leads = create(:group, :team)
