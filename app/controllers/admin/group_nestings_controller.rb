@@ -11,12 +11,6 @@ class Admin::GroupNestingsController < Admin::BaseController
 
   def nestings_path = admin_group_path(@group, anchor: "nestings")
 
-  def refusal(_query)
-    if policy(GroupNesting).destroy?
-      [nestings_path, "Putting groups inside groups is turned off."]
-    else
-      [admin_groups_path, "Only a superadmin can change groups."]
-    end
-  end
+  def refusal(_query) = [admin_groups_path, "Only a superadmin can change groups."]
 
 end

@@ -37,7 +37,6 @@ Change it on the page of a group, under "Groups inside this group" (`GroupNestin
 
 - A superadmin puts any group inside any other that the rules allow, at `/admin/groups`.
 - A manager does it between teams at `/groups`. They must manage the parent, the child and every group inside the child. They can't change what is directly inside an access group, or inside a team that holds a grant on another group. But when their team is inside an access group, a team that they put in it gets that access too.
-- New nestings and moves need the `group_nesting` feature flag. With the flag off, only a superadmin can take a group out. What is nested already stays in effect.
 - A move is one change, so people who keep their access through it keep their app sessions.
 
 ## Direct or effective membership
