@@ -44,7 +44,7 @@ RSpec.describe DeveloperAppActivity, :versioning do
       DeveloperApps.rotate_secret!(app)
       DeveloperAppInvitations.end!(invitation)
     end
-    invitation.update!(invited_at: 2.hours.ago)
+    PaperTrail.request(enabled: false) { invitation.update!(invited_at: 2.hours.ago) }
     DeveloperAppInvitations.invite!(app, email: member.email, by: owner)
     as(member) { DeveloperAppInvitations.decline!(invitation.reload) }
 

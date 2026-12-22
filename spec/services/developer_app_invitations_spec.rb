@@ -23,7 +23,7 @@ RSpec.describe DeveloperAppInvitations, :versioning do
     invitation = invite(app, "one@example.com")
     2.times do |round|
       described_class.end!(invitation.reload)
-      invitation.update!(invited_at: 2.hours.ago)
+      PaperTrail.request(enabled: false) { invitation.update!(invited_at: 2.hours.ago) }
       next invite(app, "one@example.com") if round.zero?
 
       expect { invite(app, "one@example.com") }.to raise_error(described_class::Error, /too many invitations today/)
