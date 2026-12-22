@@ -19,7 +19,7 @@ RSpec.describe "Access requests", type: :request do
   end
 
   before do
-    create(:group_membership, group:, user: manager, role: "manager")
+    create(:group_grant, group:, grantee: manager)
     ApplicationAccessGrant.create!(application:, grantee: group)
     application.update!(access_request_group: group)
   end
@@ -224,16 +224,6 @@ RSpec.describe "Access requests", type: :request do
       expect(flash[:alert]).to include("still can't use Krater")
       expect(request_record.reload).to be_pending
       expect(group.users).not_to include(member)
-    end
-
-    it "renews an expired manager row as a plain member" do
-      membership = create(:group_membership, group:, user: member, role: "manager", expires_at: 1.day.from_now)
-      membership.update_column(:expires_at, 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
-      sign_in_via_magic_link(manager)
-
-      patch approve_access_request_path(request_record)
-
-      expect(membership.reload).to have_attributes(expires_at: nil, role: "member")
     end
 
     it "renews an expired membership on approval" do

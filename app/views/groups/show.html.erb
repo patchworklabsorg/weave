@@ -11,6 +11,7 @@
     </div>
   </header>
 
+  <% if policy(@group).manage? %>
   <section id="requests" class="card mb-6">
     <div class="card-header">
       <div class="min-w-0 flex-1">
@@ -60,6 +61,7 @@
       <%= empty_state("No requests are waiting.", icon: :inbox) %>
     <% end %>
   </section>
+  <% end %>
 
   <section id="members" class="card mb-6">
     <div class="card-header">
@@ -80,7 +82,7 @@
         <%= form.submit "Add member", class: "btn btn-primary" %>
       <% end %>
     </div>
-    <% else %>
+    <% elsif policy(@group).manage? %>
       <% if @group.holds_patch_roles? %>
         <p class="px-5 pt-4 text-sm text-ink-soft">This group holds patch roles, so only a superadmin adds members.</p>
       <% else %>
@@ -96,7 +98,6 @@
               <div class="record-main flex flex-wrap items-center gap-2 min-w-0">
                 <span class="record-title"><%= membership.user.full_name %></span>
                 <span class="record-meta"><%= membership.user.email %></span>
-                <%= badge("Manager", tone: :grape) if membership.role_manager? %>
                 <% if membership.expires_at %>
                   <span class="record-meta">Until <%= time_label(membership.expires_at) %></span>
                 <% end %>

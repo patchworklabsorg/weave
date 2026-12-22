@@ -10,9 +10,7 @@
 # for system groups and are never touched by hand; `manual` rows are added in
 # the admin panel.
 #
-# `role` is `member` or `manager`. A manager of a manual group approves access
-# requests for the group and adds and removes its members (see GroupPolicy).
-# Only a superadmin makes someone a manager. A system row is always a member.
+# Who manages a group is not in here: that is a GroupGrant.
 # == Schema Information
 #
 # Table name: group_memberships
@@ -20,7 +18,6 @@
 #
 #  id          :bigint           not null, primary key
 #  expires_at  :datetime
-#  role        :string           default("member"), not null
 #  source      :string           default("manual"), not null
 #  created_at  :datetime         not null
 #  updated_at  :datetime         not null
@@ -47,10 +44,12 @@ class Group::Membership < ApplicationRecord
 
   self.table_name = "group_memberships"
 
+  # GroupGrant replaced the manager role. A later migration drops the column.
+  self.ignored_columns += ["role"]
+
   has_paper_trail
 
   enum :source, { manual: "manual", system: "system" }, default: "manual", validate: true
-  enum :role, { member: "member", manager: "manager" }, default: "member", validate: true, prefix: :role
 
   belongs_to :group
   belongs_to :user
@@ -72,7 +71,6 @@ class Group::Membership < ApplicationRecord
 
   validates :user_id, uniqueness: { scope: :group_id, message: "is already in this group" }
   validate :expires_in_the_future, if: -> { expires_at.present? && will_save_change_to_expires_at? }
-  validate :manager_is_manual, if: :role_manager?
   validate :patch_role_group_added_by_superadmin, if: :joins_group?
 
   def expired? = expires_at.present? && expires_at <= Time.current
@@ -119,10 +117,6 @@ class Group::Membership < ApplicationRecord
     return if added_by&.superadmin?
 
     errors.add(:base, "Only a superadmin can add a member to #{group.name}, because the group holds patch roles")
-  end
-
-  def manager_is_manual
-    errors.add(:role, "can be manager only in a manual group") unless manual? && group&.manual?
   end
 
 end

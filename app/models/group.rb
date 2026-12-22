@@ -84,9 +84,9 @@ class Group < ApplicationRecord
   # Everyone who counts as a member, through nested groups too.
   has_many :effective_memberships, -> { for_readers }, class_name: "EffectiveGroupMembership", inverse_of: :group, dependent: nil
   has_many :effective_users, through: :effective_memberships, source: :user
-  # Managers approve access requests for the group (see GroupPolicy).
-  has_many :manager_memberships, -> { active.role_manager }, class_name: "Group::Membership", inverse_of: :group, dependent: nil
-  has_many :managers, through: :manager_memberships, source: :user, dependent: :destroy
+  # Permissions on this group, and permissions its members hold on others.
+  has_many :grants, class_name: "GroupGrant", dependent: :destroy, inverse_of: :group
+  has_many :held_grants, class_name: "GroupGrant", as: :grantee, dependent: :destroy
   has_many :access_requests, dependent: nil
   has_many :application_access_grants, as: :grantee, dependent: :destroy
   has_many :application_role_assignments, as: :assignee, dependent: :destroy
@@ -119,8 +119,6 @@ class Group < ApplicationRecord
   # Hand edits (rename, delete, member changes) are allowed on manual groups
   # only. System groups follow user attributes.
   def editable? = manual?
-
-  def managed_by?(user) = user.present? && manual? && manager_memberships.exists?(user_id: user.id)
 
   # A group that holds a patch role gives that role to every member, and a
   # patch role can open finance data in Quilt. So only a superadmin adds a

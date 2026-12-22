@@ -3,13 +3,14 @@
 require "rails_helper"
 
 # A group manager adds and removes members outside the admin panel (see
-# GroupPolicy and Group::MembershipPolicy). Only a superadmin makes managers.
+# GroupPermissions and Group::MembershipPolicy). A superadmin makes managers
+# (admin_group_grants_spec.rb).
 RSpec.describe "Group managers", type: :request do
   let(:manager) { create(:user, :verified) }
   let(:member) { create(:user, :verified) }
   let(:group) { create(:group, name: "Reviewers", slug: "reviewers") }
 
-  before { create(:group_membership, group:, user: manager, role: "manager") }
+  before { create(:group_grant, group:, grantee: manager) }
 
   context "when signed in as a manager" do
     before { sign_in_via_magic_link(manager) }
@@ -27,7 +28,7 @@ RSpec.describe "Group managers", type: :request do
       post group_members_path(group), params: { group_membership: { email: member.email } }
 
       expect(response).to redirect_to(group_path(group))
-      expect(group.memberships.find_by(user: member)).to have_attributes(role: "member", added_by: manager)
+      expect(group.memberships.find_by(user: member)).to have_attributes(added_by: manager)
     end
 
     it "removes a member" do
@@ -38,13 +39,14 @@ RSpec.describe "Group managers", type: :request do
       expect(Group::Membership.exists?(membership.id)).to be(false)
     end
 
-    it "can't remove another manager" do
-      other = create(:group_membership, group:, user: member, role: "manager")
+    it "leaves another manager's permission when it removes them as a member" do
+      membership = create(:group_membership, group:, user: member)
+      create(:group_grant, group:, grantee: member)
 
-      delete group_member_path(group, other)
+      delete group_member_path(group, membership)
 
-      expect(response).to redirect_to(profile_path)
-      expect(Group::Membership.exists?(other.id)).to be(true)
+      expect(Group::Membership.exists?(membership.id)).to be(false)
+      expect(GroupPermissions.can?(member, :manage_members, group)).to be(true)
     end
 
     it "can't add members to a sponsored project group" do
@@ -75,46 +77,45 @@ RSpec.describe "Group managers", type: :request do
     expect(response).to redirect_to(profile_path)
 
     post group_members_path(group), params: { group_membership: { email: create(:user).email } }
-    expect(group.memberships.count).to eq(2)
+    expect(group.memberships.count).to eq(1)
   end
 
-  it "stops being a manager when the membership expires" do
-    Group::Membership.find_by(group:, user: manager).update_column(:expires_at, 1.minute.ago) # rubocop:disable Rails/SkipsModelValidations
+  it "stops being a manager when the grant expires" do
+    create(:group_membership, group:, user: manager)
+    GroupGrant.sole.update_column(:expires_at, 1.minute.ago) # rubocop:disable Rails/SkipsModelValidations
     sign_in_via_magic_link(manager)
 
     get group_path(group)
-
     expect(response).to redirect_to(profile_path)
+
+    ExpireGroupMembershipsJob.perform_now
+    expect(GroupGrant.count).to eq(0)
   end
 
-  describe "making managers in the admin panel" do
-    let!(:membership) { create(:group_membership, group:, user: member) }
+  it "shows the members and no controls to someone who may only see the group" do
+    create(:group_membership, group:, user: member)
+    viewer = create(:user, :verified)
+    create(:group_grant, group:, grantee: viewer, permission: "view")
+    sign_in_via_magic_link(viewer)
 
-    it "is open to a superadmin" do
-      sign_in_via_magic_link(create(:user, :superadmin, :verified))
+    get group_path(group)
+    expect(response.body).to include(member.email)
+    expect(response.body).not_to include("Add a member", "Remove", "Access requests", "sponsored project")
 
-      patch role_admin_group_membership_path(group, membership), params: { role: "manager" }
+    post group_members_path(group), params: { group_membership: { email: viewer.email } }
+    delete group_member_path(group, Group::Membership.sole)
+    expect(group.users).to contain_exactly(member)
+  end
 
-      expect(membership.reload).to be_role_manager
-      expect(group.managed_by?(member)).to be(true)
-    end
+  it "shows a system group to someone who may see it" do
+    staff = create(:group, :system, name: "All staff", slug: "system-staff")
+    viewer = create(:user, :verified)
+    create(:group_grant, group: staff, grantee: viewer, permission: "view")
+    sign_in_via_magic_link(viewer)
 
-    it "is closed to a plain admin" do
-      sign_in_via_magic_link(create(:user, :admin, :verified))
+    get group_path(staff)
 
-      patch role_admin_group_membership_path(group, membership), params: { role: "manager" }
-
-      expect(membership.reload).to be_role_member
-    end
-
-    it "refuses a system group" do
-      system_group = create(:group, :system, slug: "system-test")
-      system_membership = create(:group_membership, group: system_group, user: member, source: "system")
-      sign_in_via_magic_link(create(:user, :superadmin, :verified))
-
-      patch role_admin_group_membership_path(system_group, system_membership), params: { role: "manager" }
-
-      expect(system_membership.reload).to be_role_member
-    end
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include("Add a member", "sponsored project")
   end
 end

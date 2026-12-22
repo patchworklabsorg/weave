@@ -10,7 +10,7 @@ class AccessRequestMailer < ApplicationMailer
     @requester = request.user
     @application = request.application
     @group_url = group_url(request.group)
-    @why = if request.group.managed_by?(approver)
+    @why = if GroupPermissions.holders(:manage_members, request.group).exists?(approver.id)
              "You get this email because you manage the #{request.group.name} group in Weave."
            else
              "You get this email because you are a Weave superadmin and the #{request.group.name} group has no managers."

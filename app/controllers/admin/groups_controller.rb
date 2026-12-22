@@ -27,6 +27,8 @@ class Admin::GroupsController < Admin::BaseController
     @memberships = @memberships.where(user_id: User.search(params[:search]).select(:id)) if params[:search].present?
     @membership = @group.memberships.build
     @removal_impact = GroupRemovalImpact.new(@group, viewer: current_user)
+    @grants = @group.grants.includes(:grantee).order(:created_at)
+    @grantee_groups = Group.order(:name).where.not(id: @group.id)
     load_nestings
   end
 

@@ -14,7 +14,7 @@ RSpec.describe "Groups that hold patch roles", type: :request do
   let(:group) { create(:group, name: "Finance", slug: "finance") }
 
   before do
-    create(:group_membership, group:, user: manager, role: "manager")
+    create(:group_grant, group:, grantee: manager)
     ganymede = create(:patch, slug: "ganymede", name: "Project Ganymede")
     PatchRoleAssignment.create!(role: ganymede.roles.create!(key: "quilt:viewer", name: "Quilt viewer"), assignee: group)
   end

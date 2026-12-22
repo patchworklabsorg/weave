@@ -82,9 +82,7 @@ module AccessRequests
 
         membership = request.group.memberships.find_or_initialize_by(user: request.user)
         if membership.new_record? || membership.expired?
-          # A renewed row starts again as a plain member: only a superadmin
-          # makes managers.
-          membership.assign_attributes(expires_at: nil, added_by: by, source: "manual", role: "member")
+          membership.assign_attributes(expires_at: nil, added_by: by, source: "manual")
           membership.save!
         end
         unless AppAccess.permitted?(request.user, request.application)
@@ -107,7 +105,7 @@ module AccessRequests
 
     # The people Weave emails about a new request.
     def approvers(request)
-      managers = request.group.managers.where.not(id: request.user_id).to_a
+      managers = GroupPermissions.holders(:manage_members, request.group).where.not(id: request.user_id).to_a
       managers.presence || User.superadmin.where.not(id: request.user_id).to_a
     end
 

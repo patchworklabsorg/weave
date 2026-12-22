@@ -21,4 +21,10 @@ FactoryBot.define do
     role factory: :application_role
     assignee factory: :group
   end
+
+  factory :group_grant do
+    group
+    grantee factory: :user
+    permission { "manage_members" }
+  end
 end

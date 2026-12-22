@@ -23,7 +23,7 @@ class GroupNestingPolicy < ApplicationPolicy
     return false unless record.parent_group.purpose_team?
 
     needed = GroupClosure.where(ancestor_id: record.child_group_id).pluck(:descendant_id) | [record.child_group_id, record.parent_group_id]
-    (needed - user.managed_groups.ids).empty?
+    (needed - GroupPermissions.groups(user, :manage_members).ids).empty?
   end
 
 end

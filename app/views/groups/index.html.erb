@@ -1,7 +1,7 @@
 <% content_for :title, "Your groups" %>
 
 <div class="page">
-  <%= page_header("Your groups", lede: "Groups you manage. Managers decide access requests and add or remove members.") %>
+  <%= page_header("Your groups", lede: "Groups you can see or manage. People who manage a group decide its access requests and add or remove members.") %>
 
   <section class="card">
     <% if @groups.any? %>
@@ -26,7 +26,7 @@
         </div>
       </div>
     <% else %>
-      <%= empty_state("You don't manage any groups.", body: "A Weave superadmin makes members managers of a group.", icon: :users) %>
+      <%= empty_state("You have no permission on any group.", body: "A Weave superadmin gives people permission to see or manage a group.", icon: :users) %>
     <% end %>
   </section>
 </div>

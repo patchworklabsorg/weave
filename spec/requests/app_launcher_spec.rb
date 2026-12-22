@@ -80,7 +80,7 @@ RSpec.describe "App launcher", type: :request do
   end
 
   it "asks a manager to review a waiting access request" do
-    create(:group_membership, group:, user: member, role: "manager")
+    create(:group_grant, group:, grantee: member)
     application = launcher_app("Krater", access_policy: "restricted")
     ApplicationAccessGrant.create!(application:, grantee: group)
     application.update!(access_request_group: group)
@@ -92,7 +92,7 @@ RSpec.describe "App launcher", type: :request do
   end
 
   it "does not ask a manager to review their own request" do
-    create(:group_membership, group:, user: member, role: "manager")
+    create(:group_grant, group:, grantee: member)
     application = launcher_app("Krater", access_policy: "restricted")
     ApplicationAccessGrant.create!(application:, grantee: group)
     application.update!(access_request_group: group)
@@ -105,7 +105,7 @@ RSpec.describe "App launcher", type: :request do
   end
 
   it "shows no to do list to a manager with nothing waiting" do
-    create(:group_membership, group:, user: member, role: "manager")
+    create(:group_grant, group:, grantee: member)
 
     get root_path
 

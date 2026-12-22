@@ -62,7 +62,7 @@ module DataCategories
                  source_models: %w[Verification#digital_id_session_id GuardianConsent#digital_id_session_id]),
     Category.new(key: "account_profile", outcome: "deleted", exportable: true,
                  source_models: %w[User EmailAddress EmailChangeRequest UserAddress User::Session User::MagicLink User::Passkey User::Totp User::BackupCode LoginAttempt Ahoy::Visit
-                                   Ahoy::Message Group::Membership ApplicationAccessGrant ApplicationRoleAssignment PatchRoleAssignment AccessRequest
+                                   Ahoy::Message Group::Membership ApplicationAccessGrant ApplicationRoleAssignment PatchRoleAssignment AccessRequest GroupGrant
                                    Doorkeeper::AccessGrant Doorkeeper::AccessToken AppSignIn TakeoutRequest DormancyWarning AccountMerge
                                    ThreadCount::Entry FunderConsent SensitiveDataAccess PaperTrail::Version]),
     Category.new(key: "guardian_contact", outcome: "deleted", exportable: true,

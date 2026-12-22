@@ -687,7 +687,7 @@ Rails.application.routes.draw do
     end
   end
 
-  # Groups a member manages (see GroupPolicy). Superadmins also use the admin
+  # Groups a member may see or manage (see GroupPolicy). Superadmins also use the admin
   # panel.
   resources :groups, only: [:index, :show] do
     resources :members, controller: "group_members", only: [:create, :destroy]
@@ -966,9 +966,9 @@ Rails.application.routes.draw do
       end
 
       resources :groups do
-        resources :memberships, controller: "group_memberships", only: [:create, :destroy] do
-          patch :role, on: :member
-        end
+        resources :memberships, controller: "group_memberships", only: [:create, :destroy]
+        # Who may do something with the group (see GroupGrant).
+        resources :grants, controller: "group_grants", only: [:create, :destroy]
         # Groups inside the group (see GroupNesting).
         resources :nestings, controller: "group_nestings", only: [:create, :update, :destroy]
       end
