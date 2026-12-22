@@ -17,14 +17,14 @@ class CreateGroupGraphTables < ActiveRecord::Migration[8.1]
       t.index [:child_group_id, :parent_group_id], unique: true
     end
 
-    create_table :group_closures do |t|
+    create_table :group_closures do |t| # rubocop:disable Rails/CreateTableWithTimestamps
       t.references :ancestor, null: false, index: false, foreign_key: { to_table: :groups, on_delete: :cascade }
       t.references :descendant, null: false, foreign_key: { to_table: :groups, on_delete: :cascade }
       t.integer :depth, null: false
       t.index [:ancestor_id, :descendant_id], unique: true
     end
 
-    create_table :effective_group_memberships do |t|
+    create_table :effective_group_memberships do |t| # rubocop:disable Rails/CreateTableWithTimestamps
       t.references :user, null: false, index: false, foreign_key: { on_delete: :cascade }
       t.references :group, null: false, index: false, foreign_key: { on_delete: :cascade }
       t.datetime :expires_at

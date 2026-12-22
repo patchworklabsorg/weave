@@ -60,7 +60,7 @@ module GroupGraph
 
   class << self
     # Runs the block, then rebuilds what it touched. Returns the block's value.
-    def mutate!(user_ids: [], graph: false)
+    def mutate!(user_ids: [], graph: false, &)
       if (batch = current)
         batch.add(user_ids, graph)
         return yield
@@ -69,7 +69,7 @@ module GroupGraph
       batch = Batch.new(user_ids, graph)
       ApplicationRecord.transaction do
         lock!
-        result = with_current(batch) { yield }
+        result = with_current(batch, &)
         ancestor_ids = batch.graph ? rebuild_closures! : []
         revoke_lost_access(rebuild_memberships!(user_ids: batch.user_ids, group_ids: ancestor_ids))
         result
@@ -114,7 +114,7 @@ module GroupGraph
       stale = before - after
       missing = after - before
       stale.each { |ancestor_id, descendant_id, _depth| GroupClosure.where(ancestor_id:, descendant_id:).delete_all }
-      GroupClosure.insert_all!(missing.map { |row| %i[ancestor_id descendant_id depth].zip(row).to_h }) if missing.any?
+      GroupClosure.insert_all!(missing.map { |row| %i[ancestor_id descendant_id depth].zip(row).to_h }) if missing.any? # rubocop:disable Rails/SkipsModelValidations
       (stale + missing).map(&:first).uniq
     end
 
@@ -134,8 +134,9 @@ module GroupGraph
       deletes, writes = changes.partition { |change| change.kind == :delete }
       EffectiveGroupMembership.where(id: deletes.map(&:id)).delete_all if deletes.any?
       writes.each_slice(1000) do |slice|
-        EffectiveGroupMembership.upsert_all(slice.map { |change| change.to_h.slice(:user_id, :group_id, :expires_at, :direct) },
-                                            unique_by: %i[user_id group_id])
+        EffectiveGroupMembership.upsert_all( # rubocop:disable Rails/SkipsModelValidations
+          slice.map { |change| change.to_h.slice(:user_id, :group_id, :expires_at, :direct) }, unique_by: %i[user_id group_id]
+        )
       end
       changes
     end

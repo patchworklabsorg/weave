@@ -13,7 +13,8 @@ RSpec.describe CreateGroupGraphTables do
     group_ids = user.active_group_memberships.pluck(:group_id)
     role_ids = ApplicationRoleAssignment.where(assignee: user).or(ApplicationRoleAssignment.where(assignee_type: "Group", assignee_id: group_ids)).select(:role_id)
     { groups: AppAccess.linked_groups(app).where(id: group_ids).order(:slug).pluck(:slug),
-      roles: ApplicationRole.for_application(app).where(id: role_ids).order(:key).pluck(:key) }
+      roles: ApplicationRole.for_application(app).where(id: role_ids).order(:key).pluck(:key)
+}
   end
 
   def claims(user, app) = { groups: AppAccess.group_slugs(user, app), roles: AppAccess.role_keys(user, app) }
