@@ -162,6 +162,8 @@ Weave sends `session.expired` once for each session. A sign-out sends it at once
 }
 ```
 
+These events are for direct members only. A member of a group inside the group counts as a member for app access (see [GROUPS.md](GROUPS.md#direct-or-effective-membership)), but sends no event for the groups above. To follow who counts as a member, poll the directory API with `?group=`.
+
 | Field | Values |
 | --- | --- |
 | `source` | `manual` (added in the admin panel) or `system` (the system group sync, see `SystemGroups`). |

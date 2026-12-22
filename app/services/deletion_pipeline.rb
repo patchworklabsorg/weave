@@ -43,7 +43,8 @@ module DeletionPipeline
     "ApplicationAccessGrant"    => { "grantee_type" => "User", "grantee_id" => :id },
     "ApplicationRoleAssignment" => { "assignee_type" => "User", "assignee_id" => :id },
     "PatchRoleAssignment"       => { "assignee_type" => "User", "assignee_id" => :id },
-    "GroupGrant"                => { "grantee_type" => "User", "grantee_id" => :id }
+    "GroupGrant"                => { "grantee_type" => "User", "grantee_id" => :id },
+    "AppOwner"                  => { "user_id" => :id }
   }.freeze
 
   Result = Data.define(:run, :error) do
@@ -246,6 +247,7 @@ module DeletionPipeline
         "ApplicationRoleAssignment" => user.application_role_assignments.ids,
         "PatchRoleAssignment"       => user.patch_role_assignments.ids,
         "GroupGrant"                => user.group_grants.ids,
+        "AppOwner"                  => user.app_owners.ids,
         "AccessRequest"             => user.access_requests.ids,
         "GuardianConsent"           => GuardianConsent.where(user_id: user.id).ids
       }

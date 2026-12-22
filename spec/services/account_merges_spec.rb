@@ -37,7 +37,7 @@ RSpec.describe AccountMerges do
 
     def staff_only
       %w[
-        account_merges.completed_by_id account_merges.requested_by_id application_access_grants.created_by_id
+        account_merges.completed_by_id account_merges.requested_by_id app_owners.created_by_id application_access_grants.created_by_id
         application_role_assignments.created_by_id application_roles.created_by_id break_glass_approvals.approver_id
         break_glass_decryptions.viewer_id break_glass_notices.delay_lifted_by_id break_glass_notices.delay_signed_off_by_id
         break_glass_notices.delayed_by_id break_glass_records.denied_by_id break_glass_records.requested_by_id group_grants.created_by_id group_nestings.created_by_id
@@ -115,6 +115,15 @@ RSpec.describe AccountMerges do
 
       expect(shared.memberships.sole).to have_attributes(user: survivor)
       expect(only_old.memberships.sole).to have_attributes(user: survivor, expires_at:, added_by: admin)
+    end
+
+    it "moves the apps that the duplicate owns" do
+      application = Doorkeeper::Application.create!(name: "App", redirect_uri: "https://app.example.com/cb")
+      AppOwner.create!(application:, user: merged)
+
+      complete!
+
+      expect(application.app_owners.sole.user).to eq(survivor)
     end
 
     it "moves permissions on groups, also over an expired one of the survivor" do

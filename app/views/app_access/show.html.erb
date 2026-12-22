@@ -1,0 +1,86 @@
+<% content_for :title, "Who can use #{@application.name}" %>
+<% uses_names = @application.uses_group_claim_names %>
+
+<div class="page">
+  <%= page_header("Who can use #{@application.name}",
+                  lede: AppAccess.restricted?(@application) ? "Only people and groups with access can use this app." : "Everyone who can sign in can use this app. Linked groups only tell the app who is in them.") %>
+
+  <section id="groups" class="card mb-6">
+    <div class="card-header">
+      <div class="min-w-0 flex-1">
+        <h2 class="card-title">Linked groups</h2>
+        <p class="card-lede">You can change the groups that you have permission to link. A superadmin gives that permission.</p>
+      </div>
+    </div>
+
+    <div class="card-body space-y-4">
+      <% if @linked_groups.any? %>
+        <div class="record-list">
+          <% @linked_groups.each do |group| %>
+            <% name = @names[group.id]&.claim_name %>
+            <div class="record flex-wrap">
+              <div class="record-main min-w-0 max-sm:basis-full">
+                <p class="flex flex-wrap items-center gap-2">
+                  <span class="record-title"><%= group.name %></span>
+                  <% if @role_group_ids.include?(group.id) %><%= badge "Through a role" %><% end %>
+                </p>
+                <p class="record-meta">The app sees <code class="code-chip"><%= uses_names ? name : group.slug %></code></p>
+              </div>
+              <% if @my_group_ids.include?(group.id) %>
+                <div class="record-actions flex-wrap">
+                  <%= form_with url: app_group_link_path(@application, group), method: :patch, class: "flex items-center gap-2" do |form| %>
+                    <%= form.label :claim_name, "Name of #{group.name} for the app", class: "sr-only", for: "name_#{group.public_id}" %>
+                    <%= form.text_field :claim_name, value: name, id: "name_#{group.public_id}", required: uses_names, maxlength: 64,
+                        placeholder: "App's name", autocapitalize: "none", class: "field field-sm w-36" %>
+                    <%= form.submit "Save", class: "btn btn-secondary btn-sm", aria: { label: "Save the name of #{group.name}" } %>
+                  <% end %>
+                  <% if @granted_ids.include?(group.id) %>
+                    <%= button_to "Unlink", app_group_link_path(@application, group), method: :delete, class: "btn btn-danger btn-sm",
+                        data: { turbo_confirm: "Unlink #{group.name} from #{@application.name}? #{@role_group_ids.include?(group.id) ? "A role still links it." : "Its members may lose access."}" } %>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-sm text-ink-soft">No group is linked to this app.</p>
+      <% end %>
+
+      <% if @linkable_groups.any? %>
+        <%= form_with url: app_group_links_path(@application), class: "well grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3" do |form| %>
+          <div class="field-group">
+            <%= form.label :group_id, "Link a group", class: "field-label" %>
+            <%= form.select :group_id, @linkable_groups.map { |group| [group.name, group.public_id] },
+                { include_blank: "Choose a group" }, required: true, class: "field" %>
+          </div>
+          <div class="field-group">
+            <%= form.label :claim_name, class: "field-label" do %>App's name for it<% unless uses_names %> <span class="optional">(optional)</span><% end %><% end %>
+            <%= form.text_field :claim_name, maxlength: 64, autocapitalize: "none", class: "field" %>
+            <% if uses_names %><p class="field-hint">A group that is in the list above keeps its name.</p><% end %>
+          </div>
+          <%= form.submit "Link group", class: "btn btn-primary" %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="names" class="card">
+    <div class="card-header">
+      <div class="min-w-0 flex-1">
+        <h2 class="card-title flex flex-wrap items-center gap-2">
+          Group names for the app
+          <%= badge(uses_names ? "On" : "Off", tone: uses_names ? :success : :neutral) %>
+        </h2>
+        <p class="card-lede">
+          The <code class="code-chip">groups</code> claim holds the group slugs, or the names you choose here. Each linked group needs a name before you turn this on.
+        </p>
+      </div>
+    </div>
+    <div class="card-body">
+      <%= button_to uses_names ? "Send slugs again" : "Send these names", app_access_path(@application), method: :patch,
+          params: { uses_group_claim_names: !uses_names }, class: "btn btn-secondary",
+          data: { turbo_confirm: "The groups that #{@application.name} sees will change at the next sign-in. Is the app ready for that?" } %>
+    </div>
+  </section>
+</div>

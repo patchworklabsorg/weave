@@ -75,6 +75,12 @@ A superadmin can do everything with a group. Other people need a grant (`GroupGr
 
 `GroupPermissions` answers every question: `can?(user, permission, group)`, `groups(user, permission)` and `holders(permission, group)`.
 
+## Apps and their owners
+
+A superadmin names the owners of an app on the app page in `/admin/oauth_applications` (`AppOwner`). On `/apps/<id>/access`, an owner links and unlinks the access groups on which they have `link_apps`, and sets the names the app sees (`AppGroupName`). Owners change no other setting of the app.
+
+The `groups` claim holds slugs until an owner turns names on. See [OAUTH.md](OAUTH.md#group-claims).
+
 ## How the tables stay right
 
 `group_closures` and `effective_group_memberships` are derived. Only `GroupGraph` writes them, in the same transaction as the change:

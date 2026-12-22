@@ -189,6 +189,9 @@ class User < ApplicationRecord
                             foreign_key: :created_by_id, dependent: :nullify, inverse_of: :created_by
   # Permissions on groups that name this user (see GroupPermissions).
   has_many :group_grants, as: :grantee, dependent: :destroy
+  # Apps this user is responsible for (see AppOwner).
+  has_many :app_owners, dependent: :destroy
+  has_many :owned_apps, through: :app_owners, source: :application
 
   # Requests for access to restricted apps (see AccessRequest). The database
   # empties decided_by_id when the person who decided is deleted.

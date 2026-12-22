@@ -128,10 +128,22 @@ module AppAccess
       Group.where(id: granted).or(Group.where(id: assigned))
     end
 
-    # Slugs of the user's groups that are linked to the app, sorted. A group
-    # counts when the user is in it or in a group inside it.
+    # What the app sees for the user's groups that are linked to it, sorted: the
+    # slugs, or the app's own names (see AppGroupName). A group counts when the
+    # user is in it or in a group inside it.
     def group_slugs(user, application)
-      user.effective_groups.where(id: linked_groups(application).select(:id)).order(:slug).pluck(:slug)
+      groups = user.effective_groups.where(id: linked_groups(application).select(:id))
+      return groups.order(:slug).pluck(:slug) unless application.uses_group_claim_names
+
+      application.app_group_names.where(group_id: groups.select(:id)).order(:claim_name).pluck(:claim_name)
+    end
+
+    # The linked group that the app calls `name` in the groups claim.
+    def linked_group(application, name)
+      groups = linked_groups(application)
+      return groups.find_by(slug: name) unless application.uses_group_claim_names
+
+      groups.find_by(id: application.app_group_names.where(claim_name: name).select(:group_id))
     end
 
     # Keys of the app's roles that the user holds, sorted.

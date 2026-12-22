@@ -91,6 +91,7 @@ class Group < ApplicationRecord
   has_many :application_access_grants, as: :grantee, dependent: :destroy
   has_many :application_role_assignments, as: :assignee, dependent: :destroy
   has_many :patch_role_assignments, as: :assignee, dependent: :destroy
+  has_many :app_group_names, dependent: :destroy
 
   before_validation :generate_slug, on: :create
   before_validation -> { self.purpose = "access" }, if: :system?

@@ -103,6 +103,13 @@
 #                                               DELETE /groups/:group_id/nestings/:id(.:format)                                                          group_nestings#destroy
 #                                        groups GET    /groups(.:format)                                                                                 groups#index
 #                                         group GET    /groups/:id(.:format)                                                                             groups#show
+#                                    app_access GET    /apps/:app_id/access(.:format)                                                                    app_access#show
+#                                               PATCH  /apps/:app_id/access(.:format)                                                                    app_access#update
+#                                               PUT    /apps/:app_id/access(.:format)                                                                    app_access#update
+#                               app_group_links POST   /apps/:app_id/group_links(.:format)                                                               app_group_links#create
+#                                app_group_link PATCH  /apps/:app_id/group_links/:id(.:format)                                                           app_group_links#update
+#                                               PUT    /apps/:app_id/group_links/:id(.:format)                                                           app_group_links#update
+#                                               DELETE /apps/:app_id/group_links/:id(.:format)                                                           app_group_links#destroy
 #                            email_confirmation GET    /email_confirmation(.:format)                                                                     email_confirmations#show
 #                                 confirm_email GET    /confirm_email/:token(.:format)                                                                   email_confirmations#confirm
 #                     resend_email_confirmation POST   /email_confirmation/resend(.:format)                                                              email_confirmations#resend
@@ -324,6 +331,8 @@
 #          verification_admin_oauth_application PATCH  /admin/oauth_applications/:id/verification(.:format)                                              admin/oauth_applications#verification
 #  access_request_group_admin_oauth_application PATCH  /admin/oauth_applications/:id/access_request_group(.:format)                                      admin/oauth_applications#access_request_group
 #           trust_level_admin_oauth_application PATCH  /admin/oauth_applications/:id/trust_level(.:format)                                               admin/oauth_applications#trust_level
+#                admin_oauth_application_owners POST   /admin/oauth_applications/:oauth_application_id/owners(.:format)                                  admin/oauth_application_owners#create
+#                 admin_oauth_application_owner DELETE /admin/oauth_applications/:oauth_application_id/owners/:id(.:format)                              admin/oauth_application_owners#destroy
 #         admin_oauth_application_access_grants POST   /admin/oauth_applications/:oauth_application_id/access_grants(.:format)                           admin/oauth_application_access_grants#create
 #          admin_oauth_application_access_grant DELETE /admin/oauth_applications/:oauth_application_id/access_grants/:id(.:format)                       admin/oauth_application_access_grants#destroy
 #          test_admin_oauth_application_revoker POST   /admin/oauth_applications/:oauth_application_id/revoker/test(.:format)                            admin/oauth_application_revokers#test
@@ -695,6 +704,12 @@ Rails.application.routes.draw do
     resources :nestings, controller: "group_nestings", only: [:create, :update, :destroy]
   end
 
+  # The groups that open an app, for the owners of the app (see AppOwner).
+  resources :apps, only: [] do
+    resource :access, only: [:show, :update], controller: "app_access"
+    resources :group_links, controller: "app_group_links", only: [:create, :update, :destroy]
+  end
+
   # Email confirmation routes
   get "/email_confirmation", to: "email_confirmations#show", as: :email_confirmation
   get "/confirm_email/:token", to: "email_confirmations#confirm", as: :confirm_email
@@ -1029,6 +1044,7 @@ Rails.application.routes.draw do
           patch :trust_level
         end
 
+        resources :owners, controller: "oauth_application_owners", only: [:create, :destroy]
         resources :access_grants, controller: "oauth_application_access_grants", only: [:create, :destroy]
         resource :revoker, controller: "oauth_application_revokers", only: [:show, :update, :destroy] do
           post :test

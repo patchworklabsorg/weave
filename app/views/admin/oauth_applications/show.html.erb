@@ -327,6 +327,11 @@
               <%= form.label :group_id, "Add a group", class: "field-label" %>
               <%= form.select :group_id, @grantable_groups.map { |group| [group.name, group.public_id] },
                   { include_blank: "Choose a group" }, required: true, class: "field" %>
+              <% if @application.uses_group_claim_names %>
+                <%= form.label :claim_name, "App's name for it", class: "field-label" %>
+                <%= form.text_field :claim_name, maxlength: 64, autocapitalize: "none", class: "field" %>
+                <p class="field-hint">Leave it empty for a group that a role links already.</p>
+              <% end %>
               <p class="field-hint">Only access groups are in this list. A team can't be linked to an app.</p>
             </div>
             <%= form.submit "Add", class: "btn btn-secondary" %>
@@ -343,6 +348,8 @@
       <% end %>
     </div>
   </div>
+
+  <%= render "owners" %>
 
   <div id="roles" class="card lg:col-span-2">
     <div class="card-header">
@@ -409,6 +416,11 @@
                     <%= form.label :group_id, "Give to a group", class: "field-label", for: "role_#{role.id}_group_id" %>
                     <%= form.select :group_id, @groups.map { |group| [group.name, group.public_id] },
                         { include_blank: "Choose a group" }, required: true, id: "role_#{role.id}_group_id", class: "field field-sm" %>
+                    <% if @application.uses_group_claim_names %>
+                      <%= form.label :claim_name, class: "field-label", for: "role_#{role.id}_claim_name" do %>App's name for it <span class="optional">(optional)</span><% end %>
+                      <%= form.text_field :claim_name, maxlength: 64, autocapitalize: "none", id: "role_#{role.id}_claim_name", class: "field field-sm" %>
+                      <p class="field-hint">Needed when the group is not linked to the app yet.</p>
+                    <% end %>
                   </div>
                   <%= form.submit "Add", class: "btn btn-secondary btn-sm" %>
                 <% end %>

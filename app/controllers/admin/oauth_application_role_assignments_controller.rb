@@ -12,11 +12,10 @@ class Admin::OauthApplicationRoleAssignmentsController < Admin::BaseController
 
     assignment = @role.assignments.new(assignee: assignee, created_by: current_user)
 
-    if assignment.save
-      redirect_back_to_roles(notice: "#{assignee_label(assignee)} has the #{@role.name} role now.")
-    else
-      redirect_back_to_roles(alert: assignment.errors.full_messages.to_sentence)
-    end
+    AppGroupLinks.link!(assignment, claim_name: assignment_params[:claim_name])
+    redirect_back_to_roles(notice: "#{assignee_label(assignee)} has the #{@role.name} role now.")
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_back_to_roles(alert: error.record.errors.full_messages.to_sentence)
   end
 
   def destroy
@@ -33,7 +32,7 @@ class Admin::OauthApplicationRoleAssignmentsController < Admin::BaseController
   end
 
   def assignment_params
-    params.require(:assignment).permit(:group_id, :email)
+    params.require(:assignment).permit(:group_id, :email, :claim_name)
   end
 
   def find_assignee

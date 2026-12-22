@@ -442,6 +442,13 @@ link a group to an app that is open to everyone, to send the claim without
 limiting access. The list is empty when no linked group matches. Slugs never
 change after a group is created, so clients can compare them safely.
 
+An app can get its own names for its groups in place of the slugs, for example
+`["designers", "employees"]`. An owner of the app sets the names on
+`/apps/<id>/access` and turns them on there. It is all or nothing: every linked
+group must have a name first, and a new link needs one. The directory API uses
+the same names, in `groups` and in `?group=`. Change the app first, because the
+claim changes at the next sign-in or userinfo call.
+
 ### Patch claims
 
 A patch is a grant program of Patchwork Labs, for example Project Ganymede.
