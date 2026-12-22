@@ -386,6 +386,7 @@ sequenceDiagram
 - A group with no managers sends the email to the superadmins. A superadmin can also decide any request.
 - Nobody decides their own request. An admin who impersonates a manager can't decide or change members.
 - Pundit policies decide who may do what: `AccessRequestPolicy`, `GroupPolicy` and `Group::MembershipPolicy`. A manager can't remove another manager.
+- Before a removal or a group delete, the confirm box lists what only that group gives: restricted apps, app roles, patch roles and the Code of Conduct waiver (`GroupRemovalImpact`). It counts, but does not name, the apps that the manager can't see.
 
 ### App launcher
 

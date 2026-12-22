@@ -11,7 +11,7 @@
     <div class="page-actions">
       <%= link_to edit_admin_group_path(@group), class: "btn btn-secondary" do %><%= icon(:pencil) %>Edit<% end %>
       <%= button_to admin_group_path(@group), method: :delete, class: "btn btn-danger",
-          data: { turbo_confirm: "Delete #{@group.name}? All members will be removed from it." } do %>
+          data: { turbo_confirm: delete_group_confirm(@group, @removal_impact) } do %>
         <%= icon(:trash_2) %>Delete
       <% end %>
     </div>
@@ -139,7 +139,7 @@
                       <%= button_to "Remove", admin_group_membership_path(@group, membership), method: :delete,
                           class: "btn btn-danger btn-sm",
                           form_class: "inline-block",
-                          data: { turbo_confirm: "Remove #{membership.user.full_name} from #{@group.name}?" } %>
+                          data: { turbo_confirm: remove_member_confirm(membership, @removal_impact) } %>
                       </div>
                     <% end %>
                   </td>

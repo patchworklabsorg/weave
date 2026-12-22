@@ -104,7 +104,7 @@
               <% if policy(membership).destroy? %>
                 <div class="record-actions">
                   <%= button_to "Remove", group_member_path(@group, membership), method: :delete, class: "btn btn-danger btn-sm",
-                      data: { turbo_confirm: "Remove #{membership.user.full_name} from #{@group.name}? They may lose access to apps." } %>
+                      data: { turbo_confirm: remove_member_confirm(membership, @removal_impact) } %>
                 </div>
               <% end %>
             </div>

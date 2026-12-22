@@ -28,6 +28,7 @@ class Admin::GroupsController < Admin::BaseController
                                  .where("users.first_name ILIKE :t OR users.last_name ILIKE :t OR users.email ILIKE :t OR users.p_id ILIKE :t", t: term)
     end
     @membership = @group.memberships.build
+    @removal_impact = GroupRemovalImpact.new(@group, viewer: current_user)
   end
 
   def new

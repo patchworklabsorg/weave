@@ -23,6 +23,7 @@ class GroupsController < ApplicationController
     @recent_decisions = requests.where.not(status: "pending").includes(:decided_by).order(decided_at: :desc).limit(RECENT_DECISIONS)
     @memberships = @group.memberships.active.includes(:user).order(:created_at)
     @membership = @group.memberships.build
+    @removal_impact = GroupRemovalImpact.new(@group, viewer: current_user)
   end
 
   private
