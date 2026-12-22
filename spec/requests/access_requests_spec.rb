@@ -136,7 +136,7 @@ RSpec.describe "Access requests", type: :request do
   end
 
   it "emails the superadmins when the group has no managers" do
-    Group::Membership.where(user: manager).delete_all
+    Group::Membership.where(user: manager).destroy_all
     superadmin = create(:user, :superadmin, :verified)
     sign_in_via_magic_link(member)
 

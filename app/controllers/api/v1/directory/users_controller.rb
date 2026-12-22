@@ -53,7 +53,7 @@ module Api
 
           assignments = role.assignments.to_a
           direct = User.where(id: assignments.select { |a| a.assignee_type == "User" }.map(&:assignee_id))
-          via_group = User.where(id: Group::Membership.active.where(group_id: assignments.select { |a| a.assignee_type == "Group" }.map(&:assignee_id)).select(:user_id))
+          via_group = User.where(id: EffectiveGroupMembership.for_readers.where(group_id: assignments.select { |a| a.assignee_type == "Group" }.map(&:assignee_id)).select(:user_id))
           direct.or(via_group).to_a
         end
 
@@ -62,11 +62,11 @@ module Api
           group = AppAccess.linked_groups(current_application).find_by(slug: params[:group])
           return render_not_found unless group
 
-          group.users.to_a
+          group.effective_users.to_a
         end
 
-        # The holders of one patch role, directly or through an active group
-        # membership (PatchRole.held_by), or the patch leads for "lead".
+        # The holders of one patch role, directly or through an active
+        # membership of the group itself (PatchRole.held_by), or the patch leads for "lead".
         # Needs the patches scope on the app, like the claim. A patch other
         # than the app's own, and an unknown role key, are not found.
         def users_with_patch_role

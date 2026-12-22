@@ -150,7 +150,13 @@ class User < ApplicationRecord
   # Groups gate access to OAuth apps. Only unexpired memberships count.
   has_many :group_memberships, class_name: "Group::Membership", dependent: :destroy
   has_many :active_group_memberships, -> { active }, class_name: "Group::Membership", inverse_of: :user, dependent: nil
+  # The groups the user was added to. The onboarding waivers and patch roles
+  # read these: they never pass through a nested group.
   has_many :groups, through: :active_group_memberships
+  # The same groups and every group they are inside. App access reads these
+  # (see EffectiveGroupMembership).
+  has_many :effective_group_memberships, -> { for_readers }, inverse_of: :user, dependent: nil
+  has_many :effective_groups, through: :effective_group_memberships, source: :group
   has_many :added_group_memberships, class_name: "Group::Membership",
                                      foreign_key: :added_by_id, dependent: :nullify, inverse_of: :added_by
   has_many :created_groups, class_name: "Group",

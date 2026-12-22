@@ -63,10 +63,25 @@ class Group < ApplicationRecord
   enum :kind, { manual: "manual", system: "system" }, default: "manual", validate: true
   enum :purpose, { team: "team", access: "access" }, default: "team", validate: true, prefix: :purpose
 
+  # A new, deleted or recovered group changes the graph. Prepended, so one
+  # GroupGraph.mutate! holds the removal of every membership and nesting too.
+  around_create GroupGraph::Writes
+  around_destroy GroupGraph::Writes, prepend: true
+  set_callback :recover, :around, GroupGraph::Writes
+
   belongs_to :created_by, class_name: "User", optional: true
+  # Groups inside this one, and groups this one is inside (see GroupNesting).
+  # A deleted group leaves the graph for good: recover brings back no nesting.
+  has_many :child_nestings, class_name: "GroupNesting", foreign_key: :parent_group_id, inverse_of: :parent_group, dependent: :destroy
+  has_many :parent_nestings, class_name: "GroupNesting", foreign_key: :child_group_id, inverse_of: :child_group, dependent: :destroy
+  has_many :child_groups, through: :child_nestings
+  has_many :parent_groups, through: :parent_nestings
   has_many :memberships, class_name: "Group::Membership", dependent: :destroy
   has_many :active_memberships, -> { active }, class_name: "Group::Membership", inverse_of: :group, dependent: nil
   has_many :users, through: :active_memberships
+  # Everyone who counts as a member, through nested groups too.
+  has_many :effective_memberships, -> { for_readers }, class_name: "EffectiveGroupMembership", inverse_of: :group, dependent: nil
+  has_many :effective_users, through: :effective_memberships, source: :user
   # Managers approve access requests for the group (see GroupPolicy).
   has_many :manager_memberships, -> { active.role_manager }, class_name: "Group::Membership", inverse_of: :group, dependent: nil
   has_many :managers, through: :manager_memberships, source: :user
@@ -86,6 +101,7 @@ class Group < ApplicationRecord
   validate :slug_not_reserved, if: :manual?
   validate :slack_waiver_includes_code_of_conduct
   validate :team_has_no_app_links, on: :update, if: -> { purpose_team? && purpose_changed? }
+  validate :purpose_fits_nestings, on: :update, if: :purpose_changed?
 
   # Turning a waiver off can end app access for the members.
   after_update_commit :revoke_lost_app_access, if: :waiver_removed?
@@ -151,6 +167,15 @@ class Group < ApplicationRecord
     return unless linked_to_apps?
 
     errors.add(:purpose, "can't be a team while an app uses the group: remove it from the app first")
+  end
+
+  # The same rule as GroupNesting: an access group never sits inside a team.
+  def purpose_fits_nestings
+    if purpose_team? && child_groups.purpose_access.exists?
+      errors.add(:purpose, "can't be a team while an access group is inside this group")
+    elsif purpose_access? && parent_groups.purpose_team.exists?
+      errors.add(:purpose, "can't be an access group while this group is inside a team")
+    end
   end
 
   def waiver_removed?
