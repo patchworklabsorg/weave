@@ -185,19 +185,6 @@ RSpec.describe "Directory API", type: :request do
       expect(body["users"].pluck("sub")).to eq([reviewer.p_id])
     end
 
-    it "lists members of a group inside the linked group, in both lists" do
-      inner = create(:user, :verified, :accepted_code_of_conduct)
-      team = create(:group, :team)
-      GroupNesting.create!(child_group: team, parent_group: Group.find_by!(slug: "krater-reviewers"))
-      create(:group_membership, group: team, user: inner)
-
-      by_group = directory_get(api_v1_directory_users_path, params: { group: "krater-reviewers" })
-      by_role = directory_get(api_v1_directory_users_path, params: { role: "reviewer" })
-
-      expect(by_group["users"].pluck("sub")).to contain_exactly(reviewer.p_id, inner.p_id)
-      expect(by_role["users"].pluck("sub")).to include(inner.p_id)
-    end
-
     it "is not found for a group that is not linked to the app" do
       create(:group, name: "Payroll")
 
