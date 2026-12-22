@@ -27,9 +27,9 @@
         <% [
           ["Manage users", admin_users_path, :users, "Search, view, edit and impersonate accounts"],
           ["OAuth apps", admin_oauth_applications_path, :app_window, "Apps that sign in with Weave"],
-          ["Query the database", "/admin/blazer", :database, "Blazer queries and dashboards"],
+          (["Query the database", "/admin/blazer", :database, "Blazer queries and dashboards"] if current_user.superadmin?),
           ["Feature flags", "/admin/flipper", :flag, "Turn features on for users or groups"]
-        ].each do |title, path, icon_name, meta| %>
+        ].compact.each do |title, path, icon_name, meta| %>
           <%= link_to path, class: "record link-quiet", data: { row_link: true } do %>
             <span class="flex items-center gap-3 min-w-0 flex-1">
               <span class="text-grape"><%= icon(icon_name, size: 18) %></span>

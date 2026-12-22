@@ -1151,7 +1151,7 @@ Lockbox is not used for the vault. Lockbox keys are symmetric, so the app that w
 - When there are fewer than `k` respondents in total, all counts are hidden.
 - A zero count is shown.
 
-The admin page shows only the latest report, because two reports side by side can show one member's answer by their difference. Earlier reports stay in `demographic_reports`, and admins can read them through Blazer. The rule lowers the risk on the admin page only.
+The admin page shows only the latest report, because two reports side by side can show one member's answer by their difference. Earlier reports stay in `demographic_reports`, and superadmins can read them through Blazer. The rule lowers the risk on the admin page only.
 
 ### Delete-time folding
 
@@ -1370,7 +1370,7 @@ The external signal weights (`github_student` 5, `other_program` 3) are still pl
 
 ### Known limits
 
-- Blazer (`/admin/blazer`) lets every admin run SQL on the whole database. An admin can read the kinds and the levels in `thread_count_entries` there. The reason and the evidence link are encrypted.
+- Blazer (`/admin/blazer`) lets every superadmin run SQL on the whole database. A superadmin can read the kinds and the levels in `thread_count_entries` there. The reason and the evidence link are encrypted.
 - The retention matrix in the proposal has no row for TC entries. Now they are deleted with the account.
 
 ## Data handling, takeout and deletion

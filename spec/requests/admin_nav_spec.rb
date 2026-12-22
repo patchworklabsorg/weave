@@ -32,7 +32,7 @@ RSpec.describe "Admin sidebar", type: :request do
     expect(sidebar).to eq(
       "People" => ["Users", "Staff and contractors", "Groups", "Patches", "Consents"],
       "Data"   => ["Demographics", "Funder reports"],
-      "System" => ["Dashboard", "Audit log", "OAuth apps", "Services", "Jobs", "Feature flags", "Blazer", "Console audits", "Console sign-in"]
+      "System" => ["Dashboard", "Audit log", "OAuth apps", "Services", "Jobs", "Feature flags", "Console audits", "Console sign-in"]
     )
     expect(current_link).to eq("Dashboard")
   end
@@ -46,7 +46,7 @@ RSpec.describe "Admin sidebar", type: :request do
       "Identity" => ["Verification", "US residency", "Key custody", "Knot"],
       "People"   => ["Users", "Staff and contractors", "Groups", "Patches", "Consents"],
       "Data"     => ["Deletion", "Demographics", "Funder reports"],
-      "System"   => ["Dashboard", "Audit log", "OAuth apps", "Services", "Jobs", "Feature flags", "Blazer", "Console audits", "Console sign-in"]
+      "System"   => ["Dashboard", "Audit log", "OAuth apps", "Services", "Jobs", "Feature flags", "Console audits", "Console sign-in"]
     )
     expect(current_link).to eq("Users")
   end
@@ -58,6 +58,7 @@ RSpec.describe "Admin sidebar", type: :request do
 
     expect(sidebar["Identity"]).to eq(["Key custody", "Governance"])
     expect(sidebar.keys).to eq(%w[Identity People Data System])
+    expect(sidebar["System"]).to include("Blazer")
     expect(current_link).to eq("Governance")
   end
 

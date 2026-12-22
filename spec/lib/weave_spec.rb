@@ -5,6 +5,26 @@ require "rails_helper"
 # Every helper takes the environment as an argument, so these pass plain hashes
 # instead of mutating ENV.
 RSpec.describe Weave do
+  describe ".blazer_database_url" do
+    let(:env) { { "DB_HOST" => "weave-db", "DB_PORT" => "5432", "POSTGRES_DB" => "weave_production" } }
+
+    it "signs in as the read-only role when its password is set" do
+      url = described_class.blazer_database_url(env.merge("BLAZER_DB_PASSWORD" => "a/b+c @d"))
+
+      config = ActiveRecord::DatabaseConfigurations::ConnectionUrlResolver.new(url).to_hash
+      expect(config).to include(
+        adapter: "postgresql", username: "weave_read", password: "a/b+c @d",
+        host: "weave-db", port: 5432, database: "weave_production"
+      )
+    end
+
+    it "uses the app's own connection without it" do
+      expect(described_class.blazer_database_url(env)).to be_nil
+      expect(described_class.blazer_database_url(env.merge("BLAZER_DB_PASSWORD" => "", "DATABASE_URL" => "postgresql://x/y")))
+        .to eq("postgresql://x/y")
+    end
+  end
+
   describe ".staging?" do
     it "is true only for WEAVE_ENV=staging" do
       expect(described_class.staging?("WEAVE_ENV" => "staging")).to be(true)

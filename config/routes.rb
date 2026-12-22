@@ -1000,7 +1000,8 @@ Rails.application.routes.draw do
       mount MissionControl::Jobs::Engine, at: "/jobs"
       mount Audits1984::Engine => "/console"
       mount Flipper::UI.app(Flipper) { |builder| builder.use FeatureFlags::UserActorAdapter::UnknownActorRedirect }, at: "/flipper"
-      mount Blazer::Engine, at: "/blazer"
+      # SQL on the whole database, so superadmins only.
+      mount Blazer::Engine, at: "/blazer", constraints: AdminConstraint.new(role: :superadmin)
     end
   end
 
