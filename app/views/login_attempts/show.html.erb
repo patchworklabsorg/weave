@@ -1,6 +1,7 @@
 <% content_for :title, "Two-factor sign-in" %>
 <div class="min-h-full flex items-center justify-center p-6"
      data-controller="passkey-sign-in"
+     data-passkey-sign-in-autofill-value="false"
      data-passkey-sign-in-options-url-value="<%= passkey_sign_in_options_path %>">
   <div class="patch patch-bound patch-tilt-l w-full max-w-md">
     <div class="quilt-binding"></div>
@@ -10,7 +11,7 @@
         <h1 class="font-display text-2xl font-bold text-ink">One more step</h1>
         <p class="text-ink-soft text-sm">
           Enter the 6-digit code from your authenticator app to sign in as
-          <strong class="text-ink break-all"><%= @attempt.user.email %></strong>.
+          <strong class="text-ink break-words"><%= @attempt.user.email %></strong>.
         </p>
       </div>
 
