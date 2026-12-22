@@ -8,7 +8,7 @@ require "rails_helper"
 RSpec.describe "Admin Selvage link", type: :request do
   let(:admin) { create(:user, :admin, :verified) }
   let(:member) { create(:user, :verified, first_name: "Ada", last_name: "Lovelace", slack_id: "U0ADA") }
-  let(:selvage_url) { "https://selvage.patchworklabs.org/admin/members/U0ADA" }
+  let(:selvage_url) { "https://selvage.patchworklabs.org/admin/members/weave/#{member.p_id}" }
 
   def page_link
     get admin_user_path(member)
@@ -66,6 +66,6 @@ RSpec.describe "Admin Selvage link", type: :request do
 
   it "links to Selvage staging from Weave staging" do
     expect(SelvageLink.url_for(member, env: { "WEAVE_ENV" => "staging" }))
-      .to eq("https://selvage-staging.patchworklabs.org/admin/members/U0ADA")
+      .to eq("https://selvage-staging.patchworklabs.org/admin/members/weave/#{member.p_id}")
   end
 end
