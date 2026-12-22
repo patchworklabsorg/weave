@@ -212,6 +212,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_135000) do
     t.index ["visitor_token", "started_at"], name: "index_ahoy_visits_on_visitor_token_and_started_at"
   end
 
+  create_table "app_group_names", force: :cascade do |t|
+    t.bigint "application_id", null: false
+    t.bigint "group_id", null: false
+    t.string "claim_name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["application_id", "claim_name"], name: "index_app_group_names_on_application_id_and_claim_name", unique: true
+    t.index ["application_id", "group_id"], name: "index_app_group_names_on_application_id_and_group_id", unique: true
+    t.index ["group_id"], name: "index_app_group_names_on_group_id"
+  end
+
+  create_table "app_owners", force: :cascade do |t|
+    t.bigint "application_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["application_id", "user_id"], name: "index_app_owners_on_application_id_and_user_id", unique: true
+    t.index ["created_by_id"], name: "index_app_owners_on_created_by_id"
+    t.index ["user_id"], name: "index_app_owners_on_user_id"
+  end
+
   create_table "app_sign_ins", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "application_id", null: false
@@ -1058,6 +1080,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_135000) do
     t.bigint "access_request_group_id"
     t.bigint "patch_id"
     t.string "trust_level", default: "internal", null: false
+    t.boolean "uses_group_claim_names", default: false, null: false
     t.index ["access_request_group_id"], name: "index_oauth_applications_on_access_request_group_id"
     t.index ["patch_id"], name: "index_oauth_applications_on_patch_id"
     t.index ["uid"], name: "index_oauth_applications_on_uid", unique: true
@@ -1690,6 +1713,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_135000) do
   add_foreign_key "account_merges", "users", column: "survivor_id", on_delete: :cascade
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "app_group_names", "groups", on_delete: :cascade
+  add_foreign_key "app_group_names", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "app_owners", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "app_owners", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "app_owners", "users", on_delete: :cascade
   add_foreign_key "app_sign_ins", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "app_sign_ins", "users", on_delete: :cascade
   add_foreign_key "application_access_grants", "oauth_applications", column: "application_id", on_delete: :cascade
