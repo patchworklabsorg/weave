@@ -129,6 +129,20 @@ class Identity::VerificationsController < Identity::BaseController
     end
   end
 
+  # The verifier drops the call of an attempt from before the holds.
+  def skip_call
+    result = VerificationFlow.skip_call(@verification, by: current_user)
+    if !result.success?
+      redirect_to identity_verification_path(@verification), alert: result.errors.values.first
+    elsif result.verification.verified?
+      redirect_to identity_verification_path(@verification), notice: "The member is verified. No call is needed."
+    else
+      redirect_to identity_verification_path(@verification), notice: "Weave could not pass this attempt with no call. Read what it waits for now."
+    end
+  rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured
+    redirect_to identity_verification_path(@verification), alert: "Weave could not read the ID check from the provider. Try again in a minute."
+  end
+
   # The verifier types what the provider could not read. Never stored.
   def give_details
     result = VerificationFlow.give_digital_id_details(@verification, by: current_user, country_of_birth: params[:country_of_birth].to_s,

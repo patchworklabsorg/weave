@@ -131,6 +131,7 @@
 #       approve_document_identity_verification PATCH  /identity/verifications/:id/approve_document(.:format)                                            identity/verifications#approve_document
 #          schedule_call_identity_verification PATCH  /identity/verifications/:id/schedule_call(.:format)                                               identity/verifications#schedule_call
 #           request_call_identity_verification PATCH  /identity/verifications/:id/request_call(.:format)                                                identity/verifications#request_call
+#              skip_call_identity_verification PATCH  /identity/verifications/:id/skip_call(.:format)                                                   identity/verifications#skip_call
 #           give_details_identity_verification PATCH  /identity/verifications/:id/give_details(.:format)                                                identity/verifications#give_details
 #                   call_identity_verification GET    /identity/verifications/:id/call(.:format)                                                        identity/verifications#call
 #                 decide_identity_verification PATCH  /identity/verifications/:id/decide(.:format)                                                      identity/verifications#decide
@@ -698,6 +699,7 @@ Rails.application.routes.draw do
         patch :approve_document
         patch :schedule_call
         patch :request_call
+        patch :skip_call
         patch :give_details
         get :call
         patch :decide

@@ -297,6 +297,19 @@ RSpec.describe "Digital ID verification", type: :request do
         expect(response.body).to include("Document OK: agree a call time")
       end
 
+      it "lets a verifier skip the call of an attempt from before the holds" do
+        verification = approved(place_of_birth: "Berlin")
+        verification.update_columns(digital_id_hold: nil) # rubocop:disable Rails/SkipsModelValidations
+        provider.reading = digital_id_reading(place_of_birth: "Berlin, Germany")
+
+        get identity_verification_path(verification)
+        expect(response.body).to include("Skip the call", "Record the agreed call time")
+
+        patch skip_call_identity_verification_path(verification)
+        expect(flash[:notice]).to eq("The member is verified. No call is needed.")
+        expect(verification.reload).to be_verified
+      end
+
       it "waits for the guardian of a member under 18, on the team's page and on the member's page" do
         minor = create(:user, :verified, :minor, legal_first_name: "Ada", legal_last_name: "Hopper")
         create(:guardian_consent, :granted, user: minor)

@@ -257,6 +257,12 @@ class Verification < ApplicationRecord
   # The attempt waits, but not for a call.
   def no_call_hold? = awaiting_call? && NO_CALL_HOLDS.include?(digital_id_hold)
 
+  # A digital ID attempt from before the holds, with no booked call. A verifier
+  # can let it pass with no call (see VerificationFlow.skip_call).
+  def call_skippable?
+    digital_id_call? && awaiting_call? && digital_id_hold.nil? && digital_id_session_id.present? && digital_id_deleted_at.nil?
+  end
+
   # The provider's check alone gave this pass: no call and no verifier.
   def automatic_pass? = verified? && digital_id_call? && verifier_id.nil? && call_scheduled_for.nil?
 
