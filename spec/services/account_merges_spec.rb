@@ -27,7 +27,7 @@ RSpec.describe AccountMerges do
 
     def goes_with_the_account
       %w[dormancy_warnings.user_id identity_slack_threads.user_id oauth_access_grants.resource_owner_id oauth_access_tokens.resource_owner_id
-         takeout_requests.user_id user_magic_links.user_id user_passkeys.user_id user_sessions.user_id]
+         login_attempts.user_id takeout_requests.user_id user_backup_codes.user_id user_magic_links.user_id user_passkeys.user_id user_sessions.user_id user_totps.user_id]
     end
 
     def stays_as_audit = %w[residency_checks.user_id verification_events.user_id verifications.user_id]
@@ -323,54 +323,55 @@ RSpec.describe AccountMerges do
     end
 
     {
-      "the same account"                => ->(s) { s.merged = s.survivor },
-      "a locked account"                => ->(s) { s.merged.lock! },
-      "a staff role"                    => ->(s) { RoleGrants.grant!(s.merged, "staff", reason: "spec") },
-      "a revoked staff role"            => lambda { |s|
+      "the same account"                 => ->(s) { s.merged = s.survivor },
+      "a locked account"                 => ->(s) { s.merged.lock! },
+      "a staff role"                     => ->(s) { RoleGrants.grant!(s.merged, "staff", reason: "spec") },
+      "a revoked staff role"             => lambda { |s|
         RoleGrants.grant!(s.merged, "staff", reason: "spec")
         RoleGrants.revoke!(s.merged, "staff", reason: "spec")
       },
-      "the admin role"                  => ->(s) { s.merged.update!(role: "admin") },
-      "a former admin"                  => lambda { |s|
+      "the admin role"                   => ->(s) { s.merged.update!(role: "admin") },
+      "a former admin"                   => lambda { |s|
         s.merged.update!(role: "admin")
         s.merged.update!(role: "user")
       },
-      "a failed check, survivor open"   => lambda { |s|
+      "a failed check, survivor open"    => lambda { |s|
         FactoryBot.create(:verification, user: s.survivor)
         FactoryBot.create(:verification, :failed, user: s.merged)
       },
-      "a non-resident duplicate"        => lambda { |s|
+      "a non-resident duplicate"         => lambda { |s|
         s.merged.residency_checks.create!(status: "decided", us_resident: false, decided_at: Time.current, source: "identity_call", evidence_type: "id_document")
       },
-      "one voucher for both"            => lambda { |s|
+      "one voucher for both"             => lambda { |s|
         author = FactoryBot.create(:user, :admin, :verified)
         [s.survivor, s.merged].each { |user| FactoryBot.create(:thread_count_entry, user:, author:) }
       },
-      "both vouch for one member"       => lambda { |s|
+      "both vouch for one member"        => lambda { |s|
         user = FactoryBot.create(:user, :verified)
         [s.survivor, s.merged].each { |author| FactoryBot.create(:thread_count_entry, user:, author:, kind: "member_vouch", level: nil) }
       },
-      "another merge that keeps it"     => ->(s) { FactoryBot.create(:account_merge, survivor: s.merged) },
-      "an Active Directory link"        => ->(s) { s.merged.update_columns(directory_object_guid: "guid") }, # rubocop:disable Rails/SkipsModelValidations
-      "an open deletion request"        => ->(s) { FactoryBot.create(:deletion_request, user: s.survivor) },
-      "different birthdays"             => ->(s) { s.merged.update!(birthday: 20.years.ago.to_date) },
-      "a Knot on the duplicate"         => ->(s) { FactoryBot.create(:knot, user: s.merged) },
-      "a check only on the duplicate"   => ->(s) { FactoryBot.create(:verification, :failed, user: s.merged) },
-      "an open check on the duplicate"  => lambda { |s|
+      "another merge that keeps it"      => ->(s) { FactoryBot.create(:account_merge, survivor: s.merged) },
+      "two-factor only on the duplicate" => ->(s) { User::Totp.create!(user: s.merged, verified_at: Time.current) },
+      "an Active Directory link"         => ->(s) { s.merged.update_columns(directory_object_guid: "guid") }, # rubocop:disable Rails/SkipsModelValidations
+      "an open deletion request"         => ->(s) { FactoryBot.create(:deletion_request, user: s.survivor) },
+      "different birthdays"              => ->(s) { s.merged.update!(birthday: 20.years.ago.to_date) },
+      "a Knot on the duplicate"          => ->(s) { FactoryBot.create(:knot, user: s.merged) },
+      "a check only on the duplicate"    => ->(s) { FactoryBot.create(:verification, :failed, user: s.merged) },
+      "an open check on the duplicate"   => lambda { |s|
         FactoryBot.create(:verification, :verified, user: s.survivor)
         FactoryBot.create(:verification, user: s.merged)
       },
-      "a check closed as ineligible"    => lambda { |s|
+      "a check closed as ineligible"     => lambda { |s|
         FactoryBot.create(:verification, :verified, user: s.survivor)
         FactoryBot.create(:verification, :failed, user: s.merged).update_columns(escalation_resolution: "ineligible") # rubocop:disable Rails/SkipsModelValidations
       },
-      "the same program and year twice" => ->(s) { [s.survivor, s.merged].each { |user| FactoryBot.create(:program_participation, user:) } },
-      "two guardian consents"           => ->(s) { [s.survivor, s.merged].each { |user| FactoryBot.create(:guardian_consent, :granted, user:) } },
-      "a revoked guardian consent"      => lambda { |s|
+      "the same program and year twice"  => ->(s) { [s.survivor, s.merged].each { |user| FactoryBot.create(:program_participation, user:) } },
+      "two guardian consents"            => ->(s) { [s.survivor, s.merged].each { |user| FactoryBot.create(:guardian_consent, :granted, user:) } },
+      "a revoked guardian consent"       => lambda { |s|
         FactoryBot.create(:guardian_consent, :granted, user: s.merged)
         FactoryBot.create(:guardian_consent, :granted, user: s.survivor, status: "revoked", revoked_at: 1.hour.ago)
       },
-      "a vouch between them"            => lambda { |s|
+      "a vouch between them"             => lambda { |s|
         FactoryBot.create(:thread_count_entry, user: s.survivor, author: s.merged, kind: "member_vouch", level: nil)
       }
     }.each do |name, setup|

@@ -39,7 +39,7 @@ Services get a `user.merged` webhook with `id` and `previous_id` (see [WEBHOOKS.
 | Demographic answers | Move sealed, or are withdrawn when the account that stays has answers |
 | Birthday, phone number, pronouns | Fill an empty field only |
 | Slack | Moves when the account that stays has no Slack. Otherwise its own link stays, and an admin deactivates the second Slack account |
-| Sessions, app tokens, passkeys, sign-in links, data exports | Deleted. A passkey holds the user handle of its own account, so it can't move |
+| Sessions, app tokens, passkeys, two-factor app and backup codes, sign-in links, data exports | Deleted. A passkey holds the user handle of its own account, so it can't move |
 | Earlier identity and residency checks | Stay as audit records without a link, as in an account deletion. Images are deleted. The merge record lists the IDs of the identity checks |
 | PaperTrail history | Stays under the old database ID, which the merge record keeps |
 
@@ -53,6 +53,7 @@ A merge never decides about trust or identity. A person settles these first, or 
 - the duplicate has an open identity or residency check, or one closed as ineligible
 - the duplicate failed an identity check and the account that stays is not verified, because the wait and the excluded verifier must not disappear
 - the duplicate was found not to be a US resident and the account that stays was not
+- the duplicate has two-factor sign-in and the account that stays does not
 - the birthdays differ
 - a guardian gave consent for both accounts (a request that no guardian answered is replaced), or revoked it for one account after giving it for the other
 - both accounts took part in the same program in the same year

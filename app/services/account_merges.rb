@@ -142,6 +142,8 @@ module AccountMerges
         # records can't change. A role must not move without its grant rule.
         ("The account to merge has or had a staff role. Keep that account instead." if ever_staff?(merged)),
         ("The account to merge is linked to Active Directory. Keep that account instead." if merged.directory_object_guid.present?),
+        # The records must not end up behind a weaker sign-in.
+        ("The account to merge has two-factor sign-in, and the account to keep does not. Its owner must turn it on first." if merged.two_factor_on? && !survivor.two_factor_on?),
         ("One of the accounts has an open deletion request." if DeletionRequest.unfinished.exists?(user_id: [survivor.id, merged.id])),
         ("Another open merge keeps the account to merge. Complete or cancel that one first." if AccountMerge.live.exists?(survivor_id: merged.id))
       ].compact
