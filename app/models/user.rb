@@ -5,68 +5,70 @@
 # Table name: users
 # Database name: primary
 #
-#  id                       :bigint           not null, primary key
-#  acknowledged_over_13_at  :datetime
-#  birthday                 :date
-#  code_of_conduct_exempt   :boolean          default(FALSE), not null
-#  confirmation_sent_at     :datetime
-#  confirmation_token       :string
-#  directory_linked_at      :datetime
-#  directory_object_guid    :string
-#  email                    :string           not null
-#  email_confirmed_at       :datetime
-#  first_name               :string           not null
-#  last_name                :string           not null
-#  legal_first_name         :string
-#  legal_last_name          :string
-#  locked_at                :datetime
-#  password_digest          :string           not null
-#  phone_number             :string
-#  pronouns                 :string
-#  referral_source          :string
-#  referral_source_detail   :string
-#  role                     :integer          default("user"), not null
-#  session_duration_seconds :integer          default(2592000), not null
-#  slack_birthday           :date
-#  slack_city               :string
-#  slack_coc_accepted_at    :datetime
-#  slack_coc_messages       :jsonb            not null
-#  slack_coc_requested_at   :datetime
-#  slack_cost_center        :string
-#  slack_country            :string
-#  slack_department         :string
-#  slack_display_name       :string
-#  slack_division           :string
-#  slack_github             :string
-#  slack_invited_at         :datetime
-#  slack_joined_at          :datetime
-#  slack_linkedin           :string
-#  slack_membership         :string           default("pending"), not null
-#  slack_organization       :string
-#  slack_phone              :string
-#  slack_profile_image_url  :string
-#  slack_profile_synced_at  :datetime
-#  slack_pronouns           :string
-#  slack_role_description   :text
-#  slack_start_date         :date
-#  slack_state              :string
-#  slack_status_emoji       :string
-#  slack_status_text        :string
-#  slack_title              :string
-#  slack_website            :string
-#  status                   :enum             default("active"), not null
-#  created_at               :datetime         not null
-#  updated_at               :datetime         not null
-#  manager_id               :bigint
-#  p_id                     :string           not null
-#  slack_id                 :string
-#  slack_manager_id         :string
-#  webauthn_id              :string
+#  id                        :bigint           not null, primary key
+#  acknowledged_over_13_at   :datetime
+#  birthday_ciphertext       :text
+#  code_of_conduct_exempt    :boolean          default(FALSE), not null
+#  confirmation_sent_at      :datetime
+#  confirmation_token        :string
+#  directory_linked_at       :datetime
+#  directory_object_guid     :string
+#  email_bidx                :string           not null
+#  email_ciphertext          :text             not null
+#  email_confirmed_at        :datetime
+#  first_name                :string           not null
+#  last_name                 :string           not null
+#  legal_first_name          :string
+#  legal_last_name           :string
+#  locked_at                 :datetime
+#  password_digest           :string           not null
+#  phone_number_ciphertext   :text
+#  pronouns                  :string
+#  referral_source           :string
+#  referral_source_detail    :string
+#  role                      :integer          default("user"), not null
+#  session_duration_seconds  :integer          default(2592000), not null
+#  slack_birthday_ciphertext :text
+#  slack_city                :string
+#  slack_coc_accepted_at     :datetime
+#  slack_coc_messages        :jsonb            not null
+#  slack_coc_requested_at    :datetime
+#  slack_cost_center         :string
+#  slack_country             :string
+#  slack_department          :string
+#  slack_display_name        :string
+#  slack_division            :string
+#  slack_github              :string
+#  slack_invited_at          :datetime
+#  slack_joined_at           :datetime
+#  slack_linkedin            :string
+#  slack_membership          :string           default("pending"), not null
+#  slack_organization        :string
+#  slack_phone_ciphertext    :text
+#  slack_profile_image_url   :string
+#  slack_profile_synced_at   :datetime
+#  slack_pronouns            :string
+#  slack_role_description    :text
+#  slack_start_date          :date
+#  slack_state               :string
+#  slack_status_emoji        :string
+#  slack_status_text         :string
+#  slack_title               :string
+#  slack_website             :string
+#  status                    :enum             default("active"), not null
+#  created_at                :datetime         not null
+#  updated_at                :datetime         not null
+#  manager_id                :bigint
+#  p_id                      :string           not null
+#  slack_id                  :string
+#  slack_manager_id          :string
+#  webauthn_id               :string
 #
 # Indexes
 #
 #  index_users_on_confirmation_token  (confirmation_token) UNIQUE
 #  index_users_on_email               (email) UNIQUE
+#  index_users_on_email_bidx          (email_bidx) UNIQUE
 #  index_users_on_manager_id          (manager_id)
 #  index_users_on_p_id                (p_id) UNIQUE
 #  index_users_on_webauthn_id         (webauthn_id) UNIQUE
@@ -104,7 +106,20 @@ class User < ApplicationRecord
     (required + filler).shuffle.join
   end
 
-  has_paper_trail
+  # Personal data, encrypted with Lockbox. email has a blind index, so
+  # find_by(email:), where(email:) and the uniqueness check work, but only for
+  # the whole address: SQL can't match a part of it, sort by it or compare
+  # birthdays. The plain-text columns are ignored until a later migration drops
+  # them.
+  ENCRYPTED_FIELDS = %i[email phone_number slack_phone].freeze
+  ENCRYPTED_DATES = %i[birthday slack_birthday].freeze
+  self.ignored_columns += (ENCRYPTED_FIELDS + ENCRYPTED_DATES).map(&:to_s)
+  has_encrypted(*ENCRYPTED_FIELDS)
+  has_encrypted(*ENCRYPTED_DATES, type: :date)
+  blind_index :email
+
+  # The versions keep the ciphertext columns, never the values.
+  has_paper_trail skip: ENCRYPTED_FIELDS + ENCRYPTED_DATES
   has_secure_password
 
   has_many :visits, class_name: "Ahoy::Visit", dependent: :destroy
@@ -347,6 +362,14 @@ class User < ApplicationRecord
   PLACEHOLDER_NAMES = %w[NOTSET Unknown User].freeze
   scope :name_missing, -> { where(first_name: PLACEHOLDER_NAMES).or(where(last_name: PLACEHOLDER_NAMES)) }
 
+  # The admin search: a part of the name or the Weave ID, or the whole email.
+  scope :search, lambda { |query|
+    query = query.to_s.strip
+    where("users.first_name ILIKE :t OR users.last_name ILIKE :t OR users.p_id ILIKE :t " \
+          "OR (users.first_name || ' ' || users.last_name) ILIKE :t", t: "%#{sanitize_sql_like(query)}%")
+      .or(where(email: query))
+  }
+
   scope :last_seen_within, ->(ago) { joins(:user_sessions).where(user_sessions: { last_seen_at: ago.. }).distinct }
   scope :currently_online, -> { last_seen_within(15.minutes.ago) }
   scope :active, -> { last_seen_within(30.days.ago) }
@@ -584,7 +607,7 @@ class User < ApplicationRecord
     MagicLinkJob.perform_later(self, LinkToken.new(link.token))
     true
   rescue ActiveRecord::RecordInvalid => e
-    Rails.logger.error "Failed to issue magic link for user #{email}: #{e.record.errors.full_messages.join(', ')}"
+    Rails.logger.error "Failed to issue magic link for user #{p_id}: #{e.record.errors.full_messages.join(', ')}"
     false
   end
 
@@ -607,7 +630,7 @@ class User < ApplicationRecord
     # The digital ID provider files face templates under the Weave ID. The
     # old one is never erased later, so erase its templates now.
     EraseDigitalIdFacesJob.perform_later(old_pid) if old_pid.present? && verifications.where.not(digital_id_provider: nil).exists?
-    Rails.logger.info "Regenerated p_id for user #{email}: #{old_pid} -> #{p_id}"
+    Rails.logger.info "Regenerated p_id for user #{id}: #{old_pid} -> #{p_id}"
     p_id
   end
 
@@ -641,7 +664,7 @@ class User < ApplicationRecord
     save!
     true
   rescue => e
-    Rails.logger.error "Failed to send confirmation email for user #{email}: #{e.message}"
+    Rails.logger.error "Failed to send confirmation email for user #{p_id}: #{e.message}"
     false
   end
 
@@ -1154,7 +1177,8 @@ class User < ApplicationRecord
     return if phone_number.blank?
 
     parsed = Phonelib.parse(phone_number)
-    self.phone_number = parsed.full_e164 if parsed.valid?
+    # An assignment makes a new ciphertext, so assign only a new value.
+    self.phone_number = parsed.full_e164 if parsed.valid? && parsed.full_e164 != phone_number
   end
 
   def password_complexity

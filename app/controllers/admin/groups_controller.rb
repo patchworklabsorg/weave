@@ -22,11 +22,7 @@ class Admin::GroupsController < Admin::BaseController
 
   def show
     @memberships = @group.memberships.includes(:user, :added_by).order(:created_at)
-    if params[:search].present?
-      term = "%#{Group.sanitize_sql_like(params[:search].to_s.strip)}%"
-      @memberships = @memberships.joins(:user)
-                                 .where("users.first_name ILIKE :t OR users.last_name ILIKE :t OR users.email ILIKE :t OR users.p_id ILIKE :t", t: term)
-    end
+    @memberships = @memberships.where(user_id: User.search(params[:search]).select(:id)) if params[:search].present?
     @membership = @group.memberships.build
   end
 

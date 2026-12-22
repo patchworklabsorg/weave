@@ -14,14 +14,7 @@ class Admin::UsersController < Admin::BaseController
   def index
     @users = User.all
 
-    if params[:search].present?
-      search_term = "%#{User.sanitize_sql_like(params[:search].to_s.strip)}%"
-      @users = @users.where(
-        "first_name ILIKE :t OR last_name ILIKE :t OR email ILIKE :t OR p_id ILIKE :t OR (first_name || ' ' || last_name) ILIKE :t",
-        t: search_term
-      )
-    end
-
+    @users = @users.search(params[:search]) if params[:search].present?
     @users = @users.order(created_at: :desc)
   end
 
@@ -117,11 +110,11 @@ class Admin::UsersController < Admin::BaseController
     old_pid = @user.p_id
     new_pid = @user.regen_pid
 
-    Rails.logger.info "Owner #{current_user.email} regenerated p_id for user #{@user.email}: #{old_pid} -> #{new_pid}"
+    Rails.logger.info "Owner #{current_user.p_id} regenerated p_id for user #{@user.id}: #{old_pid} -> #{new_pid}"
 
     redirect_to admin_user_path(@user), notice: "The Weave ID changed from #{old_pid} to #{new_pid}."
   rescue => e
-    Rails.logger.error "Failed to regenerate p_id for user #{@user.email}: #{e.message}"
+    Rails.logger.error "Failed to regenerate p_id for user #{@user.id}: #{e.message}"
     redirect_to admin_user_path(@user), alert: "Failed to regenerate p_id: #{e.message}"
   end
 

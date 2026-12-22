@@ -9,7 +9,8 @@
 #  confirmation_sent_at :datetime
 #  confirmation_token   :string
 #  confirmed_at         :datetime
-#  email                :string           not null
+#  email_bidx           :string           not null
+#  email_ciphertext     :text             not null
 #  is_primary           :boolean          default(FALSE), not null
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
@@ -19,6 +20,7 @@
 #
 #  index_email_addresses_on_confirmation_token  (confirmation_token) UNIQUE
 #  index_email_addresses_on_email               (email) UNIQUE
+#  index_email_addresses_on_email_bidx          (email_bidx) UNIQUE
 #  index_email_addresses_on_user_id             (user_id)
 #  index_email_addresses_one_primary_per_user   (user_id) UNIQUE WHERE is_primary
 #
@@ -32,7 +34,14 @@ class EmailAddress < ApplicationRecord
   include EncodedIds::HashidIdentifiable
   set_public_id_prefix :eml
 
-  has_paper_trail
+  # Encrypted with Lockbox. The blind index finds a whole address only. The
+  # plain-text column is ignored until a later migration drops it.
+  self.ignored_columns += ["email"]
+  has_encrypted :email
+  blind_index :email
+
+  # The versions keep the ciphertext column, never the address.
+  has_paper_trail skip: [:email]
 
   belongs_to :user
 

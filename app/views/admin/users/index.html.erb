@@ -9,7 +9,7 @@
 <section class="card card-flush">
   <div class="card-header">
     <div class="w-full">
-      <%= render "shared/search_form", url: admin_users_path, frame: "users_table", placeholder: "Search by name, email or Weave ID", autofocus: true %>
+      <%= render "shared/search_form", url: admin_users_path, frame: "users_table", placeholder: "Search by name, full email or Weave ID", autofocus: true %>
     </div>
   </div>
 
@@ -68,7 +68,7 @@
         </table>
       </div>
     <% elsif params[:search].present? %>
-      <%= empty_state "No users match", body: "Try a different name, email or Weave ID.", icon: :search_x %>
+      <%= empty_state "No users match", body: "Try a different name, a full email or a Weave ID.", icon: :search_x %>
     <% else %>
       <%= empty_state "No users yet", icon: :users %>
     <% end %>

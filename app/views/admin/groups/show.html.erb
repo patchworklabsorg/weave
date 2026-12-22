@@ -148,7 +148,7 @@
           </table>
         </div>
       <% elsif params[:search].present? %>
-        <%= empty_state("No members match “#{params[:search]}”", body: "Search by name, email or Weave ID.", icon: :search) %>
+        <%= empty_state("No members match “#{params[:search]}”", body: "Search by name, full email or Weave ID.", icon: :search) %>
       <% else %>
         <%= empty_state("This group has no members.", icon: :users) %>
       <% end %>
