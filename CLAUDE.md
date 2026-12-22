@@ -194,7 +194,7 @@ Weave is the reference implementation of the Patchwork design system. Read `docs
 - Before a UI pull request, look at every changed page at 1280 and 390 wide, light and dark, and tab through it once. Screenshots in the PR body.
 
 ## Merging
-`main` has a merge queue. `gh pr merge <N> --squash` adds the PR to the queue, and GitHub tests it on top of the latest `main` before it merges. Do not rebase only because `main` moved: rebase only for a conflict. A new required check must also run on `merge_group`, or the queue stops.
+`main` has a merge queue. `gh pr merge <N> --squash` adds the PR to the queue, and GitHub tests it on top of the latest `main` before it merges. The command returns before the merge: check that `gh pr view <N> --json state` says `MERGED`. Do not update the branch only because `main` moved: do it for a conflict or a failed queue check. A new required check must also run on `merge_group`, or the queue stops.
 
 ## Deployment
 Production runs as Docker containers on the `alastor` NixOS host. The image is built on Ruby Alpine (`Dockerfile`). Thruster handles HTTP acceleration inside the image.
