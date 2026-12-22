@@ -19,21 +19,6 @@ en:
               not_match_configured: "doesn't match configured on the server."
 
   doorkeeper:
-    scopes:
-      admin: 'Perform administrative actions on your behalf'
-      slack: 'See your Patchwork Labs Slack membership and Slack ID'
-      groups: 'See which of your Weave groups apply to this app'
-      roles: 'See your roles in this app'
-      verification: 'See if you passed identity verification (not your ID details)'
-      residency: 'See if you live in the US, and when Weave checked it (not your address)'
-      age: 'See your age group: under 13, 13 to 17, or 18 and older (not your birthday)'
-      social: 'See the accounts you linked on other sites, for example GitHub'
-      directory: 'Look up users of this app (app tokens only)'
-      fulfillment: 'Read the shipping address of a user of this app (app tokens only)'
-      quilt: 'Call the Quilt patch API (app tokens only)'
-      stash: 'Archive URLs in Stash (app tokens only)'
-      introspect: 'Check the app tokens of other apps (app tokens only)'
-
     applications:
       confirmations:
         destroy: 'Are you sure?'
@@ -84,7 +69,8 @@ en:
       new:
         title: 'Authorization required'
         prompt: 'Authorize %{client_name} to use your account?'
-        able_to: 'This application will be able to'
+        able_to: 'This application will get'
+        live_values: 'These are your values now. %{client_name} can get the new value when one changes.'
       show:
         title: 'Authorization code'
       form_post:

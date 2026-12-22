@@ -10,6 +10,7 @@
 #  description            :text
 #  kind                   :string           default("manual"), not null
 #  name                   :string           not null
+#  purpose                :string           default("team"), not null
 #  slug                   :string           not null
 #  waives_code_of_conduct :boolean          default(FALSE), not null
 #  waives_slack           :boolean          default(FALSE), not null
@@ -32,6 +33,12 @@ FactoryBot.define do
   factory :group do
     sequence(:name) { |n| "Group #{n}" }
     kind { "manual" }
+    # Most specs link the group to an app, which needs an access group.
+    purpose { "access" }
+
+    trait :team do
+      purpose { "team" }
+    end
 
     trait :system do
       kind { "system" }

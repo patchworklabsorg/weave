@@ -26,6 +26,18 @@
       <%= form.text_area :description, rows: 3, class: "field" %>
     </div>
 
+    <fieldset class="space-y-3">
+      <legend class="field-label">Purpose</legend>
+      <label class="choice">
+        <%= form.radio_button :purpose, "team", class: "radio" %>
+        <span>Team. Part of the org chart. Apps can't use it.</span>
+      </label>
+      <label class="choice">
+        <%= form.radio_button :purpose, "access", class: "radio" %>
+        <span>Access group. Decides who can use an app, and apps see its slug.</span>
+      </label>
+    </fieldset>
+
     <div class="well">
       <fieldset class="space-y-3">
         <legend class="field-label">Sponsored project</legend>

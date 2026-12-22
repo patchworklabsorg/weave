@@ -10,6 +10,11 @@
 # The slug is the stable name that relying parties see, so it never changes
 # after the group is created. Renaming a group changes only its display name.
 #
+# `purpose` says what the group is for. A `team` is part of the org chart. An
+# `access` group decides who may use an app. Apps link only to access groups
+# (ApplicationAccessGrant, ApplicationRoleAssignment), so a change to a team
+# can't change what an app sees. System groups are access groups.
+#
 # A group can also stand for a sponsored project (for example HackBoston).
 # Such a project sets its own onboarding requirements: `waives_code_of_conduct`
 # and `waives_slack` turn off the Patchwork code of conduct gate and the
@@ -27,6 +32,7 @@
 #  description            :text
 #  kind                   :string           default("manual"), not null
 #  name                   :string           not null
+#  purpose                :string           default("team"), not null
 #  slug                   :string           not null
 #  waives_code_of_conduct :boolean          default(FALSE), not null
 #  waives_slack           :boolean          default(FALSE), not null
@@ -55,6 +61,7 @@ class Group < ApplicationRecord
   SLUG_FORMAT = /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
 
   enum :kind, { manual: "manual", system: "system" }, default: "manual", validate: true
+  enum :purpose, { team: "team", access: "access" }, default: "team", validate: true, prefix: :purpose
 
   belongs_to :created_by, class_name: "User", optional: true
   has_many :memberships, class_name: "Group::Membership", dependent: :destroy
@@ -69,6 +76,7 @@ class Group < ApplicationRecord
   has_many :patch_role_assignments, as: :assignee, dependent: :destroy
 
   before_validation :generate_slug, on: :create
+  before_validation -> { self.purpose = "access" }, if: :system?
 
   validates :name, presence: true, length: { maximum: 100 }
   validates :slug, presence: true, length: { maximum: 64 }, format: { with: SLUG_FORMAT }
@@ -77,11 +85,16 @@ class Group < ApplicationRecord
   validate :slug_unchanged, on: :update
   validate :slug_not_reserved, if: :manual?
   validate :slack_waiver_includes_code_of_conduct
+  validate :team_has_no_app_links, on: :update, if: -> { purpose_team? && purpose_changed? }
 
   # Turning a waiver off can end app access for the members.
   after_update_commit :revoke_lost_app_access, if: :waiver_removed?
   # A deleted group decides no more access requests.
   after_destroy_commit :cancel_access_requests
+
+  # Whether an app may link to the group. The row lock makes a link and a
+  # change of the purpose wait for each other (see #team_has_no_app_links).
+  def self.access_for_link?(id) = lock("FOR SHARE").where(id:).pick(:purpose) == "access"
 
   def to_param = slug
 
@@ -95,6 +108,9 @@ class Group < ApplicationRecord
   # patch role can open finance data in Quilt. So only a superadmin adds a
   # member to it (see Group::Membership and GroupPolicy#add_member?).
   def holds_patch_roles? = patch_role_assignments.exists?
+
+  # Whether an app reads this group: an access grant or an app role names it.
+  def linked_to_apps? = application_access_grants.exists? || application_role_assignments.exists?
 
   private
 
@@ -128,6 +144,13 @@ class Group < ApplicationRecord
     return unless waives_slack && !waives_code_of_conduct
 
     errors.add(:waives_slack, "needs the code of conduct waiver too: members accept the code of conduct in Slack")
+  end
+
+  def team_has_no_app_links
+    Group.lock.where(id:).pick(:id)
+    return unless linked_to_apps?
+
+    errors.add(:purpose, "can't be a team while an app uses the group: remove it from the app first")
   end
 
   def waiver_removed?

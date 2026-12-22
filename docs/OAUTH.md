@@ -69,8 +69,11 @@ This Identity Provider (IDP) application uses [Doorkeeper](https://github.com/do
 
 The OAuth provider supports the following scopes:
 
+- `openid`: makes the request an OpenID Connect request, so the app gets an ID token
 - `profile` (default): Access to basic profile information (name, username)
 - `email`: Access to email address and verification status
+- `basic_info`: the same claims as `profile` and `email`, in one scope (see "Scope registry")
+- `phone`: the user's phone number (`phone_number`)
 - `admin`: Administrative privileges (restricted)
 - `slack`: Patchwork Labs Slack membership (`slack_member`, `slack_id`)
 - `groups`: the user's groups that are linked to this app (`groups`)
@@ -94,6 +97,37 @@ user scopes, not the app scopes.
 The `profile` scope also includes `pronouns`, a non-standard claim (a free-text
 string such as `they/them`). It is in the ID token and the userinfo response.
 It is omitted when the user has not set pronouns.
+
+### Scope registry
+
+`lib/oauth_scope.rb` defines every scope: its title, description and icon, the
+claims it gives, and the values the consent page shows. Doorkeeper, the ID
+token, the userinfo response, the discovery documents, the consent page and the
+scopes hint on the admin application forms all read it.
+
+```mermaid
+flowchart LR
+  R[lib/oauth_scope.rb] --> D[Doorkeeper scopes]
+  R --> C[ID token and userinfo claims]
+  R --> P[Consent page: the user's own values]
+  R --> A[Admin application forms]
+```
+
+A claim always belongs to a consent field, and the page shows the value of the
+field's first claim. A field's other claims (for example `given_name` next to
+`name`) say the same thing in another form and are not on the page. A claim that
+says something new needs its own field.
+
+A composite scope has `includes`: it stands for other scopes and gives their
+claims. `basic_info` includes `profile` and `email`. When an app asks for a
+composite scope and a scope it includes, the consent page shows each value one
+time. An app's scopes field must list the composite scope by name: an app with
+`profile email` can't ask for `basic_info`, and an app with only `basic_info`
+can't ask for `email`. An app without `profile` in its scopes field must send
+`scope` in the authorization request, because the default scope is `profile`.
+
+To add a scope, add it to `OauthScope::ALL`, add it to the list above and
+restart the server.
 
 ### Slack membership claims
 

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require Rails.root.join("lib/oauth_scope").to_s
+
 Doorkeeper.configure do
   # Change the ORM that doorkeeper will use (requires ORM extensions installed).
   # Check the list of supported ORMs here: https://github.com/doorkeeper-gem/doorkeeper#orms
@@ -285,22 +287,11 @@ Doorkeeper.configure do
   # discovery document used to advertise its way into. It is optional (not
   # default) so plain OAuth clients keep getting plain OAuth tokens.
   #
-  # Every scope listed here is published in `scopes_supported` on both discovery
-  # documents, and each of the non-openid scopes maps to a claim block in
-  # config/initializers/doorkeeper_openid_connect.rb. The exceptions are the
-  # app scopes below, which have no claims.
-  #
-  # App scopes are for an app's own `client_credentials` token, not for a user:
-  # - `directory`: call the directory API (Api::V1::Directory).
-  # - `fulfillment`: read a member's shipping address to print a label
-  #   (Api::V1::Directory::ShippingAddressesController).
-  # - `quilt`: call Quilt's patch API. Quilt checks the token at introspection.
-  # - `stash`: archive URLs in Stash. Stash checks the token at introspection.
-  # - `introspect`: introspect the `client_credentials` tokens of other apps
-  #   (see `allow_token_introspection` below). Only a superadmin may allow it
-  #   on an app (see Admin::OauthApplicationsController).
-  user_scopes = %i[profile openid email phone admin slack groups roles verification residency age social patches]
-  app_scopes = %i[directory fulfillment quilt stash introspect]
+  # The scopes come from lib/oauth_scope.rb. Every one is published in
+  # `scopes_supported` on both discovery documents. App scopes are for an app's
+  # own `client_credentials` token, not for a user.
+  user_scopes = OauthScope.user_scopes.map(&:name)
+  app_scopes = OauthScope.app_scopes.map(&:name)
 
   default_scopes :profile
   optional_scopes(*(user_scopes - [:profile]), *app_scopes)

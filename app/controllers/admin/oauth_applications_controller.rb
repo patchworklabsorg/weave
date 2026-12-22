@@ -166,9 +166,9 @@ class Admin::OauthApplicationsController < Admin::BaseController
 
   def load_show_data
     @access_grants = ApplicationAccessGrant.for_application(@application).includes(:grantee).order(:grantee_type, :created_at)
-    @grantable_groups = Group.where.not(id: @access_grants.select { |grant| grant.grantee_type == "Group" }.map(&:grantee_id)).order(:name)
+    @grantable_groups = Group.purpose_access.where.not(id: @access_grants.select { |grant| grant.grantee_type == "Group" }.map(&:grantee_id)).order(:name)
     @roles = ApplicationRole.for_application(@application).includes(assignments: :assignee).order(:key)
-    @groups = Group.order(:name)
+    @groups = Group.purpose_access.order(:name)
     @request_groups = AppAccess.linked_groups(@application).manual.where(waives_code_of_conduct: false, waives_slack: false).order(:name)
     @pending_request_count = @application.access_requests.pending.count
   end
