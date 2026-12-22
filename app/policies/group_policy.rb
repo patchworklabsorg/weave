@@ -17,7 +17,7 @@ class GroupPolicy < ApplicationPolicy
   def add_member?
     return false unless manage?
 
-    user.superadmin? || !(record.waives_code_of_conduct || record.waives_slack || record.holds_patch_roles? || record.passes_on_grants?)
+    user.superadmin? || !(record.waives_code_of_conduct || record.waives_slack || record.held_privilege)
   end
 
   # The groups listed on /groups: the ones the user may see.

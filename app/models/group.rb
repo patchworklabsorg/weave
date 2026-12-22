@@ -133,6 +133,14 @@ class Group < ApplicationRecord
     GroupGrant.active.exists?(grantee_type: "Group", grantee_id: reached)
   end
 
+  # What makes this group one that only a superadmin adds people to, in words,
+  # or nil.
+  def held_privilege
+    if holds_patch_roles? then "patch roles"
+    elsif passes_on_grants? then "permissions on other groups"
+    end
+  end
+
   # Every group this one is inside, at any depth.
   def ancestors = Group.where(id: GroupClosure.where(descendant_id: id, depth: 1..).select(:ancestor_id)).order(:name)
 

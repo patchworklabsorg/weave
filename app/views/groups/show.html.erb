@@ -89,10 +89,8 @@
       <% end %>
     </div>
     <% elsif policy(@group).manage? %>
-      <% if @group.holds_patch_roles? %>
-        <p class="px-5 pt-4 text-sm text-ink-soft">This group holds patch roles, so only a superadmin adds members.</p>
-      <% elsif @group.passes_on_grants? %>
-        <p class="px-5 pt-4 text-sm text-ink-soft">Members of this group get permissions on other groups, so only a superadmin adds members.</p>
+      <% if (held = @group.held_privilege) %>
+        <p class="px-5 pt-4 text-sm text-ink-soft">This group holds <%= held %>, so only a superadmin adds members.</p>
       <% else %>
         <p class="px-5 pt-4 text-sm text-ink-soft">This group is a sponsored project that waives onboarding steps, so only a superadmin adds members.</p>
       <% end %>

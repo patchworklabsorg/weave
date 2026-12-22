@@ -115,9 +115,7 @@ class Group::Membership < ApplicationRecord
   def privileged_group_added_by_superadmin
     return if group.nil? || added_by&.superadmin?
 
-    held = if group.holds_patch_roles? then "patch roles"
-           elsif group.passes_on_grants? then "permissions on other groups"
-           end
+    held = group.held_privilege
     errors.add(:base, "Only a superadmin can add a member to #{group.name}, because the group holds #{held}") if held
   end
 

@@ -74,10 +74,9 @@ module AccessRequests
           raise Error, "#{request.application.name} no longer takes requests through #{request.group.name}."
         end
 
-        # A group that holds a patch role takes new members only from a
-        # superadmin (see Group#holds_patch_roles?).
-        if request.group.holds_patch_roles? && !by&.superadmin?
-          raise Error, "Only a superadmin can approve this request: #{request.group.name} holds patch roles."
+        # Some groups take new members only from a superadmin.
+        if !by&.superadmin? && (held = request.group.held_privilege)
+          raise Error, "Only a superadmin can approve this request: #{request.group.name} holds #{held}."
         end
 
         membership = request.group.memberships.find_or_initialize_by(user: request.user)

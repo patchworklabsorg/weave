@@ -61,6 +61,13 @@ RSpec.describe "Groups that hold patch roles", type: :request do
       expect(PatchRoles.for(member)).to eq({})
     end
 
+    it "is not approved by a manager either when the group holds permissions on other groups" do
+      PatchRoleAssignment.find_each(&:destroy!)
+      create(:group_grant, group: create(:group), grantee: group)
+
+      expect { AccessRequests.approve!(request_record, by: manager) }.to raise_error(AccessRequests::Error, /holds permissions on other groups/)
+    end
+
     it "is approved by a superadmin" do
       AccessRequests.approve!(request_record, by: superadmin)
 
