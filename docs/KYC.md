@@ -116,7 +116,7 @@ flowchart TD
 Apps read it as:
 
 - the `verification_status` field in the directory API (`DirectoryUserSerializer`);
-- the `verification_status` claim, with the `verification` scope (`config/initializers/doorkeeper_openid_connect.rb`).
+- the `verification_status` claim, with the `verification` scope (`lib/oauth_scope.rb`).
 
 Neither holds a value from the ID.
 

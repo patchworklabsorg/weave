@@ -207,6 +207,29 @@ RSpec.describe "OpenID Connect", type: :request do
 
   # Users can keep a separate legal name for places that need it by law. It
   # must never reach a relying party, which would deadname them.
+  describe "the basic_info scope" do
+    before { application.update!(scopes: "openid basic_info") }
+
+    it "gives the claims of the scopes it includes, in the id_token and at userinfo" do
+      body = obtain_tokens(scope: "openid basic_info")
+      id_token = verify_id_token(body["id_token"]).first
+      get oauth_userinfo_path, headers: { "Authorization" => "Bearer #{body['access_token']}" }
+
+      [id_token, response.parsed_body].each do |claims|
+        expect(claims).to include("name" => user.full_name, "preferred_username" => user.username, "email" => user.email, "email_verified" => true)
+        expect(claims).not_to include("phone_number", "admin")
+      end
+    end
+
+    it "opens userinfo without openid, like profile does" do
+      body = obtain_tokens(scope: "basic_info")
+      get oauth_userinfo_path, headers: { "Authorization" => "Bearer #{body['access_token']}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include("sub" => user.p_id, "email" => user.email)
+    end
+  end
+
   describe "a user with a separate legal name" do
     before do
       user.update!(first_name: "John", last_name: "Doe", legal_first_name: "Jonathan", legal_last_name: "Dorian")

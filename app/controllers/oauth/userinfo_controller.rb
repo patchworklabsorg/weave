@@ -3,10 +3,10 @@
 # OpenID Connect UserInfo endpoint.
 # https://openid.net/specs/openid-connect-core-1_0.html#UserInfo
 #
-# The claims themselves are NOT defined here. They come from the `claims` DSL in
-# config/initializers/doorkeeper_openid_connect.rb, which is the same source the
+# The claims themselves are NOT defined here. They come from the scope registry
+# (lib/oauth_scope.rb), which is the same source the consent page, the
 # id_token and the discovery document's `claims_supported` are built from — so
-# the three can never disagree.
+# they can never disagree.
 #
 # This exists instead of the gem's Doorkeeper::OpenidConnect::UserinfoController
 # for exactly one reason: authorization. That controller accepts `openid` and
@@ -20,7 +20,8 @@ module Oauth
     # (it is Doorkeeper's `default_scopes`), so every token that worked before
     # still works. `:openid` is added on top so a spec-compliant OIDC client
     # that asked for, say, `openid email` and no `profile` is not turned away.
-    before_action -> { doorkeeper_authorize!(:openid, :profile) }
+    # A composite scope that includes `profile` counts as `profile`.
+    before_action -> { doorkeeper_authorize!(:openid, *OauthScope.names_granting(:profile)) }
     before_action :reject_tokens_that_are_no_longer_usable
 
     def show

@@ -45,8 +45,8 @@ RSpec.describe "OAuth authorization consent screen", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Authorization required")
       expect(response.body).to include(application.name)
-      expect(response.body).to include("Authenticate your account")
-      expect(response.body).to include("View your email address")
+      expect(response.body).to include("Confirm who you are with your Weave account")
+      expect(response.body).to include("See your email address")
       expect(response.body).to include("client.example.com")
     end
 
@@ -62,6 +62,70 @@ RSpec.describe "OAuth authorization consent screen", type: :request do
           expect(form.at_css("input[name='#{field}']")).to be_present, "expected hidden field #{field}"
         end
         expect(form.at_css("input[name='nonce']")&.[]("value")).to eq("consent-nonce-123")
+      end
+    end
+
+    describe "the values the app gets" do
+      # { "email" => { "Email" => "robin@example.com" } }
+      def shown
+        Nokogiri::HTML(response.body).css("#oauth-permissions li").to_h do |row|
+          [row["id"].delete_prefix("scope-"), row.css("dt").zip(row.css("dd")).to_h { |dt, dd| [dt.text.strip, dd.text.strip] }]
+        end
+      end
+
+      it "shows the user's own values for each scope" do
+        user.update!(phone_number: "+18025550123")
+        get oauth_authorization_path, params: authorization_params(scope: "openid profile email phone admin")
+
+        expect(shown["openid"]).to eq("Weave ID" => user.p_id)
+        expect(shown["profile"]).to include("Name" => user.full_name, "Username" => user.username, "Pronouns" => "Not set")
+        expect(shown["email"]).to eq("Email" => user.email)
+        expect(shown["phone"]).to eq("Phone" => "+18025550123")
+        expect(shown["admin"]).to eq("Weave admin" => "No")
+      end
+
+      it "leaves out the scopes the app did not ask for" do
+        get oauth_authorization_path, params: authorization_params(scope: "openid")
+
+        expect(shown.keys).to eq(["openid"])
+        expect(response.body).not_to include(user.email)
+      end
+
+      it "shows each value one time when a composite scope covers another scope" do
+        application.update!(scopes: "openid basic_info email")
+        get oauth_authorization_path, params: authorization_params(scope: "email basic_info openid")
+
+        expect(shown.keys).to eq(%w[openid basic_info])
+        expect(shown["basic_info"]).to include("Name" => user.full_name, "Email" => user.email)
+        expect(shown["basic_info"]).not_to include("Weave ID")
+      end
+
+      it "shows the address the app gets, not the primary one, for an app with email domains" do
+        create(:email_address, :confirmed, user:, email: "robin@patchworklabs.org")
+        application.update!(email_domains: ["patchworklabs.org"])
+        get oauth_authorization_path, params: authorization_params(scope: "openid email")
+
+        expect(shown["email"]).to eq("Email" => "robin@patchworklabs.org")
+      end
+
+      it "shows dates, lists and missing values as text" do
+        application.update!(scopes: "openid profile residency social patches slack")
+        user.social_profiles.create!(provider: "github", uid: "583231", username: "octocat")
+        user.update_columns(updated_at: Time.utc(2026, 12, 1, 12)) # rubocop:disable Rails/SkipsModelValidations
+        get oauth_authorization_path, params: authorization_params(scope: "openid profile residency social patches slack")
+
+        expect(shown["profile"]).to include("Last updated" => "Dec 1, 2026")
+        expect(shown["social"]).to eq("Accounts" => "GitHub: octocat (ID 583231)")
+        expect(shown["patches"]).to eq("Patches" => "None")
+        expect(shown["slack"]).to include("Slack ID" => "Not set")
+        expect(shown["residency"]).to eq("Lives in the US" => "Not set", "Checked on" => "Not set")
+      end
+
+      it "escapes a value that holds HTML" do
+        user.update!(pronouns: "<b>x</b>")
+        get oauth_authorization_path, params: authorization_params(scope: "openid profile")
+
+        expect(shown["profile"]).to include("Pronouns" => "<b>x</b>")
       end
     end
 

@@ -268,7 +268,7 @@ Run each step on `weave-staging.patchworklabs.org` with test accounts only.
 | Change and reset | `app/controllers/passwords_controller.rb`, `app/controllers/expired_passwords_controller.rb` |
 | Admin reset | `Admin::UsersController#update` |
 | Google app | `app/services/google_workspace_app.rb`, `lib/tasks/google_workspace.rake` |
-| Email claim and access | `AppAccess.email_for`, `config/initializers/doorkeeper_openid_connect.rb` |
+| Email claim and access | `AppAccess.email_for`, `lib/oauth_scope.rb` |
 | Project waivers | `Group#waives_code_of_conduct`, `Group#waives_slack`, `User#code_of_conduct_required?` |
 | Rate limits | `config/initializers/rack_attack.rb` |
 | Tasks | `lib/tasks/active_directory.rake` |
