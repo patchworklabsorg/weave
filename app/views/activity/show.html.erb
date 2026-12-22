@@ -1,0 +1,35 @@
+<% content_for :title, "Activity" %>
+<% icons = { "sign_in" => :log_in, "session_ended" => :log_out, "admin_change" => :pencil, "break_glass" => :id_card } %>
+
+<div class="page space-y-6">
+  <%= page_header("Activity", lede: "The latest events on your account: sign-ins, sessions that ended, and changes by an admin.") %>
+
+  <section class="card">
+    <% if @entries.any? %>
+      <div class="card-body">
+        <ul class="record-list">
+          <% @entries.each do |entry| %>
+            <li class="record">
+              <div class="flex min-w-0 items-start gap-3">
+                <span class="mt-0.5 shrink-0 text-ink-soft"><%= icon(icons.fetch(entry.kind), size: 16) %></span>
+                <div class="record-main">
+                  <div class="record-title"><%= entry.title %></div>
+                  <% if entry.detail %>
+                    <div class="record-meta break-words"><%= entry.detail %></div>
+                  <% end %>
+                </div>
+              </div>
+              <span class="record-meta whitespace-nowrap"><%= time_label(entry.at, :datetime) %></span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% else %>
+      <%= empty_state("No activity yet", icon: :history) %>
+    <% end %>
+  </section>
+
+  <p class="text-sm text-ink-soft">
+    You do not recognize something? <%= link_to "Check your sessions", profile_sessions_path, class: "link" %> and write to <%= mail_to Weave.mail_address, nil, class: "link" %>.
+  </p>
+</div>

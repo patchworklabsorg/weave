@@ -127,11 +127,11 @@ module UiHelper
     end
   end
 
-  # The account pages: everything under /profile, and /password. The top
+  # The account pages: everything under /profile, /password and /activity. The top
   # bar lights "Account" on them and shows the account tabs.
   def account_section?
     path = request.path
-    path == password_path || path == profile_path || path.start_with?("#{profile_path}/")
+    [password_path, activity_path, profile_path].include?(path) || path.start_with?("#{profile_path}/")
   end
 
   # [label, path, current?] for each account tab. Profile is current on the
@@ -140,6 +140,7 @@ module UiHelper
     path = request.path
     tabs = [
       ["Sessions", profile_sessions_path],
+      ["Activity", activity_path],
       ["Passkeys", passkeys_path],
       ["Two-factor", two_factor_path],
       ["Password", password_path],

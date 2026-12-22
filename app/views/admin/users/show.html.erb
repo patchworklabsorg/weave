@@ -92,15 +92,15 @@
             <%= dl_row "Heard about Patchwork from", [User::REFERRAL_SOURCES[@user.referral_source], @user.referral_source_detail].compact_blank.join(": ") %>
           <% end %>
           <%= dl_row("Weave ID") do %>
-            <span class="flex flex-wrap items-center justify-between gap-2">
-              <span class="mono"><%= @user.p_id %></span>
-              <% if current_user.owner? %>
-                <%= button_to "Regenerate", regen_pid_admin_user_path(@user), method: :patch,
-                      class: "btn btn-danger btn-sm",
+            <span class="mono"><%= @user.p_id %></span>
+            <% if current_user.owner? %>
+              <%= form_with url: regen_pid_admin_user_path(@user), method: :patch, class: "mt-2 flex flex-col sm:flex-row gap-2" do |form| %>
+                <%= form.text_field :reason, id: "regen_pid_reason", required: true, maxlength: AdminActivity::REASON_MAX_LENGTH, placeholder: "Reason",
+                      aria: { label: "Reason to regenerate the Weave ID" }, class: "field field-sm flex-1" %>
+                <%= form.submit "Regenerate", class: "btn btn-danger btn-sm",
                       data: { turbo_confirm: "Give #{@user.full_name} a new Weave ID? The old ID stops working everywhere. This cannot be undone." } %>
-
               <% end %>
-            </span>
+            <% end %>
           <% end %>
           <%= dl_row "Created" do %><%= time_label(@user.created_at, :datetime) %><% end %>
           <%= dl_row "Last sign-in" do %><%= time_label(@user.last_login_at, :datetime) || "Never" %><% end %>
@@ -130,11 +130,13 @@
             <% end %>
           </p>
           <% if current_user.superadmin? && @user.slack_coc_accepted_at.nil? %>
-            <%= button_to (@user.code_of_conduct_exempt ? "Remove the exemption" : "Exempt from the Code of Conduct"),
-                  code_of_conduct_exemption_admin_user_path(@user),
-                  method: :patch, params: { exempt: !@user.code_of_conduct_exempt }, class: "btn btn-secondary btn-sm",
-                  form: { class: "mt-2" },
-                  data: { turbo_confirm: @user.code_of_conduct_exempt ? "#{@user.full_name} will lose access to apps until they accept. Continue?" : "Let #{@user.full_name} use apps without accepting the Code of Conduct?" } %>
+            <%= form_with url: code_of_conduct_exemption_admin_user_path(@user), method: :patch, class: "mt-2 flex flex-col sm:flex-row gap-2" do |form| %>
+              <%= form.hidden_field :exempt, value: !@user.code_of_conduct_exempt %>
+              <%= form.text_field :reason, id: "coc_exemption_reason", required: true, maxlength: AdminActivity::REASON_MAX_LENGTH, placeholder: "Reason",
+                    aria: { label: "Reason to change the Code of Conduct exemption" }, class: "field field-sm flex-1" %>
+              <%= form.submit (@user.code_of_conduct_exempt ? "Remove the exemption" : "Exempt from the Code of Conduct"), class: "btn btn-secondary btn-sm",
+                    data: { turbo_confirm: @user.code_of_conduct_exempt ? "#{@user.full_name} will lose access to apps until they accept. Continue?" : "Let #{@user.full_name} use apps without accepting the Code of Conduct?" } %>
+            <% end %>
           <% end %>
         </div>
 

@@ -111,6 +111,9 @@ module Takeout
             "linked_at" => profile.created_at.iso8601
 }
         end,
+        "activity"        => MemberActivity.for(user).map do |entry|
+          { "event" => entry.title, "detail" => entry.detail, "at" => entry.at.iso8601 }
+        end,
         "groups"          => user.groups.map(&:name),
         # The member's own requests. Not who decided: that is the approver's.
         "access_requests" => user.access_requests.includes(:application).order(:created_at).map do |request|

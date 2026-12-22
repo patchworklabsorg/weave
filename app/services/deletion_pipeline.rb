@@ -250,7 +250,7 @@ module DeletionPipeline
         ids = versions.where_object(**conditions.symbolize_keys).distinct.pluck(:item_id)
         versions.where(item_id: ids).delete_all if ids.any?
       end
-      PaperTrail::Version.where(whodunnit: user_id.to_s).update_all(whodunnit: nil) # rubocop:disable Rails/SkipsModelValidations
+      PaperTrail::Version.where(whodunnit: user_id.to_s).update_all(whodunnit: nil, ip: nil, user_agent: nil) # rubocop:disable Rails/SkipsModelValidations
     end
 
     def receipt(retained)

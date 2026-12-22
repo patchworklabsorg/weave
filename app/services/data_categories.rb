@@ -20,6 +20,9 @@
 # - retained: kept under the named obligation, without a link to the
 #   account where possible, for the window in config/kyc/data_retention.yml.
 #
+# The admin activity log (AdminActivity) is in no category: an event stays
+# without a link to the account. The account_profile text tells the member.
+#
 # Member-facing names, obligations and windows are in
 # config/locales/data_handling.en.yml under data_categories.<key>.
 module DataCategories

@@ -135,7 +135,7 @@ RSpec.describe "Changing a password", type: :request do
     end
 
     it "writes the new password to AD with a replace and not to Weave" do
-      patch admin_user_path(user), params: { user: { first_name: user.first_name, password: "Admin-reset-4", password_confirmation: "Admin-reset-4" } }
+      patch admin_user_path(user), params: { user: { first_name: user.first_name, password: "Admin-reset-4", password_confirmation: "Admin-reset-4" }, reason: "Lost password" }
 
       expect(response).to redirect_to(admin_user_path(user))
       expect(directory.account(user.p_id).password).to eq("Admin-reset-4")
@@ -146,7 +146,7 @@ RSpec.describe "Changing a password", type: :request do
     it "shows the AD policy refusal and saves nothing" do
       directory.modify_error = { code: 19, message: "0000052D: Constraint violation" }
 
-      patch admin_user_path(user), params: { user: { first_name: "Changed", password: "short", password_confirmation: "short" } }
+      patch admin_user_path(user), params: { user: { first_name: "Changed", password: "short", password_confirmation: "short" }, reason: "Lost password" }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("does not meet the Active Directory password policy")

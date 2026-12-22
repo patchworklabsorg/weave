@@ -15,7 +15,7 @@ RSpec.describe "Admin user management permissions", type: :request do
   let(:member) { create(:user, :verified) }
 
   def update_user(user, **attrs)
-    patch admin_user_path(user), params: { user: attrs }
+    patch admin_user_path(user), params: { user: attrs, reason: "Asked by email" }
   end
 
   def role_options
@@ -133,7 +133,7 @@ RSpec.describe "Admin user management permissions", type: :request do
       sign_in_via_magic_link(superadmin)
       original = owner.p_id
 
-      patch regen_pid_admin_user_path(owner)
+      patch regen_pid_admin_user_path(owner), params: { reason: "Leaked ID" }
 
       expect(response).to redirect_to(admin_users_path)
       expect(owner.reload.p_id).to eq(original)
@@ -143,7 +143,7 @@ RSpec.describe "Admin user management permissions", type: :request do
       sign_in_via_magic_link(owner)
       original = member.p_id
 
-      patch regen_pid_admin_user_path(member)
+      patch regen_pid_admin_user_path(member), params: { reason: "Leaked ID" }
 
       expect(member.reload.p_id).not_to eq(original)
     end
