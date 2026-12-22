@@ -149,7 +149,7 @@ module Takeout
 }
         end,
         # When and why staff saw the sensitive details. Not who.
-        "staff_access"    => user.sensitive_data_accesses.order(:created_at).map do |access|
+        "staff_access"       => user.sensitive_data_accesses.order(:created_at).map do |access|
           { "accessed_at" => access.created_at.iso8601, "reason" => access.reason }
         end
       }
