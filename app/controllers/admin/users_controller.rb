@@ -21,14 +21,7 @@ class Admin::UsersController < Admin::BaseController
   def index
     @users = User.all
 
-    if params[:search].present?
-      search_term = "%#{User.sanitize_sql_like(params[:search].to_s.strip)}%"
-      @users = @users.where(
-        "first_name ILIKE :t OR last_name ILIKE :t OR email ILIKE :t OR p_id ILIKE :t OR (first_name || ' ' || last_name) ILIKE :t",
-        t: search_term
-      )
-    end
-
+    @users = @users.search(params[:search]) if params[:search].present?
     @users = @users.order(created_at: :desc)
   end
 
@@ -133,11 +126,11 @@ class Admin::UsersController < Admin::BaseController
       @user.regen_pid
     end
 
-    Rails.logger.info "Owner #{current_user.email} regenerated p_id for user #{@user.email}: #{old_pid} -> #{new_pid}"
+    Rails.logger.info "Owner #{current_user.p_id} regenerated p_id for user #{@user.id}: #{old_pid} -> #{new_pid}"
 
     redirect_to admin_user_path(@user), notice: "The Weave ID changed from #{old_pid} to #{new_pid}."
   rescue => e
-    Rails.logger.error "Failed to regenerate p_id for user #{@user.email}: #{e.message}"
+    Rails.logger.error "Failed to regenerate p_id for user #{@user.id}: #{e.message}"
     redirect_to admin_user_path(@user), alert: "Failed to regenerate p_id: #{e.message}"
   end
 
@@ -202,7 +195,7 @@ class Admin::UsersController < Admin::BaseController
       next false unless @user.save
 
       # The form posts "" for each empty field, so nil to "" is not a change.
-      fields = @user.saved_changes.reject { |_name, values| values.all?(&:blank?) }.keys - AdminActivity::IGNORED_FIELDS
+      fields = AdminActivity.loggable_fields(@user.saved_changes.reject { |_name, values| values.all?(&:blank?) }.keys)
       fields << "password" if @directory_password_reset
       AdminActivity.record!(@user, :admin_update, by: current_user, reason: change_reason, changed_fields: fields) if fields.any?
       true

@@ -56,9 +56,9 @@ class InviteToSlackJob < ApplicationJob
 
     if result[:ok]
       user.update_columns(slack_invited_at: Time.current) unless result[:already_member] && user.slack_invited_at.present?
-      Rails.logger.info "Slack invite #{result[:already_member] ? 'skipped (already member)' : 'sent'} for #{user.email}"
+      Rails.logger.info "Slack invite #{result[:already_member] ? 'skipped (already member)' : 'sent'} for #{user.p_id}"
     else
-      Rails.logger.error "Slack invite failed for #{user.email}: #{result[:error]}"
+      Rails.logger.error "Slack invite failed for #{user.p_id}: #{result[:error]}"
     end
   end
 

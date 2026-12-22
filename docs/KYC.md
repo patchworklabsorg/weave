@@ -1209,7 +1209,7 @@ What the design does not protect against. These are real limits:
 - **The private key holders.** Anyone with the private key and the database can open every envelope and see one member's answers. The code only counts, but the key does not enforce that. Keep the key offline, give it to few people, and record every run (`run_by`). Treat a use of this key like a break-glass event.
 - **A compromised web app at write time.** The web app sees the answers in memory when the member submits the form. An attacker who controls the web app can record new answers as members submit them. Stored answers stay safe.
 - **Metadata.** The database shows which members answered and when (`user_id`, `created_at`, `updated_at`). It does not show the answers.
-- **Age band.** The age band comes from the birthday, which Weave already stores in plain form for age checks.
+- **Age band.** The age band comes from the birthday, which Weave already stores (encrypted with Lockbox) for age checks.
 - **Small cohorts and differencing.** Suppression lowers the risk but does not remove it. Two reports from different dates can differ by one member, and Blazer can read every earlier report. Two cohorts where one contains the other (for example `2026` and `ganymede-2026`) can differ by one member.
 - **Same answer for everyone.** If all respondents in a group give the same answer, the report shows that answer for each of them. Blazer shows who answered (`demographic_records.user_id`). Suppression does not hide this.
 - **Staleness.** The age band is fixed when the member saves. A member who answered at 17 stays in `16-17` until they answer again.
