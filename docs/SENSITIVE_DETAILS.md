@@ -18,4 +18,6 @@ The sensitive details are the legal name, birthday, phone number, guardian name 
 
 Not covered: Blazer queries, the console and impersonation. Each has its own log.
 
+The admin layout turns off Turbo's hover prefetch, so a hover on a link does not record an access. Keep it off on any layout that links to a page that records one.
+
 To add a sensitive field to the admin user page, show it only when `glass_broken?` is true, and add it to `Admin::UsersController::SENSITIVE_FIELDS` if the form can change it. For a review page that must show details, call `SensitiveDataAccess.record_routine!` before the page renders.

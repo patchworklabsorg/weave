@@ -11,14 +11,17 @@ RSpec.describe "Admin access to sensitive member details", type: :request do
                              birthday: Date.current - 16.years)
   end
   let(:reason) { "The member asked for a name change" }
-  let(:secrets) { ["Robertina", "8025550123", "Happy Birthday!", "grace@example.org", "Grace Guardian", "203.0.113.77", "fp-secret-1"] }
+  let(:secrets) { ["Robertina", "8025550123", "Happy Birthday!", "grace@example.org", "Grace Guardian", "203.0.113.77", "fp-secret-1", "44.4759", "Session locations"] }
 
   before do
     create(:guardian_consent, user: member, guardian_name: "Grace Guardian", guardian_email: "grace@example.org")
     create(:guardian_consent, :granted, user: member, guardian_name: "Grace Guardian", signed_name: "Grace Guardian",
                                         guardian_email: "grace@example.org", status: "revoked")
-    member.user_sessions.create!(session_token: SecureRandom.hex, ip: "203.0.113.77", fingerprint: "fp-secret-1",
-                                 expiration_at: 1.day.from_now)
+    # Two sessions, so an N+1 query on the page fails the spec.
+    2.times do
+      member.user_sessions.create!(session_token: SecureRandom.hex, ip: "203.0.113.77", fingerprint: "fp-secret-1",
+                                   latitude: 44.4759, longitude: -73.2121, expiration_at: 1.day.from_now)
+    end
     sign_in_via_magic_link(admin)
   end
 
@@ -106,6 +109,32 @@ RSpec.describe "Admin access to sensitive member details", type: :request do
       expect(response.body).not_to include("Robertina")
       expect(member.reload).to have_attributes(first_name: "Robin", legal_first_name: "Robertina")
     end
+  end
+
+  it "refuses the parts of a birthday without a break-glass" do
+    patch admin_user_path(member), params: { user: { "birthday(1i)" => "1990", "birthday(2i)" => "1", "birthday(3i)" => "1" } }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(member.reload.birthday).to eq(Date.current - 16.years)
+  end
+
+  it "hides the notes about the guardian" do
+    member.guardian_consents.destroy_all
+    create(:guardian_consent, :granted, user: member, flags: ["spot_check"], verified_at: Time.current, verification_note: "Called 802-555-0199",
+                                        reviewed_at: Time.current, review_note: "Spoke at 802-555-0188")
+    get admin_user_path(member)
+    expect(response.body).to include("Verified guardian")
+    expect(response.body).not_to match(/802-555-01(99|88)/)
+
+    break_glass
+    get admin_user_path(member)
+    expect(response.body).to include("802-555-0199", "802-555-0188")
+  end
+
+  it "turns off hover prefetch, which would record a page nobody opened" do
+    get admin_guardian_consents_path
+
+    expect(response.body).to include('<meta name="turbo-prefetch" content="false">')
   end
 
   it "records the guardian consent queue for each member it shows" do

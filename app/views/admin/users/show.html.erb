@@ -314,7 +314,7 @@
 
   <%= render "thread_count", user: @user %>
 
-  <% session_map_data = glass_broken? ? @user.user_sessions.filter_map(&:map_data) : [] %>
+  <% session_map_data = glass_broken? ? @user.user_sessions.includes(:impersonated_by).filter_map(&:map_data) : [] %>
   <% if session_map_data.any? %>
     <section class="card">
       <div class="card-header">

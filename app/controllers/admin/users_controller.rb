@@ -64,7 +64,7 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def update
-    @user.assign_attributes(glass_broken? ? user_params : user_params.except(*SENSITIVE_FIELDS))
+    @user.assign_attributes(glass_broken? ? user_params : user_params.reject { |key, _| sensitive_field?(key) })
 
     if sensitive_fields_allowed? && assign_privileged_attributes && @user.valid? && reset_directory_password && @user.save
       # Pushed from here, not a model callback, so the Slack sync's own
@@ -186,11 +186,15 @@ class Admin::UsersController < Admin::BaseController
   # The edit form leaves these fields out while the glass is not broken, so
   # they arrive only when the access ended while the form was open.
   def sensitive_fields_allowed?
-    return true if glass_broken? || SENSITIVE_FIELDS.none? { |field| params[:user].key?(field) }
+    return true if glass_broken? || params[:user].keys.none? { |key| sensitive_field?(key) }
 
     @user.errors.add(:base, "Your access to the sensitive details ended, so nothing was saved. Break the glass on the user page again.")
     false
   end
+
+  # Also the parts of a date, for example "birthday(1i)", which permit lets
+  # through with the field.
+  def sensitive_field?(key) = SENSITIVE_FIELDS.include?(key.to_s[/\A[^(]*/].to_sym)
 
   def admin_permissions_for(user)
     UserAdminPermissions.new(current_user, user)
