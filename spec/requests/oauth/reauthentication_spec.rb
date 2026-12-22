@@ -124,5 +124,12 @@ RSpec.describe "OpenID Connect reauthentication", type: :request do
 
     authorize(prompt: "login")
     expect(response.location).to include("error=login_required")
+    # The admin has just signed in, but the member has not.
+    authorize(max_age: 300)
+    expect(response.location).to include("error=login_required")
+
+    authorize
+    post oauth_authorization_path, params: Rack::Utils.parse_query(URI.parse(request.url).query)
+    expect(Doorkeeper::AccessGrant.last).to have_attributes(resource_owner_id: user.id, authenticated_at: nil)
   end
 end

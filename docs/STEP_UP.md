@@ -40,5 +40,5 @@ To add a method (TOTP, backup codes), add it to `StepUp.methods_for` and give `S
 
 - `prompt=login` always asks for a step-up. `max_age` asks for one when the sign-in or last step-up of this browser's session is older. After it, the authorize request continues without the two parameters.
 - A person who was not signed in is not asked twice: the sign-in is the proof.
-- `prompt=none` with a session older than `max_age` gives the client `login_required`. So does an impersonated session.
+- `prompt=none` with a session older than `max_age` gives the client `login_required`. So does `prompt=login` or `max_age` in an impersonated session, and an id_token from one has no `auth_time`.
 - `auth_time` in the id_token is the sign-in or last step-up of the session that authorized the app. The person can remove `prompt` and `max_age` from the URL in their own browser, so a client that sends them must check `auth_time`.
