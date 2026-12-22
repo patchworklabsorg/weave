@@ -333,6 +333,7 @@
 #                              admin_audits1984        /admin/console                                                                                    Audits1984::Engine
 #                                                      /admin/flipper                                                                                    Flipper::UI
 #                                  admin_blazer        /admin/blazer                                                                                     Blazer::Engine
+#                                               GET    /admin(/*path)(.:format)                                                                          two_factor#required
 #                                         admin GET    /admin(.:format)                                                                                  redirect(301, /login)
 #                                               GET    /admin/*path(.:format)                                                                            redirect(301, /login)
 #                             letter_opener_web        /letter_opener                                                                                    LetterOpenerWeb::Engine
