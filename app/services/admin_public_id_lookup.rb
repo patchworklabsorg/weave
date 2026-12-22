@@ -28,6 +28,7 @@ class AdminPublicIdLookup
     "urol"    => ["UserRole", "Role", :user, :user],
     "gcon"    => ["GuardianConsent", "Guardian consent", :user, :user],
     "takeout" => ["TakeoutRequest", "Data export", :user, :user],
+    "sda"     => ["SensitiveDataAccess", "Access to sensitive details", :user, :user],
     "imp"     => ["Impersonation", "Impersonation", :impersonation, :itself],
     "tce"     => ["ThreadCount::Entry", "Thread Count entry", :thread_count, :user],
     # Groups, apps, patches
@@ -69,6 +70,7 @@ class AdminPublicIdLookup
     "addr"  => "a member's address is not looked up by id, and each read of it is logged",
     "laud"  => "the log of encrypted reads has no page",
     "mlink" => "a sign-in link is a credential",
+    "login" => "a sign-in attempt has no page",
     "ses"   => "the cookie session store has no page",
     "cnslw" => "the console sign-in page takes a code, not an id"
   }.freeze
