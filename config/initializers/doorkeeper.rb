@@ -21,8 +21,12 @@ Doorkeeper.configure do
 
     if current_user&.email_verified? && current_user.can_authenticate?
       if authenticator.two_factor_setup_due?
-        # The page after the setup sends them back here.
-        session[ReturnAfterSignIn::SESSION_KEY] = request.fullpath if request.get?
+        # The page after the setup sends them back here. A silent request
+        # (prompt=none) gets login_required instead, and is not resumed.
+        if request.get? && params[:prompt] != "none"
+          session[:oauth_client_id] = params[:client_id] if params[:client_id]
+          session[:oauth_return_to] = request.fullpath
+        end
         redirect_to "/profile/two_factor"
       else
         current_user
@@ -57,7 +61,12 @@ Doorkeeper.configure do
     current_user = authenticator.user
 
     if current_user&.email_verified? && current_user.admin?
-      authenticator.two_factor_setup_due? ? redirect_to("/profile/two_factor") : current_user
+      if authenticator.two_factor_setup_due?
+        session[ReturnAfterSignIn::SESSION_KEY] = request.fullpath if request.get?
+        redirect_to "/profile/two_factor"
+      else
+        current_user
+      end
     else
       redirect_to "/login"
     end

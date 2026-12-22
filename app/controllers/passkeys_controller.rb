@@ -32,14 +32,17 @@ class PasskeysController < ApplicationController
 
   # Step two: the new credential, signed with the challenge from step one.
   def create
-    passkey = PasskeyAuthentication.register!(
-      current_user,
-      credential: params[:credential].to_s,
-      challenge: take_passkey_challenge(:registration),
-      nickname: params[:nickname]
-    )
+    challenge = take_passkey_challenge(:registration)
+    # One transaction: for an account that needs two-factor sign-in, the
+    # passkey ends every session that has one factor.
+    passkey, codes = User::Passkey.transaction do
+      added = PasskeyAuthentication.register!(
+        current_user, credential: params[:credential].to_s, challenge:, nickname: params[:nickname]
+      )
+      [added, TwoFactor.passkey_added!(current_user, current_session: current_user_session)]
+    end
+    rotate_session
     UserMailer.passkey_added(passkey).deliver_later
-    codes = TwoFactor.passkey_added!(current_user, current_session: current_user_session)
     return show_backup_codes(codes) if codes
 
     redirect_to passkeys_path, notice: "Passkey added. You can use it the next time you sign in."

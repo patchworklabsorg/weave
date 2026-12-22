@@ -32,6 +32,18 @@ class LoginAttemptsController < ApplicationController
 
   private
 
+  # Without an app, the second step is a passkey or a backup code. A
+  # compromised passkey leaves only the backup code.
+  def load_second_factors(user)
+    @app_on = user.two_factor_on?
+    @passkey_on = user.passkeys.active.exists?
+    @instruction =
+      if @app_on then "Enter the 6-digit code from your authenticator app"
+      elsif @passkey_on then "Use your passkey"
+      else "Enter a backup code"
+      end
+  end
+
   def refuse_code(message)
     respond_to do |format|
       format.html do
@@ -46,8 +58,7 @@ class LoginAttemptsController < ApplicationController
   def load_attempt
     @attempt = LoginAttempt.open.find_by_public_param(params[:id])
     if @attempt&.started_in_browser?(cookies.signed[CompletesLogin::ATTEMPT_COOKIE])
-      # Without an app, the second step is a passkey or a backup code.
-      @app_on = @attempt.user.two_factor_on?
+      load_second_factors(@attempt.user)
       return
     end
 

@@ -84,17 +84,21 @@ module TwoFactor
       User::BackupCode.activate_pending!(user).tap { |done| notify(user, :backup_codes_replaced) if done }
     end
 
-    # Removes the app. The caller has checked a code. Returns false when the
-    # account needs two-factor sign-in and has no passkey to keep it on.
-    def turn_off!(user)
-      return false if user.two_factor_required? && user.passkeys.active.none?
+    # The last way to do the second step stays when the account needs one.
+    def may_turn_off?(user) = !user.two_factor_required? || user.passkeys.active.exists?
 
+    def may_remove_passkey?(passkey)
+      user = passkey.user
+      !user.two_factor_required? || user.two_factor_on? || user.passkeys.active.where.not(id: passkey.id).exists?
+    end
+
+    # Removes the app. The caller has checked a code and may_turn_off?.
+    def turn_off!(user)
       User::Totp.transaction do
         user.reload_totp&.destroy!
         user.backup_codes.delete_all unless user.needs_second_factor?
       end
       notify(user, :app_removed)
-      true
     end
 
     # Adding a passkey proves it, so the session that added it has two factors
@@ -105,12 +109,6 @@ module TwoFactor
       return if !user.two_factor_required? || user.backup_codes.active.exists?
 
       User::BackupCode.generate_set!(user, active: true)
-    end
-
-    # The last way to do the second step stays when the account needs one.
-    def may_remove_passkey?(passkey)
-      user = passkey.user
-      !user.two_factor_required? || user.two_factor_on? || user.passkeys.active.where.not(id: passkey.id).exists?
     end
 
     # Removes every second factor and signs the member out everywhere. For an

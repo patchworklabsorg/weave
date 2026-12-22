@@ -57,6 +57,24 @@ RSpec.describe "Required two-factor sign-in", type: :request do
       expect(response.parsed_body["redirect_to"]).to eq(two_factor_path)
     end
 
+    it "refuses JSON under /admin" do
+      get "/admin/search", params: { q: "a" }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "gives the session a new id, so a copy of the old cookie stops working" do
+      copy = cookies["_weave_session"]
+      set_up_app(admin)
+      expect(admin.user_sessions.count).to eq(1)
+      get "/admin"
+      expect(response).to have_http_status(:ok)
+
+      cookies["_weave_session"] = copy
+      get "/admin"
+      expect(response).to redirect_to("/login")
+    end
+
     it "lets them sign out" do
       delete logout_path
 
@@ -82,12 +100,18 @@ RSpec.describe "Required two-factor sign-in", type: :request do
     end
 
     it "holds an OAuth authorization until the setup is done" do
-      application = Doorkeeper::Application.create!(name: "Client", redirect_uri: "https://client.example.com/callback", scopes: "profile")
+      application = Doorkeeper::Application.create!(name: "Client", redirect_uri: "https://client.example.com/callback", scopes: "profile",
+                                                    requires_code_of_conduct: false, requires_guardian_consent: false)
       get oauth_authorization_path, params: { client_id: application.uid, redirect_uri: application.redirect_uri, response_type: "code", scope: "profile" }
       expect(response).to redirect_to("/profile/two_factor")
 
       set_up_app(admin)
-      expect(response.body).to include('href="/oauth/authorize?client_id=')
+      link = Nokogiri::HTML(response.body).at_css('a[href^="/oauth/authorize?client_id="]')
+      # Turbo would keep this page's CSP, which blocks the consent form.
+      expect(link["data-turbo"]).to eq("false")
+      get link["href"]
+      expect(response.headers["Content-Security-Policy"]).to include("form-action 'self' https://client.example.com")
+      expect(response.headers["Content-Security-Policy"]).to include("form-action 'self' https://client.example.com")
     end
   end
 
@@ -116,6 +140,25 @@ RSpec.describe "Required two-factor sign-in", type: :request do
       expect(session[:user_id]).to be_nil
     end
 
+    it "offers new backup codes when there are none" do
+      sign_in_via_magic_link(admin, two_factor: false)
+      follow_redirect!
+      post passkey_sign_in_options_path, as: :json
+      post passkey_sign_in_path, params: { credential: passkey_assertion(client, response.parsed_body.fetch("challenge"), user: admin) }
+      get two_factor_path
+
+      expect(response.body).to include("0 backup codes", "Make new codes")
+    end
+
+    it "asks for a backup code when the passkey is compromised" do
+      admin.passkeys.update_all(compromised_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+      sign_in_via_magic_link(admin, two_factor: false)
+      follow_redirect!
+
+      expect(response.body).to include("Enter a backup code", "<details open")
+      expect(response.body).not_to include("Use a passkey")
+    end
+
     it "keeps the last passkey, and makes new backup codes without a code" do
       post passkey_sign_in_options_path, as: :json
       post passkey_sign_in_path, params: { credential: passkey_assertion(client, response.parsed_body.fetch("challenge"), user: admin) }
@@ -132,10 +175,11 @@ RSpec.describe "Required two-factor sign-in", type: :request do
   it "keeps the app of an admin with no passkey" do
     sign_in_via_magic_link(admin, two_factor: false)
     set_up_app(admin)
-    travel 1.minute
-    delete totp_path, params: { otp_code: app_code(admin) }
+    code = User::BackupCode.generate_set!(admin, active: true).first
+    delete totp_path, params: { otp_code: code }
 
     expect(admin).to be_two_factor_on
+    expect(admin.backup_codes.active.count).to eq(10)
     expect(flash[:alert]).to include("Add a passkey")
 
     register_passkey(admin)
@@ -143,6 +187,18 @@ RSpec.describe "Required two-factor sign-in", type: :request do
     delete totp_path, params: { otp_code: app_code(admin) }
     expect(admin).not_to be_two_factor_on
     expect(admin.backup_codes.active.count).to eq(10)
+  end
+
+  it "sends an impersonating admin with one factor to the setup" do
+    owner = create(:user, :owner, :verified)
+    sign_in_via_magic_link(owner)
+    post impersonate_admin_user_path(create(:user, :verified))
+    get profile_path
+    expect(response).to have_http_status(:ok)
+
+    owner.user_sessions.sole.update!(second_factor_at: nil)
+    get profile_path
+    expect(response).to redirect_to(two_factor_path)
   end
 
   it "ends the one-factor session of a member with a passkey who becomes an admin" do

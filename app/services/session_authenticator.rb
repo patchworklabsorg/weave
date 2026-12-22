@@ -34,6 +34,16 @@ class SessionAuthenticator
   # (see User::Session#two_factor_setup_due?).
   def two_factor_setup_due? = user.present? && @record.two_factor_setup_due?
 
+  # When the person behind this cookie last proved who they are: the sign-in,
+  # or a later step-up. Nil during impersonation: the member proved nothing, so
+  # no client may read the admin's sign-in as theirs.
+  def authenticated_at
+    return nil if @session[:admin_id].present?
+
+    owner = User.find_by(id: @session[:user_id])
+    session_record(owner)&.authenticated_at if owner
+  end
+
   private
 
   def find_user
@@ -59,18 +69,6 @@ class SessionAuthenticator
 
     user
   end
-
-  # When the person behind this cookie last proved who they are: the sign-in,
-  # or a later step-up. Nil during impersonation: the member proved nothing, so
-  # no client may read the admin's sign-in as theirs.
-  def authenticated_at
-    return nil if @session[:admin_id].present?
-
-    owner = User.find_by(id: @session[:user_id])
-    session_record(owner)&.authenticated_at if owner
-  end
-
-  private
 
   def session_record(user)
     user.user_sessions.find_by(session_token: @session.id.to_s) if @session.id.present?

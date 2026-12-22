@@ -10,7 +10,7 @@
         <%= render "shared/wordmark", size: :lg, href: nil %>
         <h1 class="font-display text-2xl font-bold text-ink">One more step</h1>
         <p class="text-ink-soft text-sm">
-          <%= @app_on ? "Enter the 6-digit code from your authenticator app" : "Use your passkey" %> to sign in as
+          <%= @instruction %> to sign in as
           <strong class="text-ink break-words"><%= @attempt.user.email %></strong>.
         </p>
       </div>
@@ -30,7 +30,7 @@
         <% end %>
       <% end %>
 
-      <% if @attempt.user.passkeys.active.exists? %>
+      <% if @passkey_on %>
         <div data-passkey-sign-in-target="section" hidden>
           <button type="button" class="btn <%= @app_on ? "btn-secondary" : "btn-primary" %> btn-block"
                   data-passkey-sign-in-target="button" data-action="passkey-sign-in#signIn">
@@ -40,7 +40,7 @@
         <p class="field-error text-center" role="alert" data-passkey-sign-in-target="error" hidden></p>
       <% end %>
 
-      <details>
+      <%= tag.details open: !@app_on && !@passkey_on do %>
         <summary class="link text-sm cursor-pointer">Use a backup code</summary>
         <%= form_with url: login_attempt_path(@attempt), method: :post, data: { controller: "fingerprint submit-once", action: "submit-once#submit", turbo: false }, class: "space-y-4 mt-4" do %>
           <%= hidden_field_tag :fingerprint, "", id: nil, data: { fingerprint_target: "fingerprint" } %>
@@ -53,7 +53,7 @@
           </div>
           <%= submit_tag "Sign in with a backup code", class: "btn btn-secondary btn-block" %>
         <% end %>
-      </details>
+      <% end %>
 
       <p class="text-center text-sm text-ink-soft">
         <%= link_to "Start again", login_path, class: "link" %>

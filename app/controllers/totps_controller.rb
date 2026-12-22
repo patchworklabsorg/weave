@@ -5,6 +5,8 @@
 class TotpsController < ApplicationController
   include ManagesTwoFactor
 
+  # Before require_code, so a refusal does not use a backup code up.
+  before_action :refuse_last_factor, only: [:destroy]
   before_action :require_code, only: [:destroy]
   # An app can give a step-up later, so a session alone must not add one.
   before_action -> { require_step_up(:add_totp, return_to: action_name == "create" ? two_factor_path : totp_path) }, only: [:create, :show, :update]
@@ -29,17 +31,25 @@ class TotpsController < ApplicationController
 
   def update
     result = TwoFactor.finish_setup!(current_user, params[:otp_code], current_session: current_user_session)
-    return show_backup_codes(result) if result.is_a?(Array)
+    if result.is_a?(Array)
+      rotate_session
+      return show_backup_codes(result)
+    end
 
     redirect_to (%i[expired already_on].include?(result) ? two_factor_path : totp_path), alert: ManagesTwoFactor::CODE_ERRORS.fetch(result)
   end
 
   def destroy
-    if TwoFactor.turn_off!(current_user)
-      redirect_to two_factor_path, notice: "The authenticator app is off."
-    else
-      redirect_to two_factor_path, alert: "Your account needs two-factor sign-in. Add a passkey before you turn off your app."
-    end
+    TwoFactor.turn_off!(current_user)
+    redirect_to two_factor_path, notice: "The authenticator app is off."
+  end
+
+  private
+
+  def refuse_last_factor
+    return if TwoFactor.may_turn_off?(current_user)
+
+    redirect_to two_factor_path, alert: "Your account needs two-factor sign-in. Add a passkey before you turn off your app."
   end
 
 end
