@@ -108,7 +108,9 @@ Each app has a trust level (`trust_level`):
 The lists are in `app/services/oauth_app_scopes.rb`. A new scope is closed to
 third-party apps until someone adds it there. Only a superadmin can change the
 trust level of an app. A change to `third_party` revokes every token of the
-app, because a token keeps the scopes it was issued with.
+app, because a token keeps the scopes it was issued with. Weave also refuses a
+token of a third-party app that holds any other scope. An internal app can use
+http on `localhost` too.
 
 ### Who can change which scopes
 

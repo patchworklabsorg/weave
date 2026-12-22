@@ -32,6 +32,7 @@ class Admin::OauthApplicationsController < Admin::BaseController
     if scopes_left? && @application.save
       show_secret_once(["The OAuth application was created. Copy the client secret now. Weave shows it only once.", locked_scopes_notice].compact.join(" "))
     else
+      show_submitted_scopes
       render :new, status: :unprocessable_content
     end
   end
@@ -40,11 +41,17 @@ class Admin::OauthApplicationsController < Admin::BaseController
   end
 
   def update
-    assign_application_params
+    # The lock keeps a scope that someone else saves at the same time, and
+    # checks the scopes against the current trust level.
+    saved = @application.with_lock do
+      assign_application_params
+      scopes_left? && @application.save
+    end
 
-    if scopes_left? && @application.save
+    if saved
       redirect_to admin_oauth_application_path(@application), notice: ["The OAuth application was updated.", locked_scopes_notice].compact.join(" ")
     else
+      show_submitted_scopes
       render :edit, status: :unprocessable_content
     end
   end
@@ -142,8 +149,8 @@ class Admin::OauthApplicationsController < Admin::BaseController
   # hold only some scopes, and a token keeps the scopes it was issued with, so
   # that move revokes every token.
   def trust_level
-    changed = @application.trust_level != params[:trust_level]
-    updated = @application.transaction do
+    updated = @application.with_lock do
+      changed = @application.trust_level != params[:trust_level]
       @application.update(trust_level: params.require(:trust_level)).tap do |saved|
         OauthAuthorizations.revoke_all!(@application) if saved && changed && @application.third_party?
       end
@@ -215,7 +222,9 @@ class Admin::OauthApplicationsController < Admin::BaseController
     if attributes.key?(:scopes)
       @submitted_scopes = attributes[:scopes].to_s.split.uniq
       existing = @application.scopes.to_a
-      allowed = allowed_scopes
+      # A scope that the server does not know (a typo, or one that Weave
+      # dropped) is not locked: the editor can remove it.
+      allowed = allowed_scopes | (existing - Doorkeeper.config.scopes.to_a.map(&:to_s))
       attributes[:scopes] = OauthAppScopes.merge_edit(submitted: @submitted_scopes, existing:, allowed:).join(" ")
       @locked_scopes = ((@submitted_scopes - existing) | (existing - @submitted_scopes)) - allowed
     end
@@ -232,6 +241,12 @@ class Admin::OauthApplicationsController < Admin::BaseController
 
     @application.errors.add(:scopes, "can't be set to #{@submitted_scopes.to_sentence}: unknown, or not yours to change")
     false
+  end
+
+  # A form with an error shows what the editor typed, not the merged scopes. An
+  # empty field would save as "every user scope" on the next submit.
+  def show_submitted_scopes
+    @application.scopes = @submitted_scopes.join(" ") if @submitted_scopes
   end
 
   # Names the scopes that the form tried to change and could not.

@@ -39,6 +39,14 @@ RSpec.describe "Admin OAuth application scopes", type: :request do
       expect(application.reload.scopes.to_a).to contain_exactly("profile", "email")
     end
 
+    it "can remove an unknown scope that the app already has" do
+      application.update!(scopes: "profile emial")
+      update_scopes("profile")
+
+      expect(application.reload.scopes.to_a).to eq(["profile"])
+      expect(flash[:notice]).to eq("The OAuth application was updated.")
+    end
+
     it "names an unknown scope and does not save it" do
       update_scopes("profile emial")
 
@@ -52,6 +60,8 @@ RSpec.describe "Admin OAuth application scopes", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("introspect and emial")
+      field = Nokogiri::HTML(response.body).at_css("#doorkeeper_application_scopes")
+      expect(field["value"]).to eq("introspect emial")
       expect(application.reload.scopes.to_a).to eq(["profile"])
     end
 

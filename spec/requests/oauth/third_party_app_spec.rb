@@ -49,6 +49,19 @@ RSpec.describe "Third-party OAuth app", type: :request do
     expect(response.body).not_to include("oauth-permissions")
   end
 
+  # A token issued while the app became third-party can miss the revocation.
+  it "can't use a token with a scope that a third-party app may not have" do
+    token = Doorkeeper::AccessToken.create!(application:, resource_owner_id: member.id, scopes: "openid admin", expires_in: 2.hours)
+    read = -> { get oauth_userinfo_path, headers: { "Authorization" => "Bearer #{token.plaintext_token}" } }
+
+    read.call
+    expect(response).to have_http_status(:unauthorized)
+
+    application.update!(trust_level: "internal")
+    read.call
+    expect(response).to have_http_status(:ok)
+  end
+
   it "can't mint an app token with a scope it does not have" do
     %w[directory fulfillment quilt stash introspect admin].each do |scope|
       app_token(scope)
