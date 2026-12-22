@@ -28,19 +28,26 @@ RSpec.describe RemindVerificationCallsJob do
   def recipients_at(time) = run_at(time).flat_map(&:to)
 
   it "emails the member and the verifier the day before and 15 minutes before, once each" do
-    both = [member.email, verifier.email]
+    checks = { 1441 => 0, 1440 => 2, 1439 => 0, 16 => 0, 15 => 2, 14 => 0 }
+    sent = checks.keys.index_with { |minutes| recipients_at(call_at - minutes.minutes) }
 
-    expect(recipients_at(call_at - 24.hours - 1.minute)).to be_empty
-    expect(recipients_at(call_at - 24.hours)).to match_array(both)
-    expect(recipients_at(call_at - 23.hours)).to be_empty
-    expect(recipients_at(call_at - 16.minutes)).to be_empty
-    expect(recipients_at(call_at - 15.minutes)).to match_array(both)
-    expect(recipients_at(call_at - 14.minutes)).to be_empty
+    expect(sent.transform_values(&:size)).to eq(checks)
+    expect(sent.values_at(1440, 15)).to all(contain_exactly(member.email, verifier.email))
+  end
+
+  it "records each reminder on the attempt" do
+    run_at(call_at - 24.hours)
+    run_at(call_at - 15.minutes)
+
+    data = verification.events.where(kind: "call_reminder_sent").map(&:data)
+    expect(data).to match([
+                            a_hash_including("reminder" => "day_before", "at" => call_at.iso8601, "parties" => %w[member verifier]),
+                            a_hash_including("reminder" => "soon", "at" => call_at.iso8601, "parties" => %w[member verifier])
+                          ])
+  end
+
+  it "sends nothing for a call that already started" do
     expect(recipients_at(call_at + 1.minute)).to be_empty
-
-    events = verification.events.where(kind: "call_reminder_sent")
-    expect(events.map { |event| event.data["reminder"] }).to eq(%w[day_before soon])
-    expect(events.first.data["parties"]).to eq(%w[member verifier])
   end
 
   it "emails the guardian who consented for a member under 18" do
