@@ -23,6 +23,48 @@ RSpec.describe "Identity verification pages", type: :request do
     expect(response.media_type).to eq("application/json")
   end
 
+  describe "the recently closed list" do
+    let(:replaced) { create(:verification, user: member, status: "needs_resubmission", resubmission_note: "Blurry") }
+
+    before { sign_in_via_magic_link(verifier) }
+
+    def recently_closed
+      get identity_verifications_path
+      section = response.parsed_body.css("section.card").find { |card| card.at_css("h2").text == "Recently closed" }
+      section.css("a.mono").map(&:text)
+    end
+
+    it "leaves out an attempt that a newer pass replaced, and the newer page still links to it" do
+      passed = create(:verification, :verified, user: member, previous_attempt: replaced)
+
+      expect(recently_closed).to eq([passed.public_id])
+
+      get identity_verification_path(passed)
+      expect(response.body).to include(identity_verification_path(replaced))
+    end
+
+    it "leaves out an attempt while the newer one is still open" do
+      create(:verification, user: member, previous_attempt: replaced)
+
+      expect(recently_closed).to be_empty
+    end
+
+    it "keeps an attempt that nothing replaced" do
+      rejected = create(:verification, user: member, status: "needs_resubmission", resubmission_note: "Blurry")
+      passed = create(:verification, :verified)
+
+      expect(recently_closed).to contain_exactly(rejected.public_id, passed.public_id)
+    end
+
+    it "keeps a replaced attempt with an open escalation in the lead's list" do
+      escalated = create(:verification, :failed, user: member, escalated_at: 1.hour.ago)
+      create(:verification, user: member, previous_attempt: escalated)
+
+      expect(recently_closed).to be_empty
+      expect(response.body).to include(identity_verification_path(escalated))
+    end
+  end
+
   describe "access" do
     # The end of pre-review seals the image (see IdDocumentVault).
     before { active_key_set_without_holders }
