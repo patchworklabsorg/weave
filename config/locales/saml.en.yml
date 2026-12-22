@@ -1,0 +1,17 @@
+# Text for SAML service providers (see docs/SAML.md). Keep it in ASD-STE100
+# Simplified Technical English.
+en:
+  activerecord:
+    attributes:
+      doorkeeper/application/saml_service_provider:
+        entity_id: "Entity ID"
+        acs_url: "ACS URL"
+        attribute_keys: "Attributes"
+  saml:
+    metadata_import:
+      blank: "Paste the metadata XML or choose a file."
+      too_large: "The metadata is larger than 1 MB."
+      not_xml: "Weave can't read this metadata. It must be valid XML without a document type."
+      no_service_provider: "The metadata has no service provider (SPSSODescriptor)."
+      several_service_providers: "The metadata has more than one entity. Use a file with one service provider."
+      no_post_binding: "The service provider has no ACS URL with the HTTP-POST binding."

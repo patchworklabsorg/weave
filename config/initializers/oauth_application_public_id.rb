@@ -11,6 +11,9 @@ Rails.application.config.to_prepare do
   Doorkeeper::Application.include OauthApplicationLauncher
   # The patch the app belongs to (see OauthApplicationPatchLink).
   Doorkeeper::Application.include OauthApplicationPatchLink
+  # The SAML side of an app that signs members in through SAML (see
+  # OauthApplicationSaml).
+  Doorkeeper::Application.include OauthApplicationSaml
   # Who made the app, and the scopes it may have (see OauthApplicationTrust).
   Doorkeeper::Application.include OauthApplicationTrust
   # How Weave ends the app's own sessions (see docs/SESSION_REVOKERS.md). The

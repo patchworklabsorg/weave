@@ -1,0 +1,24 @@
+<%# The SAML settings of an app, in place of the OAuth credentials. %>
+<div id="saml" class="card">
+  <div class="card-header">
+    <h2 class="card-title">SAML</h2>
+  </div>
+  <div class="card-body">
+    <dl class="dl dl-stack">
+      <%= dl_row("Status") { badge(service_provider.enabled? ? "Enabled" : "Disabled", tone: service_provider.enabled? ? :success : :danger) } %>
+      <%= dl_row("Entity ID") { copy_button(service_provider.entity_id, label: "Copy entity ID") } %>
+      <%= dl_row("ACS URL") { copy_button(service_provider.acs_url, label: "Copy ACS URL") } %>
+      <%= dl_row("Attributes") do %>
+        <% if service_provider.attribute_keys.any? %>
+          <span class="flex flex-wrap gap-1">
+            <% service_provider.attribute_keys.each do |key| %>
+              <%= badge key, tone: :teal %>
+            <% end %>
+          </span>
+        <% else %>
+          <span class="text-ink-faint">None. The app gets only the Weave ID.</span>
+        <% end %>
+      <% end %>
+    </dl>
+  </div>
+</div>
