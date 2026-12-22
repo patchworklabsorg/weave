@@ -37,7 +37,8 @@ module AccountMerges
     "UserAddress"               => { owner: "addressable", key: %w[address_type] },
     "SocialProfile"             => { owner: "user", key: %w[provider] },
     "FunderConsent"             => { owner: "user", key: %w[funder] },
-    "GroupGrant"                => { owner: "grantee", key: %w[group_id permission] }
+    "GroupGrant"                => { owner: "grantee", key: %w[group_id permission] },
+    "AppOwner"                  => { owner: "user", key: %w[application_id] }
   }.freeze
 
   # Empty fields of the survivor that take the duplicate's value.
