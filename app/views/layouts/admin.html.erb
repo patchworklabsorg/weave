@@ -3,6 +3,9 @@
   <head>
     <title><%= [content_for(:title), "Admin", "Weave"].compact_blank.join(" · ") %></title>
     <meta name="robots" content="noindex">
+    <%# Some pages record that staff saw a member's details (SensitiveDataAccess).
+        A hover on a link must not load them. %>
+    <meta name="turbo-prefetch" content="false">
     <%= render "shared/head" %>
   </head>
 

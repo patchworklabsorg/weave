@@ -199,6 +199,8 @@ class User < ApplicationRecord
   has_many :takeout_requests, dependent: :destroy
   has_many :dormancy_warnings, dependent: :delete_all
   has_many :funder_consents, dependent: :delete_all
+  # When staff saw this member's sensitive details, and why.
+  has_many :sensitive_data_accesses, dependent: :delete_all
 
   # The Knot: the one-way hash set of this member's IDs (see Knot). It stays
   # after the account is deleted. The deletion pipeline calls

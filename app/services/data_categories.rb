@@ -61,7 +61,7 @@ module DataCategories
                  source_models: %w[User EmailAddress UserAddress User::Session User::MagicLink User::Passkey Ahoy::Visit
                                    Ahoy::Message Group::Membership ApplicationAccessGrant ApplicationRoleAssignment PatchRoleAssignment AccessRequest
                                    Doorkeeper::AccessGrant Doorkeeper::AccessToken TakeoutRequest DormancyWarning
-                                   ThreadCount::Entry FunderConsent PaperTrail::Version]),
+                                   ThreadCount::Entry FunderConsent SensitiveDataAccess PaperTrail::Version]),
     Category.new(key: "guardian_contact", outcome: "deleted", exportable: true,
                  source_models: %w[GuardianConsent]),
     Category.new(key: "demographics", outcome: "folded", exportable: false,

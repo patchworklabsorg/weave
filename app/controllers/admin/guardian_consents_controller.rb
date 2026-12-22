@@ -8,6 +8,8 @@ class Admin::GuardianConsentsController < Admin::BaseController
 
   def index
     @queue = GuardianConsent.needs_review.includes(:user).order(:granted_at)
+    # The queue shows each guardian's name and email.
+    SensitiveDataAccess.record_routine!(admin: current_user, users: @queue.map(&:user), reason: :guardian_consent)
     @recent = GuardianConsent.where.not(reviewed_at: nil).where.not(user_id: nil).includes(:user, :reviewed_by)
                              .order(reviewed_at: :desc)
     @recent = @recent.where(user_id: User.search(params[:search]).select(:id)) if params[:search].present?

@@ -76,7 +76,8 @@ RSpec.describe "Admin user management permissions", type: :request do
         expect(UserRole.count).to eq(0)
       end
 
-      it "can change a member's legal name" do
+      it "can change a member's legal name after breaking the glass" do
+        SensitiveDataAccess.create!(user: member, admin:, reason: "The member asked for a change")
         update_user(member, legal_first_name: "Jonathan", legal_last_name: "Dorian")
 
         expect(member.reload).to have_attributes(legal_first_name: "Jonathan", legal_last_name: "Dorian")

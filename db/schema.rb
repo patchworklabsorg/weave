@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_030100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -1087,6 +1087,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_030100) do
     t.index ["residency_check_id"], name: "index_sealed_residency_documents_on_residency_check_id", unique: true
   end
 
+  create_table "sensitive_data_accesses", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "admin_id"
+    t.text "reason", null: false
+    t.boolean "automatic", default: false, null: false
+    t.datetime "created_at", null: false
+    t.index ["admin_id"], name: "index_sensitive_data_accesses_on_admin_id"
+    t.index ["user_id", "created_at"], name: "index_sensitive_data_accesses_on_user_id_and_created_at"
+  end
+
   create_table "service_key_usages", force: :cascade do |t|
     t.bigint "service_key_id", null: false
     t.string "request_path"
@@ -1570,6 +1580,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_030100) do
   add_foreign_key "sealed_id_documents", "verifications"
   add_foreign_key "sealed_residency_documents", "key_custody_key_sets", column: "key_set_id"
   add_foreign_key "sealed_residency_documents", "residency_checks"
+  add_foreign_key "sensitive_data_accesses", "users", column: "admin_id", on_delete: :nullify
+  add_foreign_key "sensitive_data_accesses", "users", on_delete: :cascade
   add_foreign_key "service_key_usages", "service_keys"
   add_foreign_key "service_keys", "services"
   add_foreign_key "service_keys", "users", column: "created_by_id"

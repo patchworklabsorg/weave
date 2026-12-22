@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Admin::UsersController < Admin::BaseController
+  # Shown and changed only after the admin breaks the glass (see
+  # SensitiveDataAccess).
+  SENSITIVE_FIELDS = %i[legal_first_name legal_last_name phone_number birthday].freeze
+
   before_action :set_user, only: [:show, :edit, :update, :impersonate, :regen_pid, :invite_to_slack, :code_of_conduct_exemption]
   before_action :ensure_can_view_user, only: [:show]
   before_action :ensure_can_manage_user, only: [:edit, :update, :regen_pid]
@@ -9,7 +13,7 @@ class Admin::UsersController < Admin::BaseController
   before_action :require_superadmin, only: [:regen_pid, :code_of_conduct_exemption]
   skip_before_action :authenticate_user!, only: [:stop_impersonating]
   skip_before_action :require_admin, only: [:stop_impersonating]
-  helper_method :admin_permissions_for
+  helper_method :admin_permissions_for, :glass_broken?, :open_access
 
   def index
     @users = User.all
@@ -19,6 +23,7 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def show
+    @sensitive_data_accesses = @user.sensitive_data_accesses.includes(:admin).recent_first.limit(50)
     @impersonations = Impersonation.where(user: @user).includes(:admin).recent_first.limit(50)
     @impersonation_action_counts = Impersonation::Action.where(impersonation: @impersonations).group(:impersonation_id).count
     @shipping_address_reads = LockboxAudit.shipping_address_reads.where(subject: @user).includes(:viewer).recent_first.limit(50)
@@ -52,9 +57,9 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def update
-    @user.assign_attributes(user_params)
+    @user.assign_attributes(glass_broken? ? user_params : user_params.reject { |key, _| sensitive_field?(key) })
 
-    if assign_privileged_attributes && @user.valid? && reset_directory_password && @user.save
+    if sensitive_fields_allowed? && assign_privileged_attributes && @user.valid? && reset_directory_password && @user.save
       # Pushed from here, not a model callback, so the Slack sync's own
       # writes are not sent back to Slack.
       PushSlackProfileFieldsJob.perform_later(@user.id) if @user.slack_profile_fields_need_push?
@@ -160,6 +165,29 @@ class Admin::UsersController < Admin::BaseController
 
     redirect_to admin_users_path, alert: "Only superadmins can perform this action"
   end
+
+  # The admin may see @user's sensitive details now: their own, or a member's
+  # after a manual break-glass in the last day.
+  def glass_broken? = @user == current_user || open_access.present?
+
+  def open_access
+    return @open_access if defined?(@open_access)
+
+    @open_access = SensitiveDataAccess.open_for(admin: current_user, user: @user)
+  end
+
+  # The edit form leaves these fields out while the glass is not broken, so
+  # they arrive only when the access ended while the form was open.
+  def sensitive_fields_allowed?
+    return true if glass_broken? || params[:user].keys.none? { |key| sensitive_field?(key) }
+
+    @user.errors.add(:base, "Your access to the sensitive details ended, so nothing was saved. Break the glass on the user page again.")
+    false
+  end
+
+  # Also the parts of a date, for example "birthday(1i)", which permit lets
+  # through with the field.
+  def sensitive_field?(key) = SENSITIVE_FIELDS.include?(key.to_s[/\A[^(]*/].to_sym)
 
   def admin_permissions_for(user)
     UserAdminPermissions.new(current_user, user)
