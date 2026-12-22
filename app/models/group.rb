@@ -86,7 +86,7 @@ class Group < ApplicationRecord
   has_many :effective_users, through: :effective_memberships, source: :user
   # Managers approve access requests for the group (see GroupPolicy).
   has_many :manager_memberships, -> { active.role_manager }, class_name: "Group::Membership", inverse_of: :group, dependent: nil
-  has_many :managers, through: :manager_memberships, source: :user
+  has_many :managers, through: :manager_memberships, source: :user, dependent: :destroy
   has_many :access_requests, dependent: nil
   has_many :application_access_grants, as: :grantee, dependent: :destroy
   has_many :application_role_assignments, as: :assignee, dependent: :destroy
@@ -165,6 +165,7 @@ class Group < ApplicationRecord
   end
 
   def team_has_no_app_links
+    GroupGraph.lock!
     Group.lock.where(id:).pick(:id)
     return unless linked_to_apps?
 

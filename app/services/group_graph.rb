@@ -74,6 +74,7 @@ module GroupGraph
       ApplicationRecord.transaction(requires_new: true) do
         lock!
         result = with_current(batch, &)
+        check_nestings! if batch.graph
         ancestor_ids = batch.graph ? rebuild_closures! : []
         revoke_lost_access(rebuild_memberships!(user_ids: batch.user_ids, group_ids: ancestor_ids))
         result
@@ -81,10 +82,12 @@ module GroupGraph
     end
 
     # Rebuilds everything, and returns the rows that were wrong. They come
-    # from a write that went around .mutate!.
+    # from a write that went around .mutate!, which can also leave a nesting
+    # that breaks a rule: it is removed, so it can't stop the repair.
     def rebuild_all!
       ApplicationRecord.transaction do
         lock!
+        bad_nestings.delete_all
         closures = rebuild_closures!.map do |group_id|
           Change.new(kind: :closure, id: nil, user_id: nil, group_id:, expires_at: nil, direct: nil, lost: false)
         end
@@ -114,7 +117,6 @@ module GroupGraph
     # Weave has a few dozen groups, so the closure is always built whole.
     # Returns the ids of the groups that contain something else than before.
     def rebuild_closures!
-      check_nestings!
       before = GroupClosure.pluck(:ancestor_id, :descendant_id, :depth)
       after = connection.select_rows(CLOSURE_SQL)
       check_depth!(after)
@@ -130,8 +132,14 @@ module GroupGraph
     # GroupNesting and Group check the same rules for a form message. This one
     # runs under the lock, so two changes at once can't break them together.
     def check_nestings!
-      bad = GroupNesting.joins("JOIN groups child ON child.id = child_group_id JOIN groups parent ON parent.id = parent_group_id").where(BAD_NESTING_SQL)
-      raise Error, "An access group can't go inside a team, and nothing goes inside a system or a deleted group." if bad.exists?
+      return if bad_nestings.none?
+
+      raise Error, "An access group can't go inside a team, and nothing goes inside a system or a deleted group."
+    end
+
+    def bad_nestings
+      GroupNesting.where(id: GroupNesting.joins("JOIN groups child ON child.id = child_group_id JOIN groups parent ON parent.id = parent_group_id")
+                                         .where(BAD_NESTING_SQL).select(:id))
     end
 
     # The walk stops one step past the limit, so a cycle ends up here too.
