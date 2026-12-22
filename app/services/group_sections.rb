@@ -4,7 +4,7 @@
 # access groups, so each app gets its own section and the list stays short.
 #
 # A manual group that several apps use is in the section of each of them. A
-# system group is only in the system section, whichever apps use it. A group
+# system group is only in the system section, whichever apps use it. An access group
 # inside a group that an app uses opens the app too, so it is in that section.
 class GroupSections
   # `folded` sections start closed on the page.
