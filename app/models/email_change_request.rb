@@ -20,11 +20,11 @@
 #  cancelled_at               :datetime
 #  completed_at               :datetime
 #  expires_at                 :datetime         not null
-#  new_email                  :string           not null
+#  new_email_ciphertext       :text             not null
 #  new_email_token_bidx       :string
 #  new_email_token_ciphertext :text
 #  new_email_verified_at      :datetime
-#  old_email                  :string           not null
+#  old_email_ciphertext       :text             not null
 #  old_email_token_bidx       :string           not null
 #  old_email_token_ciphertext :text             not null
 #  old_email_verified_at      :datetime
