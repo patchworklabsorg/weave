@@ -35,6 +35,9 @@ class Admin::OauthApplicationPolicy < Admin::BasePolicy
 
   def access_request_group? = manage_access?
 
+  # An owner decides which groups the app sees (see AppOwner).
+  def manage_owners? = superadmin?
+
   # The session revoker: a call sends member data out of Weave.
   def manage_revoker? = superadmin?
 

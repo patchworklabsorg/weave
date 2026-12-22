@@ -1,4 +1,5 @@
 <%# The owners of the app (AppOwner), and the page where they link groups. %>
+<% can_change = admin_policy(@application).manage_owners? %>
 <section id="owners" class="card lg:col-span-2">
   <div class="card-header">
     <div class="min-w-0 flex-1">
@@ -7,7 +8,7 @@
         Owners link groups to this app and choose the names it sees for them. They need the "Link to apps" permission on each group, and they change no other setting.
       </p>
     </div>
-    <% if current_user.superadmin? %>
+    <% if can_change %>
       <%= link_to "Open the owners' page", app_access_path(@application), class: "btn btn-secondary btn-sm" %>
     <% end %>
   </div>
@@ -21,7 +22,7 @@
               <%= link_to owner.user.full_name, admin_user_path(owner.user), class: "record-title link-quiet" %>
               <span class="record-meta"><%= owner.user.email %></span>
             </div>
-            <% if current_user.superadmin? %>
+            <% if can_change %>
               <div class="record-actions">
                 <%= button_to "Remove", admin_oauth_application_owner_path(@application, owner), method: :delete, class: "btn btn-danger btn-sm",
                     data: { turbo_confirm: "#{owner.user.full_name} will no longer manage the groups of #{@application.name}. Continue?" } %>
@@ -34,7 +35,7 @@
       <p class="text-sm text-ink-soft">This app has no owner. Superadmins manage its groups.</p>
     <% end %>
 
-    <% if current_user.superadmin? %>
+    <% if can_change %>
       <%= form_with scope: :owner, url: admin_oauth_application_owners_path(@application), class: "well flex items-end gap-2" do |form| %>
         <div class="field-group flex-1 min-w-0">
           <%= form.label :email, "Add an owner by email", class: "field-label" %>

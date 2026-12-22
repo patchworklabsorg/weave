@@ -4,7 +4,7 @@
 # decides which groups the app sees.
 class Admin::OauthApplicationOwnersController < Admin::BaseController
   before_action :set_application
-  before_action :require_superadmin
+  before_action { authorize @application, :manage_owners? }
 
   def create
     user = User.find_for_any_email(params.require(:owner).permit(:email)[:email])
@@ -32,10 +32,6 @@ class Admin::OauthApplicationOwnersController < Admin::BaseController
 
   def back(**) = redirect_to(admin_oauth_application_path(@application, anchor: "owners"), **)
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_oauth_application_path(@application), alert: "Only a superadmin can change the owners of an app."
-  end
+  def refusal(_query) = [admin_oauth_application_path(@application), "Only a superadmin can change the owners of an app."]
 
 end

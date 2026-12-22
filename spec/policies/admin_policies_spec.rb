@@ -92,6 +92,7 @@ RSpec.describe "Admin policies" do # rubocop:disable RSpec/DescribeClass
     expect(allowed(policy, app, :manage_access?)).to eq(SUPERADMINS)
     expect(allowed(policy, app, :trust_level?)).to eq(SUPERADMINS)
     expect(allowed(policy, app, :regenerate_secret?)).to eq(SUPERADMINS)
+    expect(allowed(policy, app, :manage_owners?)).to eq(SUPERADMINS)
     expect(allowed(policy, app, :destroy?)).to eq([:owner])
   end
 
