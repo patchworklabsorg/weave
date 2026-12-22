@@ -110,6 +110,22 @@ third-party apps until someone adds it there. Only a superadmin can change the
 trust level of an app. A change to `third_party` revokes every token of the
 app, because a token keeps the scopes it was issued with.
 
+### Who can change which scopes
+
+`OauthApplicationPolicy#allowed_scopes` gives the scopes that an editor can add
+or remove: every scope for a superadmin, and every scope but `introspect` for
+an admin. The other scopes are locked. Each edit saves:
+
+```
+final = (submitted ∩ allowed) ∪ (existing − allowed)
+```
+
+So an editor can't add a locked scope, and can't remove one that the app has.
+Weave saves the rest of the form and names the locked scopes in the notice. If
+every submitted scope is refused, Weave does not save the form, because an
+empty scopes field allows every user scope. A scope in
+`OauthAppScopes::CONSOLE_ONLY` is valid, but no form can add or remove it.
+
 The `profile` scope also includes `pronouns`, a non-standard claim (a free-text
 string such as `they/them`). It is in the ID token and the userinfo response.
 It is omitted when the user has not set pronouns.

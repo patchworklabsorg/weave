@@ -14,16 +14,30 @@ module OauthAppScopes
   # (directory, fulfillment, quilt, stash, introspect).
   THIRD_PARTY = (DEVELOPER + %w[slack groups roles]).freeze
 
+  # Only a superadmin adds or removes these on an app. `introspect` lets an app
+  # read the tokens of other apps.
+  SUPERADMIN_ONLY = %w[introspect].freeze
+
+  # Valid scopes that nobody can add or remove in a form, only from the
+  # console. None yet.
+  CONSOLE_ONLY = [].freeze
+
   class << self
+    # Every scope that a form can add or remove.
+    def assignable = Doorkeeper.config.scopes.to_a.map(&:to_s) - CONSOLE_ONLY
+
+    # The scopes of an app after an edit by someone who may change only the
+    # `allowed` scopes. Every other scope is locked: it stays if the app has
+    # it, and a forged one is dropped.
+    def merge_edit(submitted:, existing:, allowed:)
+      (Array(submitted).map(&:to_s) & allowed) | (existing.map(&:to_s) - allowed)
+    end
+
     # The scopes of the list that a third-party app may not have.
     def refused_for_third_party(scopes) = scopes.map(&:to_s) - THIRD_PARTY
 
     # What a developer's edit gives: they change only the DEVELOPER scopes.
-    # A scope an admin added stays, and a forged one is dropped.
-    def merge_developer_edit(submitted:, existing:)
-      chosen = DEVELOPER & Array(submitted).map(&:to_s)
-      chosen + (existing.map(&:to_s) - DEVELOPER)
-    end
+    def merge_developer_edit(submitted:, existing:) = merge_edit(submitted:, existing:, allowed: DEVELOPER)
 
   end
 end

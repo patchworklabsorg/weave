@@ -7,6 +7,8 @@ class Admin::OauthApplicationsController < Admin::BaseController
   # the app (an `introspect` app included). Only a superadmin may get one.
   before_action :require_superadmin_for_secret, only: [:regenerate_secret]
 
+  helper_method :allowed_scopes
+
   def index
     @applications = Doorkeeper::Application.order(created_at: :desc)
     return if params[:search].blank?
@@ -24,10 +26,11 @@ class Admin::OauthApplicationsController < Admin::BaseController
   end
 
   def create
-    @application = Doorkeeper::Application.new(application_params)
+    @application = Doorkeeper::Application.new
+    assign_application_params
 
-    if introspect_change_allowed? && @application.save
-      show_secret_once("The OAuth application was created. Copy the client secret now. Weave shows it only once.")
+    if scopes_left? && @application.save
+      show_secret_once(["The OAuth application was created. Copy the client secret now. Weave shows it only once.", locked_scopes_notice].compact.join(" "))
     else
       render :new, status: :unprocessable_content
     end
@@ -37,10 +40,10 @@ class Admin::OauthApplicationsController < Admin::BaseController
   end
 
   def update
-    @application.assign_attributes(application_params)
+    assign_application_params
 
-    if introspect_change_allowed? && @application.save
-      redirect_to admin_oauth_application_path(@application), notice: "The OAuth application was updated."
+    if scopes_left? && @application.save
+      redirect_to admin_oauth_application_path(@application), notice: ["The OAuth application was updated.", locked_scopes_notice].compact.join(" ")
     else
       render :edit, status: :unprocessable_content
     end
@@ -140,8 +143,12 @@ class Admin::OauthApplicationsController < Admin::BaseController
   # that move revokes every token.
   def trust_level
     changed = @application.trust_level != params[:trust_level]
-    if @application.update(trust_level: params.require(:trust_level))
-      OauthAuthorizations.revoke_all!(@application) if changed && @application.third_party?
+    updated = @application.transaction do
+      @application.update(trust_level: params.require(:trust_level)).tap do |saved|
+        OauthAuthorizations.revoke_all!(@application) if saved && changed && @application.third_party?
+      end
+    end
+    if updated
       redirect_to admin_oauth_application_path(@application),
                   notice: @application.third_party? ? "This app is now a third-party app. Members must authorize it again." : "This app is now an internal app."
     else
@@ -200,16 +207,36 @@ class Admin::OauthApplicationsController < Admin::BaseController
     redirect_to admin_oauth_application_path(@application), alert: "Only a superadmin can regenerate a client secret."
   end
 
-  # The `introspect` scope lets an app read the tokens of other apps, so only a
-  # superadmin may add or remove it. Other scopes stay open to any admin.
-  def introspect_change_allowed?
-    return true if current_user.superadmin?
+  # Assigns the form. The editor changes only the scopes that
+  # OauthApplicationPolicy#allowed_scopes gives them. The others are locked:
+  # one that the app has stays, and one that it does not have is not added.
+  def assign_application_params
+    attributes = application_params
+    if attributes.key?(:scopes)
+      @submitted_scopes = attributes[:scopes].to_s.split.uniq
+      existing = @application.scopes.to_a
+      allowed = allowed_scopes
+      attributes[:scopes] = OauthAppScopes.merge_edit(submitted: @submitted_scopes, existing:, allowed:).join(" ")
+      @locked_scopes = ((@submitted_scopes - existing) | (existing - @submitted_scopes)) - allowed
+    end
+    @application.assign_attributes(attributes)
+  end
 
-    before = Doorkeeper::OAuth::Scopes.from_string(@application.scopes_was.to_s).exists?("introspect")
-    return true if before == @application.scopes.exists?("introspect")
+  def allowed_scopes = OauthApplicationPolicy.new(current_user, @application).allowed_scopes
 
-    @application.errors.add(:base, "Only a superadmin can add or remove the introspect scope.")
+  # Doorkeeper lets an app with an empty scopes field ask for every user scope.
+  # So a form whose scopes are all refused is an error: to save it with none
+  # would give the app more than the form asked for.
+  def scopes_left?
+    return true if @submitted_scopes.blank? || @application.scopes.any?
+
+    @application.errors.add(:scopes, "can't be set to #{@submitted_scopes.to_sentence}: unknown, or not yours to change")
     false
+  end
+
+  # Names the scopes that the form tried to change and could not.
+  def locked_scopes_notice
+    "These scopes did not change, because they are unknown or not yours to change: #{@locked_scopes.to_sentence}." if @locked_scopes.present?
   end
 
   # Finds the app by its public id only. A numeric database id is a 404.
