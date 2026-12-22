@@ -257,9 +257,10 @@
 #                                   admin_patch GET    /admin/patches/:id(.:format)                                                                      admin/patches#show
 #                                               PATCH  /admin/patches/:id(.:format)                                                                      admin/patches#update
 #                                               PUT    /admin/patches/:id(.:format)                                                                      admin/patches#update
-#                   role_admin_group_membership PATCH  /admin/groups/:group_id/memberships/:id/role(.:format)                                            admin/group_memberships#role
 #                       admin_group_memberships POST   /admin/groups/:group_id/memberships(.:format)                                                     admin/group_memberships#create
 #                        admin_group_membership DELETE /admin/groups/:group_id/memberships/:id(.:format)                                                 admin/group_memberships#destroy
+#                            admin_group_grants POST   /admin/groups/:group_id/grants(.:format)                                                          admin/group_grants#create
+#                             admin_group_grant DELETE /admin/groups/:group_id/grants/:id(.:format)                                                      admin/group_grants#destroy
 #                          admin_group_nestings POST   /admin/groups/:group_id/nestings(.:format)                                                        admin/group_nestings#create
 #                           admin_group_nesting PATCH  /admin/groups/:group_id/nestings/:id(.:format)                                                    admin/group_nestings#update
 #                                               PUT    /admin/groups/:group_id/nestings/:id(.:format)                                                    admin/group_nestings#update

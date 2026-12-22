@@ -10,6 +10,33 @@
 #
 # A `recursive` grant also covers every group inside the group. A grant is not
 # a membership: its holder does not have to be in the group.
+# == Schema Information
+#
+# Table name: group_grants
+# Database name: primary
+#
+#  id            :bigint           not null, primary key
+#  expires_at    :datetime
+#  grantee_type  :string           not null
+#  permission    :string           not null
+#  recursive     :boolean          default(FALSE), not null
+#  created_at    :datetime         not null
+#  updated_at    :datetime         not null
+#  created_by_id :bigint
+#  grantee_id    :bigint           not null
+#  group_id      :bigint           not null
+#
+# Indexes
+#
+#  index_group_grants_on_created_by_id  (created_by_id)
+#  index_group_grants_on_grantee        (grantee_type,grantee_id)
+#  index_group_grants_uniqueness        (group_id,grantee_type,grantee_id,permission) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (group_id => groups.id) ON DELETE => cascade
+#
 class GroupGrant < ApplicationRecord
   include EncodedIds::HashidIdentifiable
   set_public_id_prefix :ggr
