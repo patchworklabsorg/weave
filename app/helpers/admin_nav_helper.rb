@@ -127,6 +127,7 @@ module AdminNavHelper
   def system_links(user)
     [
       NavLink.new("Dashboard", admin_root_path, :layout_dashboard, "admin home", %w[admin/dashboard], false),
+      admin_nav_entry("Audit log", admin_audit_log_path, :scroll_text, "admin activity reason changes who", %w[audit_logs], :admin),
       admin_nav_entry("OAuth apps", admin_oauth_applications_path, :app_window, "admin applications clients",
                       %w[oauth_applications oauth_application_roles oauth_application_role_assignments oauth_application_access_grants],
                       :admin),

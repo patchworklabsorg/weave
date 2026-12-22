@@ -189,13 +189,17 @@ class ApplicationController < ActionController::Base
 
   # While an admin impersonates a user, record changes are the admin's: the
   # version names the admin and points to the impersonation, so the
-  # Impersonation row shows everything the admin did.
+  # Impersonation row shows everything the admin did. The impersonated user is
+  # on that row.
   def user_for_paper_trail
     impersonating? ? session[:admin_id] : current_user&.id
   end
 
+  # Every version also says where the request came from.
   def info_for_paper_trail
-    impersonating? ? { impersonation_id: session[:impersonation_id] } : {}
+    info = { ip: request.remote_ip, user_agent: request.user_agent.to_s.first(255).presence }
+    info[:impersonation_id] = session[:impersonation_id] if impersonating?
+    info
   end
 
 end

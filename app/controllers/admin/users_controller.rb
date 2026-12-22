@@ -11,6 +11,7 @@ class Admin::UsersController < Admin::BaseController
   before_action :ensure_can_impersonate, only: [:impersonate]
   before_action :ensure_not_already_impersonating, only: [:impersonate]
   before_action :require_superadmin, only: [:regen_pid, :code_of_conduct_exemption]
+  before_action :require_reason, only: [:regen_pid, :code_of_conduct_exemption]
   skip_before_action :authenticate_user!, only: [:stop_impersonating]
   skip_before_action :require_admin, only: [:stop_impersonating]
   helper_method :admin_permissions_for, :glass_broken?, :open_access
@@ -60,7 +61,7 @@ class Admin::UsersController < Admin::BaseController
   def update
     @user.assign_attributes(glass_broken? ? user_params : user_params.reject { |key, _| sensitive_field?(key) })
 
-    if sensitive_fields_allowed? && assign_privileged_attributes && @user.valid? && reset_directory_password && @user.save
+    if sensitive_fields_allowed? && assign_privileged_attributes && reason_given? && @user.valid? && reset_directory_password && save_with_activity
       # Pushed from here, not a model callback, so the Slack sync's own
       # writes are not sent back to Slack.
       PushSlackProfileFieldsJob.perform_later(@user.id) if @user.slack_profile_fields_need_push?
@@ -114,7 +115,11 @@ class Admin::UsersController < Admin::BaseController
 
   def regen_pid
     old_pid = @user.p_id
-    new_pid = @user.regen_pid
+    # Recorded first: regen_pid can queue a job, which a rollback can't undo.
+    new_pid = User.transaction do
+      AdminActivity.record!(@user, :admin_regenerate_weave_id, by: current_user, reason: change_reason, changed_fields: %w[p_id])
+      @user.regen_pid
+    end
 
     Rails.logger.info "Owner #{current_user.p_id} regenerated p_id for user #{@user.id}: #{old_pid} -> #{new_pid}"
 
@@ -136,7 +141,11 @@ class Admin::UsersController < Admin::BaseController
   # apps.
   def code_of_conduct_exemption
     exempt = ActiveModel::Type::Boolean.new.cast(params.require(:exempt))
-    @user.update!(code_of_conduct_exempt: exempt)
+    action = exempt ? :admin_grant_code_of_conduct_exemption : :admin_remove_code_of_conduct_exemption
+    User.transaction do
+      @user.update!(code_of_conduct_exempt: exempt)
+      AdminActivity.record!(@user, action, by: current_user, reason: change_reason) if @user.saved_change_to_code_of_conduct_exempt?
+    end
     RevokeLostAppAccessJob.perform_later(user_id: @user.id) unless exempt
     redirect_to admin_user_path(@user),
                 notice: exempt ? "#{@user.full_name} can use apps without accepting the Code of Conduct." : "#{@user.full_name} must accept the Code of Conduct to use apps."
@@ -155,6 +164,37 @@ class Admin::UsersController < Admin::BaseController
     return unless impersonating?
 
     redirect_to admin_users_path, alert: "You cannot impersonate while already impersonating another user. Stop impersonating first."
+  end
+
+  # Why the admin makes this change (see AdminActivity).
+  def change_reason = params[:reason].to_s.strip.first(AdminActivity::REASON_MAX_LENGTH)
+
+  def reason_given?
+    return true if change_reason.present?
+
+    @user.errors.add(:base, AdminActivity::REASON_REQUIRED)
+    false
+  end
+
+  # For the actions with no form page to show the error on.
+  def require_reason
+    return if change_reason.present?
+
+    redirect_to admin_user_path(@user), alert: AdminActivity::REASON_REQUIRED
+  end
+
+  # The save and its activity event, or neither. A save that changes nothing
+  # leaves no event.
+  def save_with_activity
+    User.transaction do
+      next false unless @user.save
+
+      # The form posts "" for each empty field, so nil to "" is not a change.
+      fields = @user.saved_changes.reject { |_name, values| values.all?(&:blank?) }.keys - AdminActivity::IGNORED_FIELDS
+      fields << "password" if @directory_password_reset
+      AdminActivity.record!(@user, :admin_update, by: current_user, reason: change_reason, changed_fields: fields) if fields.any?
+      true
+    end
   end
 
   def set_user
@@ -277,7 +317,8 @@ class Admin::UsersController < Admin::BaseController
 
     status = DirectoryPasswords.reset(@user, @directory_password)
     @directory_password = nil
-    return true if status == :ok
+    @directory_password_reset = status == :ok
+    return true if @directory_password_reset
 
     message = status == :policy_rejected ? "does not meet the Active Directory password policy" : "was not changed: Active Directory refused it (#{status})"
     @user.errors.add(:password, message)

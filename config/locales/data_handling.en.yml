@@ -92,7 +92,7 @@ en:
       not_exported: "We do not hold it. The provider deletes the photos and the values when we record your result. A template of your face is numbers that only the provider can use."
     account_profile:
       name: "Account and profile"
-      legal_basis: "We have no obligation to keep it."
+      legal_basis: "We have no obligation to keep it. A log of what our admins changed on your account, and why, stays without a link to you."
     guardian_contact:
       name: "Parent or guardian contact"
       legal_basis: "We need it only while a member under %{guardian_age} takes part."

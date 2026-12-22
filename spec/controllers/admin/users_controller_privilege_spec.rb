@@ -21,7 +21,7 @@ RSpec.describe Admin::UsersController, type: :controller do
     it "does not let a plain admin promote a user to owner" do
       stub_actor(admin)
 
-      patch :update, params: { id: target.to_param, user: { role: "owner" } }
+      patch :update, params: { id: target.to_param, reason: "Asked by email", user: { role: "owner" } }
 
       expect(target.reload.role).to eq("user")
     end
@@ -29,7 +29,7 @@ RSpec.describe Admin::UsersController, type: :controller do
     it "does not let a plain admin promote themselves" do
       stub_actor(admin)
 
-      patch :update, params: { id: admin.to_param, user: { role: "owner" } }
+      patch :update, params: { id: admin.to_param, reason: "Asked by email", user: { role: "owner" } }
 
       expect(admin.reload.role).to eq("admin")
     end
@@ -40,6 +40,7 @@ RSpec.describe Admin::UsersController, type: :controller do
 
       patch :update, params: {
         id: owner.to_param,
+        reason: "Asked by email",
         user: { password: "BrandNewSecret123!", password_confirmation: "BrandNewSecret123!" }
       }
 
@@ -50,7 +51,7 @@ RSpec.describe Admin::UsersController, type: :controller do
       other_admin = create(:user, :admin, :verified)
       stub_actor(admin)
 
-      patch :update, params: { id: other_admin.to_param, user: { role: "user" } }
+      patch :update, params: { id: other_admin.to_param, reason: "Asked by email", user: { role: "user" } }
 
       expect(other_admin.reload.role).to eq("admin")
     end
@@ -58,7 +59,7 @@ RSpec.describe Admin::UsersController, type: :controller do
     it "lets an owner promote a user to admin" do
       stub_actor(owner)
 
-      patch :update, params: { id: target.to_param, user: { role: "admin" } }
+      patch :update, params: { id: target.to_param, reason: "Asked by email", user: { role: "admin" } }
 
       expect(target.reload.role).to eq("admin")
     end
@@ -68,6 +69,7 @@ RSpec.describe Admin::UsersController, type: :controller do
 
       patch :update, params: {
         id: target.to_param,
+        reason: "Asked by email",
         user: { first_name: "Renamed", role: "owner" }
       }
 

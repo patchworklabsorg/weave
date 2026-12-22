@@ -96,13 +96,13 @@ RSpec.describe "Admin access to sensitive member details", type: :request do
     end
 
     it "saves the other fields without a break-glass" do
-      patch admin_user_path(member), params: { user: { first_name: "Robbie" } }
+      patch admin_user_path(member), params: { reason: "Asked by email", user: { first_name: "Robbie" } }
 
       expect(member.reload).to have_attributes(first_name: "Robbie", legal_first_name: "Robertina")
     end
 
     it "refuses a hidden field without a break-glass, and saves nothing" do
-      patch admin_user_path(member), params: { user: { first_name: "Robbie", legal_first_name: "Changed" } }
+      patch admin_user_path(member), params: { reason: "Asked by email", user: { first_name: "Robbie", legal_first_name: "Changed" } }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("nothing was saved")
@@ -112,7 +112,7 @@ RSpec.describe "Admin access to sensitive member details", type: :request do
   end
 
   it "refuses the parts of a birthday without a break-glass" do
-    patch admin_user_path(member), params: { user: { "birthday(1i)" => "1990", "birthday(2i)" => "1", "birthday(3i)" => "1" } }
+    patch admin_user_path(member), params: { reason: "Asked by email", user: { "birthday(1i)" => "1990", "birthday(2i)" => "1", "birthday(3i)" => "1" } }
 
     expect(response).to have_http_status(:unprocessable_content)
     expect(member.reload.birthday).to eq(Date.current - 16.years)

@@ -156,6 +156,8 @@ Both RSpec (`spec/`) and Minitest (`test/`) coexist. New tests should follow the
 System tests use Capybara + Selenium WebDriver.
 
 ### Audit Logging
+An admin edit to a user needs a reason. Call `AdminActivity.record!` in the same transaction as the change: it writes a `public_activity` event with the admin, the reason and the names of the changed fields, never the values. Admins read the events at `/admin/audit_log`. PaperTrail keeps the field-level diff, with the IP and user agent of the request. `MemberActivity` picks what a member sees on `/activity`: it never shows the admin, the reason or an impersonation. The events stay after an account is deleted, without the link to the person.
+
 All console access is audited via Console1984. In production and staging, `bin/rails console` and `bin/rails dbconsole` wait until the person who started them signs them in at `/admin/console_access`, and the session is recorded under that person. The app's database role (`weave_app`) cannot delete or rewrite the audit tables. `dbconsole` opens an audited SQL console, not psql. Details: `docs/CONSOLE_ACCESS.md`. Reviewers read the sessions at `/admin/console` (Audits1984).
 
 ## UI
