@@ -142,6 +142,9 @@ class User < ApplicationRecord
   has_many :login_attempts, dependent: :delete_all
   has_many :social_profiles, dependent: :destroy
 
+  # First, because it reads rows that the associations below delete.
+  before_destroy -> { AppSessionCheck.account_deleted(self) }
+
   # All email addresses belonging to this user. users.email stays the canonical
   # primary address and is mirrored into this table (is_primary flag).
   # delete_all so hard-deleting a user isn't blocked by the primary-address
@@ -636,6 +639,8 @@ class User < ApplicationRecord
     now = Time.current
     oauth_access_tokens.where(revoked_at: nil).update_all(revoked_at: now) # rubocop:disable Rails/SkipsModelValidations
     oauth_access_grants.where(revoked_at: nil).update_all(revoked_at: now) # rubocop:disable Rails/SkipsModelValidations
+    # The apps' own sessions (see AppSessionCheck).
+    RevokeLostAppAccessJob.perform_later(user_id: id)
   end
 
   # Issues a fresh link and mails it. Existing unused links stay valid — see

@@ -215,6 +215,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["grantee_type", "grantee_id"], name: "index_application_access_grants_on_grantee"
   end
 
+  create_table "application_revokers", force: :cascade do |t|
+    t.bigint "application_id", null: false
+    t.string "adapter", null: false
+    t.string "url", null: false
+    t.text "secret_ciphertext"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["application_id"], name: "index_application_revokers_on_application_id", unique: true
+  end
+
   create_table "application_role_assignments", force: :cascade do |t|
     t.bigint "role_id", null: false
     t.string "assignee_type", null: false
@@ -1116,6 +1126,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["verification_id"], name: "index_residency_checks_on_verification_id"
   end
 
+  create_table "revoker_calls", force: :cascade do |t|
+    t.bigint "application_revoker_id", null: false
+    t.bigint "app_sign_in_id"
+    t.string "reason", null: false
+    t.string "status", default: "pending", null: false
+    t.string "subject"
+    t.text "email_ciphertext"
+    t.integer "attempts", default: 0, null: false
+    t.datetime "last_attempt_at"
+    t.jsonb "response", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["app_sign_in_id", "created_at"], name: "index_revoker_calls_on_app_sign_in_id_and_created_at"
+    t.index ["app_sign_in_id"], name: "index_revoker_calls_one_pending_per_sign_in", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["application_revoker_id", "created_at"], name: "index_revoker_calls_on_application_revoker_id_and_created_at"
+    t.index ["created_at"], name: "index_revoker_calls_on_created_at"
+  end
+
   create_table "roles", force: :cascade do |t|
     t.string "key", null: false
     t.string "name", null: false
@@ -1600,6 +1628,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "app_sign_ins", "users", on_delete: :cascade
   add_foreign_key "application_access_grants", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "application_access_grants", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "application_revokers", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "application_role_assignments", "application_roles", column: "role_id", on_delete: :cascade
   add_foreign_key "application_role_assignments", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "application_roles", "oauth_applications", column: "application_id", on_delete: :cascade
@@ -1694,6 +1723,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "residency_checks", "users", column: "pre_reviewer_id", on_delete: :nullify
   add_foreign_key "residency_checks", "users", on_delete: :nullify
   add_foreign_key "residency_checks", "verifications", on_delete: :nullify
+  add_foreign_key "revoker_calls", "app_sign_ins", on_delete: :nullify
+  add_foreign_key "revoker_calls", "application_revokers", on_delete: :cascade
   add_foreign_key "sealed_id_documents", "key_custody_key_sets", column: "key_set_id"
   add_foreign_key "sealed_id_documents", "verifications"
   add_foreign_key "sealed_residency_documents", "key_custody_key_sets", column: "key_set_id"

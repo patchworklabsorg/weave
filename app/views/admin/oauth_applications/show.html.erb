@@ -433,6 +433,36 @@
     </div>
   </div>
 
+  <div id="revoker" class="card lg:col-span-2">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Session revoker</h2>
+        <p class="card-lede">Tells the app to end a member's session when the member loses access.</p>
+      </div>
+      <%= link_to @revoker ? "Settings and call log" : "Set up", admin_oauth_application_revoker_path(@application), class: "btn btn-secondary btn-sm" if @revoker || current_user.superadmin? %>
+    </div>
+    <div class="card-body">
+      <% if @revoker %>
+        <dl class="dl">
+          <%= dl_row("URL") { tag.span(@revoker.url, class: "mono break-all") } %>
+          <%= dl_row("Last call") do %>
+            <% if @last_revoker_call %>
+              <span class="inline-flex flex-wrap items-center gap-2">
+                <%= webhook_delivery_status_badge(@last_revoker_call) %>
+                <span class="break-all"><%= webhook_delivery_result(@last_revoker_call) %></span>
+                <%= time_label(@last_revoker_call.last_attempt_at, :relative) %>
+              </span>
+            <% else %>
+              <span class="text-ink-faint">None in the last 30 days</span>
+            <% end %>
+          <% end %>
+        </dl>
+      <% else %>
+        <p class="text-sm text-ink-soft">None. A member who loses access stays signed in until the app's own session ends.</p>
+      <% end %>
+    </div>
+  </div>
+
   <div class="card lg:col-span-2">
     <div class="card-header">
       <h2 class="card-title">Redirect URIs</h2>
