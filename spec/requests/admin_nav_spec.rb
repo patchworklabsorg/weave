@@ -30,7 +30,7 @@ RSpec.describe "Admin sidebar", type: :request do
     get admin_root_path
 
     expect(sidebar).to eq(
-      "People" => ["Users", "Staff and contractors", "Groups", "Patches", "Consents"],
+      "People" => ["Users", "Staff and contractors", "Groups", "Patches", "Consents", "Parents"],
       "Data"   => ["Demographics", "Funder reports"],
       "System" => ["Dashboard", "Audit log", "OAuth apps", "Services", "Jobs", "Feature flags", "Console audits", "Console sign-in"]
     )
@@ -44,7 +44,7 @@ RSpec.describe "Admin sidebar", type: :request do
 
     expect(sidebar).to eq(
       "Identity" => ["Verification", "US residency", "Key custody", "Knot"],
-      "People"   => ["Users", "Staff and contractors", "Groups", "Patches", "Consents"],
+      "People"   => ["Users", "Staff and contractors", "Groups", "Patches", "Consents", "Parents"],
       "Data"     => ["Deletion", "Demographics", "Funder reports"],
       "System"   => ["Dashboard", "Audit log", "OAuth apps", "Services", "Jobs", "Feature flags", "Console audits", "Console sign-in"]
     )

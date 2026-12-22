@@ -70,6 +70,10 @@ module AdminNavHelper
                      (if admin_policy(GuardianConsent, user:).index?
                         admin_nav_entry("Consents", admin_guardian_consents_path, :shield_check, "admin guardian minors review queue",
                                         %w[guardian_consents], :admin)
+                      end),
+                     (if admin_policy(GuardianContact, user:).index?
+                        admin_nav_entry("Parents", admin_guardian_contacts_path, :users_round, "admin parents guardians contacts monthly reports minors",
+                                        %w[guardian_contacts user_guardian_contacts], :admin)
                       end)
                    ]),
       NavGroup.new("Data", [

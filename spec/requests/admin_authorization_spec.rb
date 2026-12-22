@@ -17,6 +17,7 @@ RSpec.describe "Admin authorization", type: :request do
     when "users", "staging_test_states", "user_program_grants", "user_thread_counts", "user_sensitive_data_accesses" then { id: member.p_id, user_id: member.p_id }
     when "user_impersonations" then { user_id: member.p_id, id: Impersonation.create!(admin: owner, user: member, started_at: Time.current).to_param }
     when "user_guardian_consents", "guardian_consents" then { user_id: member.p_id, id: consent.to_param }
+    when "user_guardian_contacts" then { user_id: member.p_id, id: create(:guardian_contact, user: member).to_param }
     when "user_thread_count_entries" then { user_id: member.p_id, id: 0 }
     when "knots" then { id: knot.to_param }
     when "knot_change_requests" then { id: knot_request.to_param }

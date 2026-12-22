@@ -37,10 +37,16 @@ module GuardianConsentFlow
 
     # The guardian consents from the link. token is the raw token from the
     # link: the receipt email repeats it, so the guardian can revoke later.
-    def grant(consent, token:, signed_name:, ip:, user_agent:, fingerprint: nil)
+    # reports: the guardian wants the monthly report. other: the name and email
+    # of a second guardian, who gets their own email about it, or nil (see
+    # GuardianContacts).
+    def grant(consent, token:, signed_name:, ip:, user_agent:, fingerprint: nil, reports: false, other: nil)
       return false unless consent.record_grant!(signed_name:, ip:, user_agent:, fingerprint:)
 
       flag(consent)
+      GuardianContacts.from_consent(consent, reports:)
+      GuardianContacts.ask_waiting(consent.user)
+      GuardianContacts.add(consent.user, **other) if other
 
       GuardianConsentMailer.receipt(consent, LinkToken.new(token)).deliver_later
       GuardianConsentMailer.granted(consent).deliver_later
@@ -53,6 +59,9 @@ module GuardianConsentFlow
       return Result.new(consent:, errors: consent.errors.to_hash.transform_values(&:first)) unless consent.persisted?
 
       GuardianConsentMailer.granted(consent).deliver_later
+      # Nobody asked this guardian about the monthly report yet.
+      GuardianContacts.from_consent(consent)
+      GuardianContacts.ask_waiting(user)
       # An offline consent has no page for the guardian's ID check.
       VerificationFlow.guardian_needs_call(user, reason: "offline_consent")
       Result.new(consent:, errors: {})

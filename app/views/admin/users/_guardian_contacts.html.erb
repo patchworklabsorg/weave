@@ -1,0 +1,82 @@
+<%# The parents and guardians on file for a member under 18, and who gets the
+    monthly report (see GuardianContact). Names and addresses show, and can be
+    changed, only when the glass is broken. %>
+<% contacts = user.guardian_contacts.includes(:added_by, :reports_chosen_by).order(:id).to_a %>
+<% if user.minor? || contacts.any? %>
+  <% states = { on: ["Gets monthly report", :success], off: ["No monthly report", :neutral], unanswered: ["Has not answered", :warning] } %>
+  <% manage = admin_policy(user).manage_guardian_contacts? %>
+  <div class="space-y-3" id="parents">
+    <h3 class="section-title">Parents and guardians</h3>
+    <% if contacts.empty? %>
+      <p class="record-meta">None on file yet. A parent is added when they give consent.</p>
+    <% end %>
+    <% contacts.each_with_index do |contact, index| %>
+      <% label = glass_broken? ? contact.name : "Parent or guardian #{index + 1}" %>
+      <div class="well space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-medium"><%= label %></span>
+          <% text, tone = states.fetch(contact.reports_state) %>
+          <%= badge text, tone: tone %>
+          <% unless contact.confirmed? %>
+            <%= badge "Address not confirmed", tone: :warning %>
+          <% end %>
+        </div>
+        <p class="record-meta">
+          <%= "#{contact.email}." if glass_broken? %>
+          Added <%= time_label(contact.created_at) %> by <%= contact.added_by&.full_name || "a parent or guardian" %>.
+          <% if contact.reports_chosen_at %>
+            Report choice made <%= time_label(contact.reports_chosen_at) %> by <%= contact.reports_chosen_by&.full_name || "them" %>.
+          <% elsif contact.asked_at %>
+            Asked <%= time_label(contact.asked_at) %>.
+          <% end %>
+        </p>
+        <% if manage %>
+          <div class="btn-row">
+            <% if contact.monthly_reports? %>
+              <%= button_to "Stop monthly report", reports_admin_user_guardian_contact_path(user, contact), method: :patch,
+                    params: { monthly_reports: "0" }, class: "btn btn-secondary btn-sm" %>
+            <% elsif contact.confirmed? %>
+              <%= button_to "Send monthly report", reports_admin_user_guardian_contact_path(user, contact), method: :patch,
+                    params: { monthly_reports: "1" }, class: "btn btn-secondary btn-sm",
+                    data: { turbo_confirm: "Did they tell you that they want the monthly report?" } %>
+            <% end %>
+            <% if contact.reports_state == :unanswered && contact.mailable? %>
+              <%= button_to "Ask by email", ask_admin_user_guardian_contact_path(user, contact), class: "btn btn-secondary btn-sm" %>
+            <% end %>
+            <%= button_to "Remove", admin_user_guardian_contact_path(user, contact), method: :delete, class: "btn btn-danger btn-sm",
+                  data: { turbo_confirm: "Remove this parent or guardian? They get no more monthly reports. The consent stays." } %>
+          </div>
+          <% if glass_broken? %>
+            <details>
+              <summary class="link text-sm cursor-pointer">Edit name or email</summary>
+              <%= form_with url: admin_user_guardian_contact_path(user, contact), method: :patch, class: "mt-2 space-y-2" do |form| %>
+                <%= form.text_field :name, id: "guardian_contact_name_#{index}", value: contact.name, required: true, maxlength: 100,
+                      aria: { label: "Full name" }, class: "field field-sm" %>
+                <%= form.email_field :email, id: "guardian_contact_email_#{index}", value: contact.email, required: true, maxlength: 254,
+                      aria: { label: "Email" }, class: "field field-sm" %>
+                <p class="field-hint">A new address gets an email first. Reports start when they say yes.</p>
+                <%= form.submit "Save", class: "btn btn-secondary btn-sm" %>
+              <% end %>
+            </details>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if contacts.any? && !glass_broken? %>
+      <p class="field-hint">To see or change names and emails, give a reason at the top of this page.</p>
+    <% end %>
+    <% if manage && user.minor? && contacts.size < GuardianContact::MAX_PER_MEMBER %>
+      <details>
+        <summary class="link text-sm cursor-pointer">Add a parent or guardian</summary>
+        <%= form_with url: admin_user_guardian_contacts_path(user), method: :post, class: "well mt-2 space-y-2" do |form| %>
+          <%= form.text_field :name, id: "new_guardian_contact_name", placeholder: "Full name", required: true, maxlength: 100, autocomplete: "off",
+                aria: { label: "Full name" }, class: "field field-sm" %>
+          <%= form.email_field :email, id: "new_guardian_contact_email", placeholder: "Email", required: true, maxlength: 254, autocomplete: "off",
+                aria: { label: "Email" }, class: "field field-sm" %>
+          <p class="field-hint">We email them to ask if they want the monthly report. This does not record consent.</p>
+          <%= form.submit "Add", class: "btn btn-secondary btn-sm" %>
+        <% end %>
+      </details>
+    <% end %>
+  </div>
+<% end %>

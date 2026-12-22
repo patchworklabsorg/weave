@@ -66,6 +66,19 @@ With the digital ID path on (`digital_id.no_call_for_minors`, see `docs/KYC.md`,
 
 This check does not show that the adult is the member's parent or guardian, and it is not the verified guardian check below (`verified_at`). A revoke or a new guardian ends it, because it belongs to the consent.
 
+## Parents on file and the monthly report
+
+A `GuardianContact` is a parent or guardian on file, with their own email and their own choice about the monthly report. A member can have up to 4 (`GuardianContact::MAX_PER_MEMBER`). It is contact data and proves nothing: one granted `GuardianConsent` is still what counts.
+
+- On the consent page, the guardian can ask for the report (the box starts empty) and can add another parent or guardian.
+- Weave emails each person who was added and asks if they want the report. They get nothing until they open the link and say yes. That also proves the address (`confirmed_at`).
+- A guardian who consented before the reports existed gets none until they turn it on from the link in their receipt. `bin/rails one_time:add_guardian_contacts` puts them on file (`DRY_RUN=0`), and with `ASK=1` also emails them the question.
+- Every report has a link to stop it, and works with the mail program's unsubscribe button (`ReportPreference`).
+- Admins see the list of members at `/admin/guardian_contacts`, and add, correct, remove or change the choice on the member's page. A name or address shows and changes only after a break-glass. An admin can turn the report on only for a confirmed address. A new address is asked again.
+- A report goes out only while the member is under 18 and has a granted consent.
+
+The app writes the report and Weave sends it: see "Monthly reports API" in `docs/OAUTH.md`. The contacts go when the member turns 18 or deletes the account, like the consents.
+
 ## Revoking
 
 The guardian can take the consent back from the link in the receipt. A superadmin can revoke it from the user's admin page. Weave then:

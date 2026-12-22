@@ -1,0 +1,48 @@
+<% content_for :title, "Parents and guardians" %>
+
+<%= page_header("Parents and guardians",
+      lede: "Members under 18, and how many of their parents get the monthly report. Open a member to add a parent, correct an email or change the choice.") %>
+
+<div class="card card-flush">
+  <div class="card-header">
+    <h2 class="card-title">Members under 18</h2>
+    <%= render "shared/search_form", url: admin_guardian_contacts_path, frame: "guardian_contacts", placeholder: "Search members" %>
+  </div>
+
+  <%= turbo_frame_tag "guardian_contacts", target: "_top" do %>
+    <% if @rows.any? %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Member</th>
+              <th scope="col">Parents on file</th>
+              <th scope="col">Get the report</th>
+              <th scope="col">Have not answered</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @rows.each do |row| %>
+              <tr>
+                <td>
+                  <% if admin_policy(row.user).show? %>
+                    <%= link_to row.user.full_name, admin_user_path(row.user, anchor: "parents"), class: "link-quiet font-medium", data: { row_link: true } %>
+                  <% else %>
+                    <%= row.user.full_name %>
+                  <% end %>
+                </td>
+                <td><%= row.contacts.size %></td>
+                <td><%= row.reports %></td>
+                <td><%= row.waiting.positive? ? badge(row.waiting.to_s, tone: :warning) : "0" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% elsif params[:search].present? %>
+      <%= empty_state("No members under 18 match “#{params[:search]}”", body: "Search by name, full email or Weave ID.", icon: :search) %>
+    <% else %>
+      <%= empty_state("No members under 18 have a parent on file.", icon: :users_round) %>
+    <% end %>
+  <% end %>
+</div>

@@ -162,9 +162,14 @@ module Takeout
     end
 
     def guardian_contact(user)
-      user.guardian_consents.order(:created_at).map do |consent|
+      consents = user.guardian_consents.order(:created_at).map do |consent|
         { "guardian_name" => consent.guardian_name, "guardian_email" => consent.guardian_email, "status" => consent.status,
           "granted_at" => consent.granted_at&.iso8601, "revoked_at" => consent.revoked_at&.iso8601
+}
+      end
+      consents + user.guardian_contacts.order(:id).map do |contact|
+        { "guardian_name" => contact.name, "guardian_email" => contact.email, "monthly_reports" => contact.reports_state.to_s,
+          "added_at" => contact.created_at.iso8601
 }
       end
     end

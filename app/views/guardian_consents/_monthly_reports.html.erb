@@ -1,0 +1,19 @@
+<%# On the page of a granted consent: this guardian's choice about the monthly
+    report, and a form to add another guardian (see GuardianContacts). %>
+<% first_name = user.first_name %>
+<% wants = GuardianContacts.find(user, consent.guardian_email)&.reports_state == :on %>
+<div class="well space-y-3">
+  <h2 class="font-semibold"><%= t("guardian_contact.page.title") %></h2>
+  <p><%= t(wants ? "guardian_contact.page.reports_on" : "guardian_contact.page.reports_off", first_name:) %></p>
+  <%= button_to t(wants ? "guardian_contact.page.turn_off" : "guardian_contact.page.turn_on"), guardian_reports_path(token: params[:token]),
+        params: { monthly_reports: wants ? "0" : "1" }, class: "btn btn-secondary btn-block" %>
+  <% if user.guardian_contacts.size < GuardianContact::MAX_PER_MEMBER %>
+    <details <%= "open" if @form_errors.present? %>>
+      <summary class="link cursor-pointer"><%= t("guardian_contact.page.other_title") %></summary>
+      <%= form_with url: guardian_others_path(token: params[:token]), method: :post, class: "mt-3 space-y-4" do |form| %>
+        <%= render "guardian_consents/other_guardian_fields", form:, first_name:, required: true %>
+        <%= form.submit t("guardian_contact.page.other_submit"), class: "btn btn-secondary btn-block" %>
+      <% end %>
+    </details>
+  <% end %>
+</div>

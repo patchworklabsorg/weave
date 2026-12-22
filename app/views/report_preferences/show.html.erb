@@ -1,0 +1,36 @@
+<%# The choice about one kind of monthly report (see ReportPreference). %>
+<% content_for :title, t("report_preference.title") %>
+<% on = @preference.on? %>
+<% first_name = @preference.member&.first_name %>
+<% key = @preference.kind == "guardian" ? "guardian" : "other" %>
+<% unanswered = @preference.contact&.reports_state == :unanswered %>
+<div class="min-h-full flex items-center justify-center p-6">
+  <div class="patch patch-bound patch-tilt-l w-full max-w-lg">
+    <div class="quilt-binding"></div>
+    <div class="p-8 sm:p-9 space-y-6">
+      <div class="text-center space-y-2">
+        <%= render "shared/wordmark", size: :lg, href: nil %>
+        <h1 class="font-display text-2xl font-bold text-ink"><%= t("report_preference.#{key}.title", first_name:) %></h1>
+      </div>
+
+      <div class="space-y-5 text-sm text-ink">
+        <% if key == "guardian" %><p><%= t("report_preference.guardian.what", first_name:) %></p><% end %>
+        <p class="font-semibold"><%= t("report_preference.#{unanswered ? 'unanswered' : (on ? 'on' : 'off')}") %></p>
+        <% if !on && @preference.can_turn_on? %>
+          <%= button_to t("report_preference.turn_on"), report_preference_path(token: params[:token]), params: { reports: "1" }, class: "btn btn-primary btn-block" %>
+        <% elsif !on %>
+          <p><%= t("report_preference.cannot_turn_on", first_name:) %></p>
+        <% end %>
+        <% if on || unanswered %>
+          <%= button_to t(unanswered ? "report_preference.no_thanks" : "report_preference.turn_off"), report_preference_path(token: params[:token]),
+                params: { reports: "0" }, class: "btn btn-secondary btn-block" %>
+        <% end %>
+        <% if key == "guardian" %>
+          <p><%= link_to t("guardian_consent.page.privacy_link"), Weave::PRIVACY_POLICY_URL, target: "_blank", rel: "noopener noreferrer", class: "link" %></p>
+        <% end %>
+      </div>
+
+      <p class="text-xs text-ink-faint text-center"><%= t("guardian_consent.page.contact", email: Weave.mail_address) %></p>
+    </div>
+  </div>
+</div>

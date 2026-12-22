@@ -17,7 +17,7 @@
             <tr>
               <td style="padding: 28px 32px 20px 32px; border-bottom: 1px solid #ebe3f9;">
                 <span style="font-family: 'Geist', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; color: #6c3ec1; letter-spacing: 0.01em;">
-                  Patchwork Labs
+                  <%= content_for?(:program) ? yield(:program) : "Patchwork Labs" %>
                 </span>
               </td>
             </tr>
@@ -28,10 +28,14 @@
             </tr>
             <tr>
               <td style="padding: 20px 32px 28px 32px; border-top: 1px solid #ebe3f9;">
-                <p style="margin: 0; color: #8a83a8; font-size: 12px; font-style: italic; line-height: 1.5;">
-                  Please note: This email is sent from an automated system. We do not actively monitor replies to this address.
-                  If you need assistance, please visit our support resources.
-                </p>
+                <% if content_for?(:footer) %>
+                  <%= yield(:footer) %>
+                <% else %>
+                  <p style="margin: 0; color: #8a83a8; font-size: 12px; font-style: italic; line-height: 1.5;">
+                    Please note: This email is sent from an automated system. We do not actively monitor replies to this address.
+                    If you need assistance, please visit our support resources.
+                  </p>
+                <% end %>
                 <p style="margin: 8px 0 0 0; font-size: 12px; line-height: 1.5;"><a href="<%= Weave.data_page_url %>" style="color: #6c3ec1;"><%= t("data_handling.data_page_link") %></a></p>
               </td>
             </tr>

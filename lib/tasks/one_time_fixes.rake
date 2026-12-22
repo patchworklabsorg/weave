@@ -43,4 +43,26 @@ namespace :one_time do
     end
     puts dry_run ? "#{users.size} members. Run with DRY_RUN=0 to invite them." : "Queued #{users.size} invites."
   end
+
+  # Guardians who consented before 2026-12-22 were never asked about the monthly
+  # report (see GuardianContacts). Puts each one on file with no choice, so they
+  # get no report. ASK=1 also emails them the question.
+  desc "Put guardians who consented before the monthly report on file (ASK=1 emails them the question)"
+  task add_guardian_contacts: :environment do
+    dry_run = ENV.fetch("DRY_RUN", "1") != "0"
+    ask = ENV["ASK"] == "1"
+    consents = GuardianConsent.granted.where.not(user_id: nil).includes(:user).select { |consent| consent.user.minor? }
+    added = consents.count { |consent| GuardianContacts.find(consent.user, consent.guardian_email).nil? }
+    if dry_run
+      puts "#{consents.size} guardians, #{added} not on file yet. Run with DRY_RUN=0 to add them, and ASK=1 to email the question."
+      next
+    end
+
+    asked = 0
+    consents.each do |consent|
+      contact = GuardianContacts.from_consent(consent)
+      asked += 1 if ask && contact&.reports_state == :unanswered && contact.reports_chosen_at.nil? && GuardianContacts.ask(contact)
+    end
+    puts "Added #{added} guardians. Asked #{asked} about the monthly report."
+  end
 end

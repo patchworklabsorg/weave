@@ -1,0 +1,9 @@
+<%= t("guardian_contact.mailer.ask_subject", first_name: @user.first_name) %>
+
+<%= t("guardian_contact.mailer.ask_body", first_name: @user.first_name) %>
+
+<%= t("guardian_contact.mailer.ask_choice") %>
+
+<%= @choose_url %>
+
+<%= t("guardian_contact.mailer.ask_unknown", first_name: @user.first_name) %>

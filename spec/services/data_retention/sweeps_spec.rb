@@ -90,6 +90,17 @@ RSpec.describe DataRetention::Sweeps do
   end
 
   describe ".purge_adult_guardian_contacts!" do
+    it "deletes the parents on file for the monthly report with it" do
+      adult = create(:guardian_contact, :wants_reports)
+      adult.user.update_columns(birthday_ciphertext: User.generate_birthday_ciphertext(18.years.ago.to_date)) # rubocop:disable Rails/SkipsModelValidations
+      minor = create(:guardian_contact)
+
+      described_class.purge_adult_guardian_contacts!
+
+      expect(GuardianContact.all).to contain_exactly(minor)
+      expect(PaperTrail::Version.where(item_type: "GuardianContact", item_id: adult.id)).not_to exist
+    end
+
     it "deletes the guardian contact once the member turns 18" do
       adult = create(:guardian_consent, :granted)
       adult.user.update_columns(birthday: 18.years.ago.to_date - 1.day) # rubocop:disable Rails/SkipsModelValidations

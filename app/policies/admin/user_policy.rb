@@ -80,6 +80,10 @@ class Admin::UserPolicy < Admin::BasePolicy
   # Consent given on paper. Nobody records it for their own account.
   def record_guardian_consent? = decide_guardian_consent? && !own_account?
 
+  # The parents and guardians on file, and their choice about the monthly
+  # report. It gives no access to anything, so any admin above the member can.
+  def manage_guardian_contacts? = manage? && !own_account?
+
   # Nobody sees their own score, staff included: a visible score is a score
   # people optimize. ThreadCount::Ledger has the rules for one entry.
   def thread_count? = show? && !own_account?

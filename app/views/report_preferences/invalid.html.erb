@@ -1,0 +1,12 @@
+<%# The link in an email does not work any more (see ReportPreference.find). %>
+<% content_for :title, t("report_preference.title") %>
+<div class="min-h-full flex items-center justify-center p-6">
+  <div class="patch patch-bound patch-tilt-l w-full max-w-lg">
+    <div class="quilt-binding"></div>
+    <div class="p-8 sm:p-9 space-y-6 text-center">
+      <%= render "shared/wordmark", size: :lg, href: nil %>
+      <h1 class="font-display text-2xl font-bold text-ink"><%= t("report_preference.invalid.title") %></h1>
+      <p class="text-sm text-ink"><%= t("report_preference.invalid.body", email: Weave.mail_address) %></p>
+    </div>
+  </div>
+</div>

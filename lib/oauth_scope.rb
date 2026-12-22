@@ -251,6 +251,10 @@ class OauthScope
     # Read a member's shipping address to print a label
     # (Api::V1::Directory::ShippingAddressesController).
     new(:fulfillment, app: true, title: "Shipping address API", description: "Read the shipping address of a user of this app"),
+    # Send monthly reports to members, their guardians and partners, in the
+    # app's words (Api::V1::MonthlyReportsController).
+    new(:reports, app: true, superadmin: true, title: "Monthly reports",
+                  description: "Email monthly reports to users of this app, their guardians and partners"),
     # Quilt and Stash check these tokens at introspection.
     new(:quilt, app: true, title: "Quilt", description: "Call the Quilt patch API"),
     new(:stash, app: true, title: "Stash", description: "Archive URLs in Stash"),

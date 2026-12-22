@@ -11,6 +11,7 @@ production. Environment variables set the differences:
 | --- | --- | --- |
 | `WEAVE_ENV` | `staging` | Reads `config/credentials/staging.yml.enc`, shows the "Staging" badge, prefixes mail subjects with `[staging] `, sends `X-Robots-Tag: noindex`. |
 | `APP_HOST` | `weave-staging.patchworklabs.org` | Sets the OIDC issuer, mailer links, the canonical URL and the allowed `Host`. |
+| `REPORTS_REPLY_TO` | an inbox that somebody reads | Turns on the monthly reports (`MonthlyReports`) and is their reply address. Production needs it too. |
 | `MAIL_DOMAIN` | the domain verified in Resend for staging | Sets the sender to `hi@<MAIL_DOMAIN>`. The staging Resend key is restricted to this domain. Unset means `weave.patchworklabs.org`. |
 | `RAILS_MASTER_KEY` | contents of `config/credentials/staging.key` | Opens the staging credentials. |
 

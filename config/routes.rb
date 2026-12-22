@@ -39,9 +39,14 @@
 #                              guardian_consent GET    /guardian/:token(.:format)                                                                        guardian_consents#show
 #                                               POST   /guardian/:token(.:format)                                                                        guardian_consents#create
 #                                               DELETE /guardian/:token(.:format)                                                                        guardian_consents#destroy
+#                              guardian_reports POST   /guardian/:token/reports(.:format)                                                                guardian_consents#reports
+#                               guardian_others POST   /guardian/:token/others(.:format)                                                                 guardian_consents#add_guardian
 #                             guardian_id_check POST   /guardian/:token/id-check(.:format)                                                               guardian_id_checks#create
 #                                 guardian_call POST   /guardian/:token/call(.:format)                                                                   guardian_id_checks#call
 #                      guardian_id_check_return GET    /guardian-id-check/return(.:format)                                                               guardian_id_checks#return
+#                             report_preference GET    /report-preferences/:token(.:format)                                                              report_preferences#show
+#                                               POST   /report-preferences/:token(.:format)                                                              report_preferences#update
+#                 unsubscribe_report_preference POST   /report-preferences/:token/unsubscribe(.:format)                                                  report_preferences#unsubscribe
 #                    account_merge_confirmation GET    /account_merge/:token(.:format)                                                                   account_merge_confirmations#show
 #                                               POST   /account_merge/:token(.:format)                                                                   account_merge_confirmations#create
 #                                               DELETE /account_merge/:token(.:format)                                                                   account_merge_confirmations#destroy
@@ -243,6 +248,12 @@
 #            revoke_admin_user_guardian_consent PATCH  /admin/users/:user_id/guardian_consents/:id/revoke(.:format)                                      admin/user_guardian_consents#revoke
 #            verify_admin_user_guardian_consent PATCH  /admin/users/:user_id/guardian_consents/:id/verify(.:format)                                      admin/user_guardian_consents#verify
 #                  admin_user_guardian_consents POST   /admin/users/:user_id/guardian_consents(.:format)                                                 admin/user_guardian_consents#create
+#               ask_admin_user_guardian_contact POST   /admin/users/:user_id/guardian_contacts/:id/ask(.:format)                                         admin/user_guardian_contacts#ask
+#           reports_admin_user_guardian_contact PATCH  /admin/users/:user_id/guardian_contacts/:id/reports(.:format)                                     admin/user_guardian_contacts#reports
+#                  admin_user_guardian_contacts POST   /admin/users/:user_id/guardian_contacts(.:format)                                                 admin/user_guardian_contacts#create
+#                   admin_user_guardian_contact PATCH  /admin/users/:user_id/guardian_contacts/:id(.:format)                                             admin/user_guardian_contacts#update
+#                                               PUT    /admin/users/:user_id/guardian_contacts/:id(.:format)                                             admin/user_guardian_contacts#update
+#                                               DELETE /admin/users/:user_id/guardian_contacts/:id(.:format)                                             admin/user_guardian_contacts#destroy
 #            override_admin_user_program_grants POST   /admin/users/:user_id/program_grants/override(.:format)                                           admin/user_program_grants#override
 #                     admin_user_program_grants POST   /admin/users/:user_id/program_grants(.:format)                                                    admin/user_program_grants#create
 #                       admin_user_thread_count GET    /admin/users/:user_id/thread_count(.:format)                                                      admin/user_thread_counts#show
@@ -271,6 +282,7 @@
 #            sign_off_admin_knot_change_request PATCH  /admin/knot_change_requests/:id/sign_off(.:format)                                                admin/knot_change_requests#sign_off
 #             decline_admin_knot_change_request PATCH  /admin/knot_change_requests/:id/decline(.:format)                                                 admin/knot_change_requests#decline
 #                      admin_break_glass_report GET    /admin/break_glass_report(.:format)                                                               admin/break_glass_reports#show
+#                       admin_guardian_contacts GET    /admin/guardian_contacts(.:format)                                                                admin/guardian_contacts#index
 #                 review_admin_guardian_consent PATCH  /admin/guardian_consents/:id/review(.:format)                                                     admin/guardian_consents#review
 #                       admin_guardian_consents GET    /admin/guardian_consents(.:format)                                                                admin/guardian_consents#index
 #                  admin_patch_role_assignments POST   /admin/patches/:patch_id/roles/:role_id/assignments(.:format)                                     admin/patch_role_assignments#create
@@ -393,6 +405,7 @@
 #        api_v1_directory_user_shipping_address GET    /api/v1/directory/users/:user_sub/shipping_address(.:format)                                      api/v1/directory/shipping_addresses#show
 #                        api_v1_directory_users GET    /api/v1/directory/users(.:format)                                                                 api/v1/directory/users#index
 #                         api_v1_directory_user GET    /api/v1/directory/users/:sub(.:format)                                                            api/v1/directory/users#show
+#                        api_v1_monthly_reports POST   /api/v1/monthly_reports(.:format)                                                                 api/v1/monthly_reports#create
 #            api_v1_thread_count_project_events POST   /api/v1/thread_count/project_events(.:format)                                                     api/v1/project_events#create
 #                         webhooks_slack_events POST   /webhooks/slack/events(.:format)                                                                  webhooks/slack#events
 #                   webhooks_slack_interactions POST   /webhooks/slack/interactions(.:format)                                                            webhooks/slack#interactions
@@ -630,11 +643,20 @@ Rails.application.routes.draw do
   get "guardian/:token", to: "guardian_consents#show", as: :guardian_consent
   post "guardian/:token", to: "guardian_consents#create"
   delete "guardian/:token", to: "guardian_consents#destroy"
+  # The monthly report, and a second guardian (see GuardianContacts).
+  post "guardian/:token/reports", to: "guardian_consents#reports", as: :guardian_reports
+  post "guardian/:token/others", to: "guardian_consents#add_guardian", as: :guardian_others
   # The guardian shows an ID to the digital ID provider (see GuardianIdCheck).
   # The provider gets the return URL, so that URL has no token.
   post "guardian/:token/id-check", to: "guardian_id_checks#create", as: :guardian_id_check
   post "guardian/:token/call", to: "guardian_id_checks#call", as: :guardian_call
   get "guardian-id-check/return", to: "guardian_id_checks#return", as: :guardian_id_check_return
+
+  # The choice about a monthly report, from the link in the email (see
+  # ReportPreference). The signed token is the proof.
+  get "report-preferences/:token", to: "report_preferences#show", as: :report_preference
+  post "report-preferences/:token", to: "report_preferences#update"
+  post "report-preferences/:token/unsubscribe", to: "report_preferences#unsubscribe", as: :unsubscribe_report_preference
 
   # The owner of an account confirms a merge from the email (see
   # AccountMerges). The token is the proof, so no sign-in is needed.
@@ -964,6 +986,14 @@ Rails.application.routes.draw do
           end
         end
 
+        # The parents and guardians on file (see GuardianContact).
+        resources :guardian_contacts, controller: "user_guardian_contacts", only: [:create, :update, :destroy] do
+          member do
+            post :ask
+            patch :reports
+          end
+        end
+
         # Program grants on the member's Knot (see KnotGrants).
         resources :program_grants, controller: "user_program_grants", only: [:create] do
           collection do
@@ -1012,6 +1042,9 @@ Rails.application.routes.draw do
       # The break-glass board report (see BreakGlassReport). The verification
       # pages themselves are in the identity area (/identity), below.
       resource :break_glass_report, only: [:show]
+
+      # The members under 18 and the parents on file for each one.
+      resources :guardian_contacts, only: [:index]
 
       # Guardian consents with a flag, for an admin to check (see
       # GuardianConsentSignals).
@@ -1146,6 +1179,9 @@ Rails.application.routes.draw do
           resource :shipping_address, only: :show
         end
       end
+
+      # Monthly reports that an app sends through Weave (see MonthlyReports).
+      resources :monthly_reports, only: [:create]
 
       # Project review outcomes for Thread Count, from services such as
       # Krater (see Api::V1::ProjectEventsController).

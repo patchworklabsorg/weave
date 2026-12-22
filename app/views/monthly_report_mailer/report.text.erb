@@ -1,0 +1,35 @@
+<% @blocks.each do |block| -%>
+<% case block["type"] -%>
+<% when "heading" -%>
+== <%= raw block["text"] %> ==
+
+<% when "text" -%>
+<%= raw block["text"] %>
+
+<% when "quote" -%>
+<%= raw block["text"].gsub(/^/, "> ") %>
+<% if block["by"] -%>
+<%= raw block["by"] %>
+<% end -%>
+
+<% when "facts" -%>
+<% block["items"].each do |item| -%>
+<%= raw "#{item['label']}: #{item['value']}" %>
+<% end -%>
+
+<% when "list" -%>
+<% block["items"].each do |item| -%>
+- <%= raw item %>
+<% end -%>
+
+<% when "link" -%>
+<%= raw "#{block['text']}: #{block['url']}" %>
+
+<% end -%>
+<% end -%>
+<% content_for(:footer) do -%>
+<%= raw(@member ? t("monthly_report.why_guardian", first_name: @member.first_name) : t("monthly_report.why", program: @program)) %>
+<% if @preference_url -%>
+<%= t("monthly_report.stop") %>: <%= @preference_url %>
+<% end -%>
+<% end -%>
