@@ -47,15 +47,23 @@ module KeyboardHints
   def new_keyboard_hints? = (keyboard_hints.keys.map(&:to_s) - current_user.seen_keyboard_hints).any?
 
   # Where a shortcut goes on this page. Only :back takes a path. Without a
-  # call, b goes to the section's list, and from the list to the home page.
+  # call, b goes from a list to the home page, from a record to its section's
+  # list, and from an edit page to its record. nil turns b off: use it on a
+  # page that holds something the person can't get back.
   def set_keyboard_shortcut(name, path)
     raise ArgumentError, "#{name} takes no path" unless name == :back
 
     @keyboard_back_path = path
   end
 
+  # No b on a page that a form submit rendered: it holds a value shown only
+  # once (a new API key, a client secret) or a form with errors to fix.
   def keyboard_back_path
-    path = @keyboard_back_path || helpers.admin_section_crumb&.path || helpers.admin_home_path
-    path unless request.get? && path == request.path
+    return unless request.get?
+    return request.path.delete_suffix("/edit") if action_name == "edit"
+    return @keyboard_back_path if defined?(@keyboard_back_path)
+
+    path = helpers.admin_section_crumb&.path || helpers.admin_home_path
+    path unless path == request.path
   end
 end

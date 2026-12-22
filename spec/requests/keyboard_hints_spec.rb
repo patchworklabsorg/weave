@@ -70,6 +70,20 @@ RSpec.describe "Keyboard hints", type: :request do
       expect(names).to eq(%w[list command_bar])
     end
 
+    it "goes back from an edit page to its record" do
+      get edit_admin_user_path(member)
+
+      expect(back).to eq(admin_user_path(member))
+    end
+
+    it "has no back key on a page that a form submit rendered" do
+      post admin_users_path, params: { user: { first_name: "Half", email: "not-an-email" } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(back).to be_blank
+      expect(names).to eq(%w[command_bar])
+    end
+
     it "marks one link per row, and only rows the admin can open" do
       create(:user, :owner)
       create_list(:group, 2)
@@ -92,6 +106,21 @@ RSpec.describe "Keyboard hints", type: :request do
 
     patch keyboard_hints_path, params: { names: }
     expect(verifier.reload.seen_keyboard_hints).to eq(%w[list])
+  end
+
+  it "has no back key where a value or an image is shown once" do
+    superadmin = create(:user, :superadmin, :verified, identity_team: true)
+    sign_in_via_magic_link(superadmin)
+
+    post admin_service_keys_path(create(:service)), params: { service_key: { name: "New" } }
+    expect(response.body).to include("Copy it now")
+    expect(back).to be_blank
+
+    [identity_break_glass_records_path, new_identity_key_ceremony_path, identity_key_custody_path].each do |path|
+      get path
+      expect(response).to have_http_status(:ok), path
+      expect(back).to be_blank, path
+    end
   end
 
   it "saves nothing on the account that an admin impersonates" do

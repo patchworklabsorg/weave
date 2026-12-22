@@ -35,7 +35,7 @@ Weave is the reference implementation of the Patchwork design system. The guide 
 4. Cards for each group of content. Tables in `card card-flush`. Lists of things with actions in `.record-list`.
 5. For a list that can grow, add `render "shared/search_form", url:, frame:, placeholder:` in the card header, `turbo_frame_tag` around the table, and `params[:search]` in the controller (see `Admin::GroupsController#index`).
 6. For an admin page, add it to `app/views/shared/_sidebar.html.erb` and to the `pages` list in `app/views/shared/_command_bar.html.erb`.
-7. For an admin list, add `data: { row_link: true }` to the link that opens each row, and `keyboard_hint :list, only: :index` to the controller. Then `j` and `k` move through the rows. On a page below another record, call `set_keyboard_shortcut(:back, path)` in the controller. A model with a public ID goes in `AdminPublicIdLookup`.
+7. For an admin list, add `data: { row_link: true }` to the link that opens each row, and `keyboard_hint :list, only: :index` to the controller. Then `j` and `k` move through the rows. On a page below another record, call `set_keyboard_shortcut(:back, path)` in the controller, or with `nil` on a page that shows something only once. A model with a public ID goes in `AdminPublicIdLookup`.
 8. Run the request spec. No rubocop on views, but keep the ERB tidy.
 
 ## Rules the audit enforces
