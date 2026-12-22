@@ -1,0 +1,105 @@
+<% content_for :title, "Account merge" %>
+
+<p class="mb-2 text-sm">
+  <%= link_to admin_account_merges_path, class: "link-quiet inline-flex items-center gap-1 text-ink-soft" do %>
+    <%= icon(:arrow_left, size: 14) %>All account merges
+  <% end %>
+</p>
+
+<header class="page-header">
+  <div class="min-w-0">
+    <h1 class="page-title">Account merge</h1>
+    <div class="page-lede flex flex-wrap items-center gap-2">
+      <%= merge_badge(@merge) %><span class="mono"><%= @merge.public_id %></span>
+    </div>
+  </div>
+  <% if @merge.open? %>
+    <div class="page-actions">
+      <%= button_to "Cancel merge", cancel_admin_account_merge_path(@merge), method: :patch, class: "btn btn-secondary" %>
+      <% if @merge.confirmed? && @blockers.empty? %>
+        <%= button_to "Merge accounts", complete_admin_account_merge_path(@merge), method: :patch, class: "btn btn-danger",
+              data: { turbo_confirm: "Merge #{@merge.merged_p_id} into #{@merge.survivor.p_id}? The merged account is deleted. This cannot be undone." } %>
+      <% end %>
+    </div>
+  <% end %>
+</header>
+
+<div class="space-y-6">
+  <% if @blockers.any? %>
+    <div class="callout callout-warning">
+      <%= icon(:triangle_alert, size: 18) %>
+      <div class="callout-body">
+        <p class="callout-title">Settle this before you merge</p>
+        <ul class="list-disc list-inside">
+          <% @blockers.each do |blocker| %><li><%= blocker %></li><% end %>
+        </ul>
+      </div>
+    </div>
+  <% end %>
+
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">Accounts</h2></div>
+    <div class="card-body">
+      <dl class="dl">
+        <% [["Account to keep", "survivor"], ["Duplicate account", "merged"]].each do |label, side| %>
+          <%= dl_row(label) do %>
+            <% if (user = @merge.account(side)) %>
+              <%= link_to user.full_name, admin_user_path(user), class: "link" %>
+              <span class="mono block"><%= user.p_id %></span>
+              <span class="block break-all"><%= user.email %></span>
+            <% else %>
+              <span class="mono"><%= @merge.merged_p_id %></span>
+            <% end %>
+            <% if (confirmed_at = @merge.confirmed_at(side)) %>
+              <span class="block text-ink-soft">Owner confirmed <%= time_label(confirmed_at, :datetime) %></span>
+            <% elsif @merge.open? %>
+              <span class="block text-ink-soft">Waiting for the owner to confirm</span>
+            <% end %>
+          <% end %>
+        <% end %>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">Record</h2></div>
+    <div class="card-body">
+      <dl class="dl">
+        <%= dl_row "Reason", @merge.reason %>
+        <%= dl_row("Requested") do %><%= @merge.requested_by&.full_name || "A deleted user" %>, <%= time_label(@merge.created_at, :datetime) %><% end %>
+        <% if @merge.pending? %>
+          <%= dl_row("Expires") { time_label(@merge.expires_at, :datetime) } %>
+        <% end %>
+        <% if @merge.declined? || @merge.cancelled? %>
+          <%= dl_row("Stopped by") do %><%= merge_closed_by(@merge) %>, <%= time_label(@merge.updated_at, :datetime) %><% end %>
+        <% end %>
+        <% if @merge.completed? %>
+          <%= dl_row("Merged") do %><%= @merge.completed_by&.full_name || "A deleted user" %>, <%= time_label(@merge.completed_at, :datetime) %><% end %>
+          <%= dl_row "Slack account", @merge.summary["slack"].to_s.upcase_first %>
+          <%= dl_row("Records moved") do %>
+            <% @merge.summary.fetch("moved", {}).each do |name, count| %>
+              <span class="block"><%= name.gsub(/::|\./, " ").underscore.humanize %>: <%= count %></span>
+            <% end %>
+          <% end %>
+        <% end %>
+      </dl>
+    </div>
+  </section>
+
+  <% if @merge.open? %>
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">What the merge does</h2></div>
+      <div class="card-body text-sm text-ink">
+        <ul class="list-disc list-inside space-y-1">
+          <li>Confirmed emails, groups, app access, grants, participation and activity move to the account to keep.</li>
+          <li>Where both accounts have a value, the account to keep wins.</li>
+          <li>The duplicate's sessions, app sign-ins and passkeys end. Its earlier identity checks stay as audit records.</li>
+          <li>The old Weave ID leads to the account to keep. Services get a <code class="mono">user.merged</code> webhook.</li>
+          <% if @merge.survivor.slack_id.present? && @merge.merged_user.slack_id.present? %>
+            <li>Both accounts have Slack. <span class="mono"><%= @merge.merged_user.slack_id %></span> will no longer be linked, so deactivate it in Slack.</li>
+          <% end %>
+        </ul>
+      </div>
+    </section>
+  <% end %>
+</div>

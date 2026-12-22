@@ -61,6 +61,10 @@ module AdminNavHelper
                         admin_nav_entry("Staff and contractors", admin_role_assignments_path, :briefcase, "admin roles staff contractors",
                                         %w[role_assignments], :admin)
                       end),
+                     (if admin_policy(AccountMerge, user:).index?
+                        admin_nav_entry("Account merges", admin_account_merges_path, :git_merge, "admin duplicate accounts merge",
+                                        %w[account_merges], :admin)
+                      end),
                      (admin_nav_entry("Groups", admin_groups_path, :users_round, "admin teams", %w[groups group_memberships], :admin) if admin_policy(Group, user:).index?),
                      (admin_nav_entry("Patches", admin_patches_path, :rocket, "admin grant programs ganymede quilt", %w[patches patch_roles patch_role_assignments], :admin) if admin_policy(Patch, user:).index?),
                      (if admin_policy(GuardianConsent, user:).index?

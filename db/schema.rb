@@ -37,6 +37,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["user_id", "created_at"], name: "index_access_requests_on_user_id_and_created_at"
   end
 
+  create_table "account_merges", force: :cascade do |t|
+    t.bigint "survivor_id", null: false
+    t.bigint "merged_user_id", null: false
+    t.string "merged_p_id", null: false
+    t.string "status", default: "pending", null: false
+    t.text "reason", null: false
+    t.bigint "requested_by_id"
+    t.bigint "completed_by_id"
+    t.datetime "survivor_confirmed_at"
+    t.datetime "merged_confirmed_at"
+    t.datetime "expires_at", null: false
+    t.datetime "completed_at"
+    t.jsonb "summary", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["completed_by_id"], name: "index_account_merges_on_completed_by_id"
+    t.index ["merged_p_id"], name: "index_account_merges_one_alias", unique: true, where: "((status)::text = 'completed'::text)"
+    t.index ["merged_user_id"], name: "index_account_merges_on_merged_user_id"
+    t.index ["merged_user_id"], name: "index_account_merges_one_pending", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["requested_by_id"], name: "index_account_merges_on_requested_by_id"
+    t.index ["survivor_id"], name: "index_account_merges_on_survivor_id"
+  end
+
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -1643,6 +1666,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "access_requests", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "access_requests", "users", column: "decided_by_id", on_delete: :nullify
   add_foreign_key "access_requests", "users", on_delete: :cascade
+  add_foreign_key "account_merges", "users", column: "completed_by_id", on_delete: :nullify
+  add_foreign_key "account_merges", "users", column: "requested_by_id", on_delete: :nullify
+  add_foreign_key "account_merges", "users", column: "survivor_id", on_delete: :cascade
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "app_sign_ins", "oauth_applications", column: "application_id", on_delete: :cascade

@@ -26,6 +26,10 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def show
+    # The old Weave ID of a merged account leads to the account that stays.
+    return redirect_to(admin_user_path(@user)) if params[:id] != @user.p_id
+
+    @account_merges = @user.account_merges.order(:completed_at)
     @sensitive_data_accesses = @user.sensitive_data_accesses.includes(:admin).recent_first.limit(50)
     @impersonations = Impersonation.where(user: @user).includes(:admin).recent_first.limit(50)
     @impersonation_action_counts = Impersonation::Action.where(impersonation: @impersonations).group(:impersonation_id).count
@@ -187,7 +191,9 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def set_user
-    @user = User.find_by!(p_id: params[:id])
+    @user = User.find_by(p_id: params[:id])
+    @user ||= User.for_weave_id(params[:id]) if action_name == "show"
+    raise ActiveRecord::RecordNotFound if @user.nil?
   end
 
   # The admin may see @user's sensitive details now: their own, or a member's

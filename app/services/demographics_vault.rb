@@ -107,6 +107,14 @@ module DemographicsVault
     # The member takes their answers back. They are not counted anywhere.
     def withdraw!(user) = DemographicRecord.where(user:).delete_all.positive?
 
+    # Moves the sealed answers of a merged account (see AccountMerges), so one
+    # person is counted once. The answers the member already has here win.
+    def transfer!(from:, to:)
+      return withdraw!(from) if answered?(to)
+
+      DemographicRecord.where(user: from).update_all(user_id: to.id) # rubocop:disable Rails/SkipsModelValidations
+    end
+
     # When the member last saved answers, or nil. This says nothing about the
     # answers.
     def answered_at(user) = DemographicRecord.where(user:).pick(:updated_at)

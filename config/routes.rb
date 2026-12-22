@@ -577,6 +577,12 @@ Rails.application.routes.draw do
   post "guardian/:token/call", to: "guardian_id_checks#call", as: :guardian_call
   get "guardian-id-check/return", to: "guardian_id_checks#return", as: :guardian_id_check_return
 
+  # The owner of an account confirms a merge from the email (see
+  # AccountMerges). The token is the proof, so no sign-in is needed.
+  get "account_merge/:token", to: "account_merge_confirmations#show", as: :account_merge_confirmation
+  post "account_merge/:token", to: "account_merge_confirmations#create"
+  delete "account_merge/:token", to: "account_merge_confirmations#destroy"
+
   # Identity verification for program resources (see VerificationFlow). The
   # member uploads an ID and follows the status here.
   resource :verification, only: [:show, :create] do
@@ -881,6 +887,14 @@ Rails.application.routes.draw do
           member do
             patch :reverse
           end
+        end
+      end
+
+      # Merges of duplicate accounts (see AccountMerges). Superadmin only.
+      resources :account_merges, only: [:index, :show, :new, :create] do
+        member do
+          patch :complete
+          patch :cancel
         end
       end
 

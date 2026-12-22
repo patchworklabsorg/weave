@@ -8,7 +8,7 @@
 # spec/lib/link_token_path_spec.rb fails when a route with a `:token`
 # segment is missing from PREFIXES.
 module LinkTokenPath
-  PREFIXES = %w[guardian auth/magic_link confirm_email emails/confirm email_change].freeze
+  PREFIXES = %w[guardian account_merge auth/magic_link confirm_email emails/confirm email_change].freeze
   FILTERED = "[FILTERED]"
 
   # Matches a path or a full URL, so it also serves `config.filter_redirect`.
