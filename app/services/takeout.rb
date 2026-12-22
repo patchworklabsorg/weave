@@ -110,8 +110,8 @@ module Takeout
 }
         end,
         # When the app was added. Never its secret or the backup codes.
-        "two_factor"      => { "app_added_at" => user.totp&.verified_at&.iso8601, "backup_codes_left" => user.backup_codes.active.count },
-        "social_profiles" => user.social_profiles.order(:provider).map do |profile|
+        "two_factor"         => { "app_added_at" => user.totp&.verified_at&.iso8601, "backup_codes_left" => user.backup_codes.active.count },
+        "social_profiles"    => user.social_profiles.order(:provider).map do |profile|
           { "provider" => profile.provider, "id" => profile.uid, "username" => profile.username,
             "linked_at" => profile.created_at.iso8601, "student" => profile.student,
             "student_checked_at" => profile.student_checked_at&.iso8601

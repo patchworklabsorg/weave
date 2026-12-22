@@ -21,13 +21,14 @@
 
     <fieldset class="space-y-3">
       <legend class="field-label">Scopes</legend>
+      <p class="field-hint">People see these texts when they sign in to your app for the first time.</p>
       <%= hidden_field_tag "app[scopes][]", "", id: nil %>
       <% OauthAppScopes::DEVELOPER.each do |scope| %>
         <label class="choice">
           <%= check_box_tag "app[scopes][]", scope, @app.scopes.exists?(scope), id: "app_scope_#{scope}", class: "checkbox" %>
           <span>
             <%= scope %>
-            <span class="choice-hint"><%= t("developer_apps.scopes.#{scope}") %></span>
+            <span class="choice-hint"><%= OauthScope.fetch(scope).description %></span>
           </span>
         </label>
       <% end %>

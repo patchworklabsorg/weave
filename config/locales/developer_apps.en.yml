@@ -1,6 +1,0 @@
-en:
-  developer_apps:
-    scopes:
-      openid: 'Sign people in with OpenID Connect. Gives you their Weave ID.'
-      profile: 'Read their name, username and pronouns.'
-      email: 'Read their email address.'
