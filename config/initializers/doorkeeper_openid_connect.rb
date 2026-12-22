@@ -101,23 +101,29 @@ Doorkeeper::OpenidConnect.configure do
   # See OauthScope::SUBJECT.
   subject(&OauthScope::SUBJECT)
 
-  # Best-available "when did this user actually authenticate" signal: the
-  # creation time of their most recent live session. Weave has no step-up
-  # (re-)authentication yet, so this is login time and nothing more.
+  # The `auth_time` claim. The token does not say which session it came from,
+  # so this is the latest sign-in or step-up in any live session of the user.
   auth_time_from_resource_owner do |resource_owner|
     next nil if resource_owner.nil?
 
-    resource_owner.user_sessions.not_expired.where(signed_out_at: nil).maximum(:created_at)
+    resource_owner.user_sessions.not_expired.where(signed_out_at: nil).map(&:authenticated_at).max
   end
 
-  # TODO(#87): implement `reauthenticate_resource_owner` once the step-up
-  # authentication system lands. It is required to honour `prompt=login` and
-  # `max_age`; until then those parameters raise rather than silently issuing an
-  # id_token with a stale `auth_time`, which would be worse.
-  #
-  # reauthenticate_resource_owner do |resource_owner, return_to|
-  #   ...
-  # end
+  # What `max_age` is checked against: this browser's session only, so a fresh
+  # sign-in on another device does not count.
+  auth_time_from_session do |session, _request|
+    SessionAuthenticator.new(session).authenticated_at
+  end
+
+  # `prompt=login`, and `max_age` when the session is older: the person proves
+  # who they are at /step_up, then the authorize request continues. An admin
+  # who impersonates the user cannot do that, so the client gets
+  # `login_required` (the gem raises it when this block does not redirect).
+  reauthenticate_resource_owner do |_resource_owner, return_to|
+    next if session[:admin_id].present?
+
+    redirect_to step_up_path(action_type: :oidc_reauth, return_to: OidcReauthentication.satisfied_path(return_to))
+  end
 
   # The claims come from the scope registry (lib/oauth_scope.rb), which is also
   # what the consent page shows. Everything registered here is advertised in

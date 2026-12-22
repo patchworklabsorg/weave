@@ -12,6 +12,8 @@
 #  fingerprint              :string
 #  ip                       :string
 #  last_seen_at             :datetime
+#  last_step_up_action      :string
+#  last_step_up_at          :datetime
 #  latitude                 :float
 #  longitude                :float
 #  os_info                  :string
@@ -20,6 +22,9 @@
 #  session_token_bidx       :string
 #  session_token_ciphertext :string
 #  signed_out_at            :datetime
+#  step_up_code_attempts    :integer          default(0), not null
+#  step_up_code_digest      :string
+#  step_up_code_sent_at     :datetime
 #  string                   :string
 #  timezone                 :string
 #  created_at               :datetime         not null
@@ -41,9 +46,11 @@
 class User
   class Session < ApplicationRecord
     include EncodedIds::HashidIdentifiable
+    include SessionStepUp
     set_public_id_prefix :usess
 
-    has_paper_trail skip: [:session_token] # ciphertext columns will still be tracked
+    # The ciphertext columns are still tracked.
+    has_paper_trail skip: [:session_token, :step_up_code_digest, :step_up_code_sent_at, :step_up_code_attempts]
     has_encrypted :session_token
     blind_index :session_token
 

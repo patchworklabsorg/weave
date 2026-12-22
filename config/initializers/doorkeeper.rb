@@ -35,7 +35,8 @@ Doorkeeper.configure do
       # lands on the dashboard, the authorize request is gone, and the client
       # waits for a callback that will never arrive.
       session[:oauth_client_id] = params[:client_id] if params[:client_id]
-      session[:oauth_return_to] = request.fullpath
+      # The sign-in that follows answers prompt=login and max_age.
+      session[:oauth_return_to] = OidcReauthentication.satisfied_path(request.fullpath)
       redirect_to "/oauth/login?#{{ client_id: params[:client_id] }.to_query}"
     end
   end

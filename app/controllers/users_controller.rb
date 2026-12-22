@@ -104,7 +104,9 @@ class UsersController < ApplicationController
         process_cropped_image(params[:user][:cropped_image_data])
       end
 
-      sanitized = sanitized_user_params.except(:cropped_image_data)
+      # The email changes only through EmailAddressesController, which asks for
+      # a step-up and a confirmed address.
+      sanitized = sanitized_user_params.except(:cropped_image_data, :email)
       if sanitized[:billing_same_as_shipping] == "1" && sanitized[:billing_address_attributes].blank?
         sanitized[:billing_address_attributes] = sanitized[:shipping_address_attributes].dup
         sanitized[:billing_address_attributes].delete(:id) if sanitized[:billing_address_attributes][:id]

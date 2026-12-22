@@ -1,0 +1,68 @@
+<% content_for :title, "Confirm it's you" %>
+<%# Turbo is off on every form here: a confirmation for an OAuth client can
+    redirect on to that client's origin (see auth/magic_link_login). %>
+<% passkey = @methods.include?(:passkey) %>
+<% email = @methods.include?(:email) %>
+<div class="min-h-full flex items-center justify-center p-6">
+  <div class="patch patch-bound patch-tilt-l w-full max-w-md">
+    <div class="quilt-binding"></div>
+    <div class="p-8 sm:p-9 space-y-6">
+      <div class="text-center space-y-2">
+        <%= render "shared/wordmark", size: :lg, href: nil %>
+        <h1 class="font-display text-2xl font-bold text-ink">Confirm it's you</h1>
+        <p class="text-ink-soft text-sm">
+          To <%= @step_up_action.purpose %>, confirm that you are
+          <strong class="text-ink wrap-anywhere"><%= current_user.email %></strong>.
+        </p>
+      </div>
+
+      <% if @code_sent %>
+        <%= form_with url: verify_code_step_up_path, method: :post, data: { turbo: false }, class: "space-y-4" do %>
+          <%= hidden_field_tag :action_type, @step_up_action.key, id: nil %>
+          <%= hidden_field_tag :return_to, @return_to, id: nil %>
+          <div class="field-group">
+            <%= label_tag :otp, "Code from the email", class: "field-label" %>
+            <%= text_field_tag :otp, nil, class: "field", required: true, autofocus: true,
+                  inputmode: "numeric", autocomplete: "one-time-code", maxlength: 12 %>
+            <p class="field-hint">The code has <%= SessionStepUp::CODE_DIGITS %> digits and works for <%= SessionStepUp::CODE_DURATION.in_minutes.to_i %> minutes.</p>
+          </div>
+          <%= submit_tag "Confirm", class: "btn btn-primary btn-block" %>
+        <% end %>
+      <% end %>
+
+      <% if passkey %>
+        <%= form_with url: passkey_step_up_path, method: :post,
+              data: { turbo: false, controller: "passkey-confirm", passkey_confirm_options_url_value: passkey_options_step_up_path(action_type: @step_up_action.key), action: "submit->passkey-confirm#confirm" },
+              class: "space-y-3" do %>
+          <%= hidden_field_tag :action_type, @step_up_action.key, id: nil %>
+          <%= hidden_field_tag :return_to, @return_to, id: nil %>
+          <%= hidden_field_tag :credential, "", id: nil, data: { passkey_confirm_target: "credential" } %>
+          <button type="submit" class="btn <%= @code_sent ? "btn-secondary" : "btn-primary" %> btn-block" data-passkey-confirm-target="button">
+            <%= icon(:fingerprint) %>Use a passkey
+          </button>
+          <p class="field-error text-center" role="alert" data-passkey-confirm-target="error" hidden></p>
+          <p class="field-hint text-center" data-passkey-confirm-target="unsupported" hidden>
+            This browser can't use passkeys. Try a recent version of Safari, Chrome, Edge, or Firefox.
+          </p>
+        <% end %>
+      <% end %>
+
+      <% if email %>
+        <%= form_with url: email_code_step_up_path, method: :post, data: { turbo: false } do %>
+          <%= hidden_field_tag :action_type, @step_up_action.key, id: nil %>
+          <%= hidden_field_tag :return_to, @return_to, id: nil %>
+          <%= submit_tag @code_sent ? "Send a new code" : "Email me a code",
+                class: "btn #{passkey || @code_sent ? "btn-secondary" : "btn-primary"} btn-block" %>
+        <% end %>
+      <% else %>
+        <p class="text-sm text-ink-faint text-center">
+          You need a passkey for this, because your account has one. If you lost it, contact an administrator.
+        </p>
+      <% end %>
+
+      <p class="text-center text-sm">
+        <%= link_to "Cancel", @step_up_action.return_to, class: "link" %>
+      </p>
+    </div>
+  </div>
+</div>

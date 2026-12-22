@@ -48,14 +48,23 @@ class SessionAuthenticator
     user
   end
 
+  # When the person behind this cookie last proved who they are: the sign-in,
+  # or a later step-up. During impersonation, that is the admin.
+  def authenticated_at
+    owner = User.find_by(id: @session[:admin_id].presence || @session[:user_id])
+    session_record(owner)&.authenticated_at if owner
+  end
+
   private
+
+  def session_record(user)
+    user.user_sessions.find_by(session_token: @session.id.to_s) if @session.id.present?
+  end
 
   # A live user_sessions row must back the cookie: present, not signed out, not
   # past its expiration, and with a second factor when the user has one.
   def valid_session_record?(user)
-    return false if @session.id.blank?
-
-    record = user.user_sessions.find_by(session_token: @session.id.to_s)
+    record = session_record(user)
     return false if record.nil?
 
     return false if record.signed_out_at.present? || record.expired?

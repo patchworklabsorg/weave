@@ -73,16 +73,22 @@ class PasskeyAuthentication
       WebAuthn::Credential.options_for_get(user_verification: "required")
     end
 
+    # The same, for one signed-in member (see StepUpController): the browser
+    # offers only their passkeys.
+    def step_up_options(user)
+      WebAuthn::Credential.options_for_get(allow: user.passkeys.active.pluck(:external_id), user_verification: "required")
+    end
+
     # Returns the passkey that signed the challenge. Raises Failure when the
     # passkey is unknown, compromised, or does not verify, or when its owner
-    # cannot sign in.
-    def authenticate!(credential:, challenge:)
+    # cannot sign in. With user, only a passkey of that user counts.
+    def authenticate!(credential:, challenge:, user: nil)
       raise Failure, :expired if challenge.blank?
 
       webauthn_credential = parse(credential) { |data| WebAuthn::Credential.from_get(data) }
 
-      passkey = User::Passkey.includes(:user).find_by(external_id: webauthn_credential.id)
-      raise Failure, :unknown if passkey.nil?
+      passkey = User::Passkey.find_by(external_id: webauthn_credential.id)
+      raise Failure, :unknown if passkey.nil? || (user && passkey.user_id != user.id)
       raise Failure, :compromised if passkey.compromised?
 
       # The user handle the authenticator gives back must belong to the same

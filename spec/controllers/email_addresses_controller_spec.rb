@@ -5,7 +5,14 @@ require "rails_helper"
 RSpec.describe EmailAddressesController, type: :controller do
   let(:user) { create(:user) }
 
-  before { sign_in user }
+  # The step-up itself is in spec/requests/step_up_spec.rb.
+  let(:user_session) { user.user_sessions.create!(session_token: SecureRandom.hex, expiration_at: 1.day.from_now) }
+
+  before do
+    sign_in user
+    user_session.record_step_up!(action: :email_change)
+    allow(controller).to receive(:current_user_session).and_return(user_session)
+  end
 
   describe "POST #create" do
     it "adds an email address and sends a confirmation" do
