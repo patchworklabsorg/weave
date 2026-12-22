@@ -121,7 +121,7 @@ Uses `strong_migrations` gem to catch dangerous migration patterns. If a migrati
 
 After migrations, always run: `bundle exec annotaterb models`
 
-Two migrations with the same version or the same name stop the staging deploy. `bin/check-migration-versions` finds them, and CI runs it on the merge with `main`. If it fails, change the migration that is not on `main`: roll it back first if your database ran it, then merge `main`, rename the file and migrate.
+Two migrations with the same version or the same name stop the staging deploy. `bin/check-migration-versions` finds them, and CI runs it on the merge with `main` and again in the merge queue. If it fails, change the migration that is not on `main`: roll it back first if your database ran it, then merge `main`, rename the file and migrate.
 
 ### Authorization
 Pundit policies decide who may do what, and every default is a refusal (`ApplicationPolicy`). The policy user is always a `User`. Capability rules that a service owns (`RoleGrants`, `KnotGrants`, `KnotChanges`, `DeletionReview`) stay there, and the policy asks the service.
@@ -192,6 +192,9 @@ Weave is the reference implementation of the Patchwork design system. Read `docs
 - Every page has `content_for :title`. Admin pages go in the sidebar (`shared/_sidebar`) and the command bar (`shared/_command_bar`).
 - `spec/ui/view_conventions_spec.rb` enforces the rules a file scan can hold. Run it before you commit a view. When you add a rule to `docs/UI.md`, add a check there too.
 - Before a UI pull request, look at every changed page at 1280 and 390 wide, light and dark, and tab through it once. Screenshots in the PR body.
+
+## Merging
+`main` has a merge queue. `gh pr merge <N> --squash` adds the PR to the queue, and GitHub tests it on top of the latest `main` before it merges. The command returns before the merge: check that `gh pr view <N> --json state` says `MERGED`. Do not update the branch only because `main` moved: do it for a conflict or a failed queue check. A new required check must also run on `merge_group`, or the queue stops.
 
 ## Deployment
 Production runs as Docker containers on the `alastor` NixOS host. The image is built on Ruby Alpine (`Dockerfile`). Thruster handles HTTP acceleration inside the image.

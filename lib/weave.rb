@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "erb"
+
 # Which deployment of Weave this process is, and where it is served from.
 #
 # Production and staging run the same image with RAILS_ENV=production, so
@@ -40,6 +42,17 @@ module Weave
 
     def url(env = ENV)
       "https://#{host(env)}"
+    end
+
+    # The database URL of Blazer. With BLAZER_DB_PASSWORD, Blazer signs in as
+    # weave_read, a database role that can only read (modules/weave/db-roles.sql
+    # in the infra repo). Without it, Blazer uses the app's own database role.
+    def blazer_database_url(env = ENV)
+      password = env["BLAZER_DB_PASSWORD"].to_s
+      return env["DATABASE_URL"] if password.empty?
+
+      "postgresql://weave_read:#{ERB::Util.url_encode(password)}@#{env.fetch('DB_HOST')}:" \
+        "#{env.fetch('DB_PORT', 5432)}/#{env.fetch('POSTGRES_DB')}"
     end
 
     # The WebAuthn origin (config/initializers/webauthn.rb). Production and
