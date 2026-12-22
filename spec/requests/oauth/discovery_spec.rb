@@ -62,7 +62,7 @@ RSpec.describe "OAuth/OIDC discovery", type: :request do
       expect(json["id_token_signing_alg_values_supported"]).to eq(["RS256"])
     end
 
-    it "advertises exactly the claims defined in the claims DSL, plus the registered ones" do
+    it "advertises exactly the claims in the scope registry, plus the registered ones" do
       configured = Doorkeeper::OpenidConnect.configuration.claims.to_h.keys.map(&:to_s)
 
       expect(json["claims_supported"]).to include(*configured)

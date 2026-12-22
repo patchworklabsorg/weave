@@ -98,10 +98,8 @@ Doorkeeper::OpenidConnect.configure do
     User.find_by(id: access_token.resource_owner_id)
   end
 
-  # `sub` is the Patchwork Labs ID (format: PWL\d[0-9A-F]{9}, SPWL on staging). This matches the
-  # `sub` the hand-rolled userinfo endpoint has always returned, and clients are
-  # expected to allowlist on it, so it MUST NOT change to the primary key.
-  subject { |user, _application| user.p_id }
+  # See OauthScope::SUBJECT.
+  subject(&OauthScope::SUBJECT)
 
   # Best-available "when did this user actually authenticate" signal: the
   # creation time of their most recent live session. Weave has no step-up
@@ -121,135 +119,14 @@ Doorkeeper::OpenidConnect.configure do
   #   ...
   # end
 
-  # Claims are keyed off the scopes Doorkeeper already knows about. Keep this in
-  # sync with `optional_scopes` in doorkeeper.rb — anything listed here is
-  # advertised in `claims_supported` on the discovery document.
+  # The claims come from the scope registry (lib/oauth_scope.rb), which is also
+  # what the consent page shows. Everything registered here is advertised in
+  # `claims_supported` on the discovery document. The gem omits nil claims.
   claims do
-    normal_claim :name, scope: :profile, response: [:id_token, :user_info] do |user|
-      user.full_name
-    end
-
-    normal_claim :given_name, scope: :profile, response: [:id_token, :user_info] do |user|
-      user.first_name
-    end
-
-    normal_claim :family_name, scope: :profile, response: [:id_token, :user_info] do |user|
-      user.last_name
-    end
-
-    normal_claim :preferred_username, scope: :profile, response: [:id_token, :user_info] do |user|
-      user.username
-    end
-
-    # Not a standard OIDC claim. Omitted when unset.
-    normal_claim :pronouns, scope: :profile, response: [:id_token, :user_info] do |user|
-      user.pronouns
-    end
-
-    normal_claim :updated_at, scope: :profile, response: [:id_token, :user_info] do |user|
-      user.updated_at.to_i
-    end
-
-    # An app with email_domains (Google Workspace) gets the user's confirmed
-    # address on one of those domains instead of the primary address, because
-    # Google matches the claim against the person's primary Google address.
-    # AppAccess refuses users without such an address, so it is never nil
-    # here for those apps. See AppAccess.email_for.
-    normal_claim :email, scope: :email, response: [:id_token, :user_info] do |user, _scopes, access_token|
-      AppAccess.email_for(user, access_token&.application)
-    end
-
-    normal_claim :email_verified, scope: :email, response: [:id_token, :user_info] do |user, _scopes, access_token|
-      application = access_token&.application
-      application && AppAccess.email_domain_required?(application) ? true : user.email_verified?
-    end
-
-    normal_claim :phone_number, scope: :phone, response: [:id_token, :user_info] do |user|
-      user.phone_number
-    end
-
-    # There is no phone verification flow yet, so this is unconditionally false.
-    # Do not make it truthy until one exists — relying parties treat it as proof.
-    normal_claim :phone_number_verified, scope: :phone, response: [:id_token, :user_info] do |_user|
-      false
-    end
-
-    normal_claim :admin, scope: :admin, response: [:id_token, :user_info] do |user|
-      user.admin?
-    end
-
-    # Full membership of the Patchwork Labs Slack: in the workspace as a
-    # regular member (not a guest) with the code of conduct accepted. A user
-    # can sign in while this is false; each client decides what to allow.
-    normal_claim :slack_member, scope: :slack, response: [:id_token, :user_info] do |user|
-      user.slack_member?
-    end
-
-    # The member's Slack user ID (e.g. U0123ABCD). Omitted before they join,
-    # because the gem leaves out nil claims.
-    # Present for guests too, so check slack_member before inviting it to
-    # channels.
-    normal_claim :slack_id, scope: :slack, response: [:id_token, :user_info] do |user|
-      user.slack_id
-    end
-
-    # Slugs of the user's groups that are linked to this app by an access grant
-    # or a role assignment (see AppAccess.linked_groups). Groups not linked to
-    # the app are left out, so an app never learns the full list of group
-    # names. An empty list when none match.
-    normal_claim :groups, scope: :groups, response: [:id_token, :user_info] do |user, _scopes, access_token|
-      AppAccess.group_slugs(user, access_token.application)
-    end
-
-    # Keys of the roles this app defined that the user holds, directly or
-    # through a group (see ApplicationRole). An empty list when none match.
-    normal_claim :roles, scope: :roles, response: [:id_token, :user_info] do |user, _scopes, access_token|
-      AppAccess.role_keys(user, access_token.application)
-    end
-
-    # Identity verification: needs_submission, pending, verified or
-    # ineligible (see User#verification_status). Derived each time, never
-    # stored. Holds no value from the ID.
-    normal_claim :verification_status, scope: :verification, response: [:id_token, :user_info] do |user|
-      user.verification_status
-    end
-
-    # US residency, not citizenship (see ResidencyFlow): true or false while a
-    # result stands, omitted otherwise. Only apps with the residency scope get
-    # it. The state of residence is never sent.
-    normal_claim :us_resident, scope: :residency, response: [:id_token, :user_info] do |user|
-      user.us_resident?
-    end
-
-    normal_claim :us_residency_checked_on, scope: :residency, response: [:id_token, :user_info] do |user|
-      user.us_residency_checked_on&.iso8601
-    end
-
-    # The age group from the birthday: under_13, 13_17 or 18_plus (see
-    # User#age_band). Omitted when Weave has no birthday. Patches check their
-    # own age rules with it. The birthday itself is never sent.
-    normal_claim :age_band, scope: :age, response: [:id_token, :user_info] do |user|
-      user.age_band
-    end
-
-    # The accounts the user linked on other sites (see SocialProfile): the
-    # provider, the site's stable account id and the username at the last link
-    # or refresh. Match on the id, because the username can change on the site
-    # without Weave knowing. An empty list when none.
-    normal_claim :social_profiles, scope: :social, response: [:id_token, :user_info] do |user|
-      user.social_profiles.order(:provider).map { |profile| { provider: profile.provider, id: profile.uid, username: profile.username } }
-    end
-
-    # The user's roles for each patch (see PatchRoles): a JSON object that
-    # maps a patch slug to the sorted role keys, for example
-    # {"ganymede": ["lead", "quilt:viewer"]}: "lead" for a patch lead, and the keys of
-    # the roles the patch defines (PatchRole). An empty object when none. Quilt
-    # depends on this shape: keep it.
-    # Only an app whose scopes field lists `patches` gets it. Doorkeeper lets
-    # an app with an empty scopes field ask for any user scope, and the patch
-    # roster must not reach such an app.
-    normal_claim :patches, scope: :patches, response: [:id_token, :user_info] do |user, _scopes, access_token|
-      access_token.application&.scopes&.exists?("patches") ? PatchRoles.for(user) : {}
+    OauthScope.each_claim do |name, scopes, value|
+      normal_claim name, scope: scopes, response: [:id_token, :user_info] do |user, _scopes, access_token|
+        value.call(user, access_token&.application)
+      end
     end
   end
 end
