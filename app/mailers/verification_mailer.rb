@@ -26,6 +26,34 @@ class VerificationMailer < ApplicationMailer
     mail(to: @user.email, subject: env_subject(t("verification.mailer.#{@key}.subject")))
   end
 
+  # A reminder of a booked call (see RemindVerificationCallsJob). recipient is
+  # the member, the verifier who booked the call, or the GuardianConsent of the
+  # parent or guardian. reminder is "day_before" or "soon".
+  #
+  # Weave does not know a guardian's time zone, so they read the member's. A
+  # guardian has no account, so they get no link. The verifier gets the
+  # member's Weave ID and no name, as in the other team emails.
+  def call_reminder(verification, recipient, reminder)
+    member = verification.user
+    # The email history of a guardian belongs to the member, so the deletion
+    # pipeline deletes it with the account.
+    @user = member if recipient.is_a?(GuardianConsent)
+    party, to, zone =
+      if recipient.is_a?(GuardianConsent) then ["guardian", recipient.guardian_email, member.time_zone]
+      elsif recipient == member then [verification.digital_id_call? ? "member_digital_id" : "member", member.email, member.time_zone]
+      else ["verifier", recipient.email, recipient.time_zone]
+      end
+    @action_url = { "guardian" => nil, "verifier" => identity_verification_url(verification) }.fetch(party, verification_url)
+    @action = t("verification.mailer.call_reminder.action.#{party == 'verifier' ? 'verifier' : 'member'}")
+    @subject = t("verification.mailer.call_reminder.subject.#{reminder}")
+    @body = t("verification.mailer.call_reminder.#{party}", first_name: member.first_name, weave_id: member.p_id,
+                                                            guardian_name: (recipient.guardian_name if party == "guardian"),
+                                                            verifier_name: (recipient.first_name if party == "verifier"),
+                                                            call_time: verification.call_time_for_member(zone))
+
+    mail(to:, subject: env_subject(@subject))
+  end
+
   def escalated(verification, lead)
     @verification = verification
     @user = verification.user

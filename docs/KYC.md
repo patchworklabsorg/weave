@@ -54,6 +54,7 @@ stateDiagram-v2
 - `verification_method` is `document_call` (an ID image, then a live call) or `digital_id_call` (an outside provider checks the ID, then a live call). See "Digital ID" below.
 - The member page is `/verification`. The profile page links to it.
 - The member gets an email at each step (`VerificationMailer#status_changed`). The text is in `config/locales/verification.en.yml`.
+- Call reminders: `RemindVerificationCallsJob` runs each minute and emails the parties of a booked call 24 hours before and 15 minutes before (`VerificationMailer#call_reminder`): the member, the verifier who recorded the call time, and for a member under 18 the guardian with a granted consent. The event `call_reminder_sent` marks each reminder for one call time, so a moved call gets new reminders. When a call is booked or moved less than 24 hours ahead, the member and the verifier get only the second reminder, and the guardian gets the first one at once, because no other email tells them the time.
 
 ```mermaid
 sequenceDiagram

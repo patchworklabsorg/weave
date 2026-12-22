@@ -126,6 +126,17 @@ en:
     submitted: "We got your document."
     mailer:
       action: "See your verification"
+      call_reminder:
+        subject:
+          day_before: "Reminder: your verification call"
+          soon: "Your verification call starts soon"
+        action:
+          member: "See your verification"
+          verifier: "Open the verification"
+        member: "Hi %{first_name}, your verification call is on %{call_time}. Have the same ID with you. If you are under 18, a parent or guardian must join the call. If you can't make it, tell the person from our identity team who agreed the time with you."
+        member_digital_id: "Hi %{first_name}, your verification call is on %{call_time}. You do not need your ID for it. If you are under 18, a parent or guardian must join the call. If you can't make it, tell the person from our identity team who agreed the time with you."
+        guardian: "Hi %{guardian_name}, the identity verification call of %{first_name} with Patchwork Labs is on %{call_time}. %{first_name} is under 18, so you must join the call with them. If you can't make it, ask %{first_name} to tell the person from our identity team who agreed the time."
+        verifier: "Hi %{verifier_name}, you booked a verification call with member %{weave_id} on %{call_time}. If you can't make it, agree a new time with the member and move the call in Weave, or ask another verifier to run it."
       needs_resubmission:
         subject: "Your ID document has a problem"
         body: "Hi %{first_name}, our identity team found a problem with the document you uploaded: %{note} Please start again from your verification page."

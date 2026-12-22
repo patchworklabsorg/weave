@@ -51,6 +51,54 @@ RSpec.describe VerificationMailer do
     end
   end
 
+  describe "#call_reminder" do
+    let(:verification) { create(:verification, :call_scheduled, user: member, call_scheduled_for: Time.utc(2026, 11, 3, 15, 30)) }
+
+    before { member.user_sessions.create!(timezone: "America/Los_Angeles", expiration_at: 1.day.from_now) }
+
+    it "gives the member the time in their zone and says what to bring" do
+      mail = described_class.call_reminder(verification, member, "day_before")
+
+      expect(mail.to).to eq([member.email])
+      expect(mail.subject).to include("Reminder: your verification call")
+      expect(mail.text_part.decoded).to include("November 3, 2026 at 7:30 AM PST (15:30 UTC)", "Have the same ID with you", "/verification")
+    end
+
+    it "does not ask for the ID on a digital ID call" do
+      verification.update!(verification_method: "digital_id_call")
+
+      expect(described_class.call_reminder(verification, member, "soon").text_part.decoded).to include("You do not need your ID")
+    end
+
+    it "gives the verifier the time in their own zone, with no member name" do
+      verifier = create(:user, :identity_team)
+      verifier.user_sessions.create!(timezone: "Europe/Berlin", expiration_at: 1.day.from_now)
+
+      mail = described_class.call_reminder(verification, verifier, "soon")
+
+      expect(mail.to).to eq([verifier.email])
+      expect(mail.text_part.decoded).to include("4:30 PM CET", member.p_id, "/identity/verifications/#{verification.to_param}")
+      expect(mail.body.encoded).not_to include("Ada")
+    end
+
+    it "gives the guardian the time in the member's zone, with no link to an account page" do
+      consent = create(:guardian_consent, user: member, guardian_name: "Grace Hopper")
+
+      mail = described_class.call_reminder(verification, consent, "day_before")
+
+      expect(mail.to).to eq([consent.guardian_email])
+      expect(mail.text_part.decoded).to include("Hi Grace Hopper", "Ada", "7:30 AM PST", "you must join the call")
+      expect(mail.text_part.decoded).not_to include("/verification")
+    end
+
+    it "keeps the guardian's email history under the member, so account deletion finds it" do
+      consent = create(:guardian_consent, user: member)
+
+      expect { described_class.call_reminder(verification, consent, "soon").deliver_now }
+        .to change { Ahoy::Message.where(user: member).count }.by(1)
+    end
+  end
+
   describe "#escalated" do
     it "tells the lead without the member's name" do
       verification = create(:verification, :failed, user: member, escalated_at: 1.hour.ago)
