@@ -236,6 +236,8 @@ class Verification < ApplicationRecord
   # A call time is needed. The hold is nil on a document call.
   scope :waiting_for_call_time, -> { awaiting_call.where(digital_id_hold: [nil] + (DIGITAL_ID_HOLDS - NO_CALL_HOLDS)) }
   scope :escalation_open, -> { failed.where.not(escalated_at: nil).where(escalation_resolved_at: nil) }
+  # No newer attempt took this one's place.
+  scope :not_replaced, -> { where.not(id: unscoped.where.not(previous_attempt_id: nil).select(:previous_attempt_id)) }
   scope :knot_review_open, -> { call_scheduled.where.not(knot_review_reason: nil) }
   # The fraud-evidence hold: attempts linked to a blacklisted Knot are exempt
   # from the retention window while the flag stands (see docs/KYC.md).

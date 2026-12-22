@@ -20,7 +20,8 @@ class Identity::VerificationsController < Identity::BaseController
     @awaiting_call = Verification.waiting_for_call_time.includes(:user).order(:pre_reviewed_at)
     @calls = Verification.call_scheduled.includes(:user).order(:call_scheduled_for)
     @escalations = Verification.escalation_open.includes(:user).order(:escalated_at)
-    @recent = Verification.where(status: %w[verified failed needs_resubmission]).includes(:user)
+    # A replaced attempt is in the chain on the page of the newer one.
+    @recent = Verification.not_replaced.where(status: %w[verified failed needs_resubmission]).includes(:user)
                           .order(updated_at: :desc).limit(RECENT_LIMIT)
   end
 
