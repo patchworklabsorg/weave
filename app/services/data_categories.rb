@@ -58,7 +58,7 @@ module DataCategories
     Category.new(key: "id_check_provider", outcome: "deleted", exportable: false,
                  source_models: %w[Verification#digital_id_session_id GuardianConsent#digital_id_session_id]),
     Category.new(key: "account_profile", outcome: "deleted", exportable: true,
-                 source_models: %w[User EmailAddress UserAddress User::Session User::MagicLink User::Passkey Ahoy::Visit
+                 source_models: %w[User EmailAddress UserAddress User::Session User::MagicLink User::Passkey User::Totp User::BackupCode LoginAttempt Ahoy::Visit
                                    Ahoy::Message Group::Membership ApplicationAccessGrant ApplicationRoleAssignment PatchRoleAssignment AccessRequest
                                    Doorkeeper::AccessGrant Doorkeeper::AccessToken TakeoutRequest DormancyWarning
                                    ThreadCount::Entry FunderConsent SensitiveDataAccess PaperTrail::Version]),

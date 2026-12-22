@@ -141,6 +141,7 @@ module UiHelper
     tabs = [
       ["Sessions", profile_sessions_path],
       ["Passkeys", passkeys_path],
+      ["Two-factor", two_factor_path],
       ["Password", password_path],
       ["Social profiles", social_profiles_path]
     ].map { |label, tab_path| [label, tab_path, path == tab_path || path.start_with?("#{tab_path}/")] }

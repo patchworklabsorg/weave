@@ -17,7 +17,7 @@ import {
 // the server in the hidden form, and the server signs the person in.
 export default class extends Controller {
   static targets = ["form", "credential", "button", "section", "error"]
-  static values = { optionsUrl: String }
+  static values = { optionsUrl: String, autofill: { type: Boolean, default: true } }
 
   connect() {
     if (!passkeysSupported()) {
@@ -26,7 +26,8 @@ export default class extends Controller {
     }
 
     if (this.hasSectionTarget) this.sectionTarget.hidden = false
-    this.startAutofill()
+    // The two-factor page has no email field to offer passkeys on.
+    if (this.autofillValue) this.startAutofill()
   }
 
   disconnect() {

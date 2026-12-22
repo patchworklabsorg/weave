@@ -1,0 +1,69 @@
+<% content_for :title, "Two-factor sign-in" %>
+<div class="min-h-full flex items-center justify-center p-6"
+     data-controller="passkey-sign-in"
+     data-passkey-sign-in-autofill-value="false"
+     data-passkey-sign-in-options-url-value="<%= passkey_sign_in_options_path %>">
+  <div class="patch patch-bound patch-tilt-l w-full max-w-md">
+    <div class="quilt-binding"></div>
+    <div class="p-8 sm:p-9 space-y-6">
+      <div class="text-center space-y-2">
+        <%= render "shared/wordmark", size: :lg, href: nil %>
+        <h1 class="font-display text-2xl font-bold text-ink">One more step</h1>
+        <p class="text-ink-soft text-sm">
+          Enter the 6-digit code from your authenticator app to sign in as
+          <strong class="text-ink break-words"><%= @attempt.user.email %></strong>.
+        </p>
+      </div>
+
+      <%# turbo: false: the sign-in can redirect on to an OAuth client (see
+          auth/magic_link_login). %>
+      <%= form_with url: login_attempt_path(@attempt), method: :post, data: { controller: "fingerprint submit-once", action: "submit-once#submit", turbo: false }, class: "space-y-4" do %>
+        <%= hidden_field_tag :fingerprint, "", id: nil, data: { fingerprint_target: "fingerprint" } %>
+        <%= hidden_field_tag :timezone, "", id: nil, data: { fingerprint_target: "timezone" } %>
+        <div class="field-group">
+          <%= label_tag :otp_code, "Code", class: "field-label" %>
+          <%= text_field_tag :otp_code, nil, class: "field", required: true, autofocus: true,
+                autocomplete: "one-time-code", inputmode: "numeric", maxlength: 7 %>
+        </div>
+        <%= submit_tag "Sign in", class: "btn btn-primary btn-block" %>
+      <% end %>
+
+      <% if @attempt.user.passkeys.active.exists? %>
+        <div data-passkey-sign-in-target="section" hidden>
+          <button type="button" class="btn btn-secondary btn-block"
+                  data-passkey-sign-in-target="button" data-action="passkey-sign-in#signIn">
+            <%= icon(:key_round) %>Use a passkey
+          </button>
+        </div>
+        <p class="field-error text-center" role="alert" data-passkey-sign-in-target="error" hidden></p>
+      <% end %>
+
+      <details>
+        <summary class="link text-sm cursor-pointer">Use a backup code</summary>
+        <%= form_with url: login_attempt_path(@attempt), method: :post, data: { controller: "fingerprint submit-once", action: "submit-once#submit", turbo: false }, class: "space-y-4 mt-4" do %>
+          <%= hidden_field_tag :fingerprint, "", id: nil, data: { fingerprint_target: "fingerprint" } %>
+          <%= hidden_field_tag :timezone, "", id: nil, data: { fingerprint_target: "timezone" } %>
+          <div class="field-group">
+            <%= label_tag :backup_code, "Backup code", class: "field-label" %>
+            <%= text_field_tag :otp_code, nil, id: "backup_code", class: "field", required: true,
+                  autocomplete: "off", autocapitalize: "none", spellcheck: false %>
+            <p class="field-hint">Each backup code works once.</p>
+          </div>
+          <%= submit_tag "Sign in with a backup code", class: "btn btn-secondary btn-block" %>
+        <% end %>
+      </details>
+
+      <p class="text-center text-sm text-ink-soft">
+        <%= link_to "Start again", login_path, class: "link" %>
+      </p>
+    </div>
+  </div>
+
+  <%= form_with url: passkey_sign_in_path, method: :post, local: true,
+        data: { turbo: false, controller: "fingerprint", passkey_sign_in_target: "form" },
+        class: "hidden" do %>
+    <%= hidden_field_tag :credential, "", id: nil, data: { passkey_sign_in_target: "credential" } %>
+    <%= hidden_field_tag :fingerprint, "", id: nil, data: { fingerprint_target: "fingerprint" } %>
+    <%= hidden_field_tag :timezone, "", id: nil, data: { fingerprint_target: "timezone" } %>
+  <% end %>
+</div>
