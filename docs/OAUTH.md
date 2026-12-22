@@ -202,6 +202,11 @@ someone else by then. Do not use `username` to find the account. The list is emp
 the member linked no accounts. Each member can link one account of each site,
 and each account can be linked to one member only.
 
+When a member links or refreshes a GitHub account, Weave also asks GitHub
+Education if the account belongs to a verified student. The member and Weave
+admins see the answer. The claim does not include it. GitHub does not document
+this endpoint, so the status can be unknown.
+
 ```mermaid
 sequenceDiagram
     participant M as Member
@@ -211,7 +216,8 @@ sequenceDiagram
     W->>G: Redirect to the GitHub sign-in
     G->>W: GET /auth/github/callback (code)
     W->>G: Exchange the code, read the public profile
-    W->>W: Save the account id and username (not the token)
+    W->>G: Ask GitHub Education for the student status
+    W->>W: Save the account id, username and student status (not the token)
     W->>M: Email "A GitHub account was linked"
 ```
 

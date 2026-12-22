@@ -245,7 +245,7 @@
             <% end %>
           <% end %>
           <% @user.social_profiles.order(:provider).each do |profile| %>
-            <%= dl_row(profile.provider_name) { external_link(profile.username, profile.profile_url) } %>
+            <%= dl_row(profile.provider_name) { safe_join([external_link(profile.username, profile.profile_url), student_status(profile)].compact, " · ") } %>
           <% end %>
         </dl>
       </div>

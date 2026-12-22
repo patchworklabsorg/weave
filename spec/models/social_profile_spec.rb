@@ -7,13 +7,15 @@ require "rails_helper"
 # Table name: social_profiles
 # Database name: primary
 #
-#  id         :bigint           not null, primary key
-#  provider   :string           not null
-#  uid        :string           not null
-#  username   :string           not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  user_id    :bigint           not null
+#  id                 :bigint           not null, primary key
+#  provider           :string           not null
+#  student            :boolean
+#  student_checked_at :datetime
+#  uid                :string           not null
+#  username           :string           not null
+#  created_at         :datetime         not null
+#  updated_at         :datetime         not null
+#  user_id            :bigint           not null
 #
 # Indexes
 #
@@ -54,6 +56,37 @@ RSpec.describe SocialProfile do
 
     expect(profile.profile_url).to eq("https://github.com/octo%20cat")
     expect(profile.provider_name).to eq("GitHub")
+  end
+
+  describe "#assign_account" do
+    let(:profile) do
+      user.social_profiles.create!(provider: "github", uid: "1", username: "octocat", student: true, student_checked_at: 1.month.ago)
+    end
+
+    it "keeps the last known student status when the new one is unknown" do
+      expect { profile.assign_account(uid: "1", username: "renamed") }.not_to(change { [profile.student, profile.student_checked_at] })
+    end
+
+    it "replaces the student status when GitHub says it ended" do
+      profile.assign_account(uid: "1", username: "octocat", student: false)
+
+      expect(profile).to have_attributes(student: false, student_checked_at: be_within(1.minute).of(Time.current))
+    end
+
+    it "drops the student status of the old account when another account replaces it" do
+      profile.assign_account(uid: "2", username: "other")
+
+      expect(profile).to have_attributes(student: nil, student_checked_at: nil)
+    end
+  end
+
+  it "keeps the student status out of the history, which outlives an unlink" do
+    profile = user.social_profiles.create!(provider: "github", uid: "1", username: "octocat", student: true, student_checked_at: Time.current)
+    profile.destroy!
+
+    versions = PaperTrail::Version.where(item_type: "SocialProfile", item_id: profile.id)
+    expect(versions.pluck(:event)).to eq(%w[create destroy])
+    expect(versions.map { |version| [version.object, version.try(:object_changes)] }.to_s).not_to include("student")
   end
 
   it "offers only the providers that have an OAuth client" do

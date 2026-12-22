@@ -12,8 +12,9 @@
       <div>
         <h2 class="card-title">Link an account</h2>
         <p class="card-lede">
-          Weave keeps only your account ID and username on the site. Apps see your linked accounts only if you allow
-          them to see your social profiles.
+          Weave keeps only your account ID and username on the site, and whether GitHub verified you as a student.
+          Apps see your linked accounts only if you allow them to see your social profiles. They don't see your
+          student status.
         </p>
       </div>
     </div>
@@ -52,13 +53,16 @@
                 </div>
                 <div class="record-meta">
                   <%= profile.provider_name %> · linked <%= time_label(profile.created_at) %>
+                  <% if (status = student_status(profile)) %>
+                    · <%= status %>
+                  <% end %>
                 </div>
               </div>
               <% unless impersonating? %>
                 <div class="record-actions">
                   <% if profile.provider.in?(SocialProfile.configured_providers) %>
                     <%= button_to "/auth/#{profile.provider}", method: :post, class: "btn btn-secondary btn-sm", data: { turbo: false },
-                          title: "Sign in to #{profile.provider_name} again to update your username" do %>
+                          title: "Sign in to #{profile.provider_name} again to update your username and student status" do %>
                       <%= icon(:refresh_cw) %>Refresh
                     <% end %>
                   <% end %>

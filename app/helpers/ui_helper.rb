@@ -18,6 +18,15 @@ module UiHelper
     end
   end
 
+  # What the site said about a linked account, with the date: the answer is as
+  # old as the last sign-in. Nothing when the site did not say.
+  def student_status(profile)
+    return if profile.student.nil?
+
+    text = profile.student? ? "verified student" : "not a verified student"
+    safe_join([text, ", checked ", time_label(profile.student_checked_at)])
+  end
+
   # page_header("Users", lede: "Everyone with a Weave account.") do
   #   link_to "New user", new_admin_user_path, class: "btn btn-primary"
   # end
