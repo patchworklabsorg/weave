@@ -1,22 +1,31 @@
 #!/usr/bin/env bash
-# Fails when two migrations in one directory have the same version. Rails then
-# refuses to migrate, and the staging deploy stops.
+# Fails when two migrations in one directory have the same version or the same
+# name. Rails then refuses to migrate, and the staging deploy stops.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 status=0
 for dir in db/*migrate; do
-  duplicates=$(find "$dir" -name '[0-9]*_*.rb' | sed -E 's#.*/([0-9]+)_.*#\1#' | sort | uniq -d)
+  files=$(find "$dir" -name '[0-9]*_*.rb' | sort)
 
-  for version in $duplicates; do
+  for version in $(sed -E 's#.*/([0-9]+)_.*#\1#' <<< "$files" | sort | uniq -d); do
     status=1
     echo "Migration version $version is used more than once:"
-    find "$dir" -name "${version}_*.rb" | sort | sed 's/^/  /'
+    grep "/${version}_" <<< "$files"
+  done
+
+  for name in $(sed -E 's#.*/[0-9]+_##' <<< "$files" | sort | uniq -d); do
+    status=1
+    echo "Migration name ${name%.rb} is used more than once:"
+    grep -E "/[0-9]+_${name}$" <<< "$files"
   done
 done
 
 if [ "$status" -ne 0 ]; then
-  echo "Give the migration that is not on main a new version, then run bin/rails db:migrate and commit db/schema.rb."
+  echo
+  echo "Change the migration that is not on main, never the one that is."
+  echo "If your database already ran it, roll it back before you merge main and rename the file."
+  echo "Then run bin/rails db:migrate and commit db/schema.rb."
 fi
 
 exit "$status"

@@ -23,7 +23,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Check that each migration version is used once
+      - name: Check that each migration version and name is used once
         run: bin/check-migration-versions
 
   scan_ruby:
