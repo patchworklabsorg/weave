@@ -119,6 +119,16 @@ Users are named by their Patchwork Labs ID (`p_id`, the OAuth `sub` claim). Payl
 
 The account and its data are gone. Delete your copy. Weave sends a `group.member_removed` (reason `account_deleted`) for each group of the user first. Queued `user.created` and `user.updated` deliveries for the account are cancelled, so a retry does not send its name and email after the deletion.
 
+When other accounts were merged into the deleted one, Weave sends one more `user.deleted` for each old ID.
+
+### `user.merged`
+
+```json
+{ "user": { "id": "PWL01HQXYZ...", "previous_id": "PWL9A8B7C6D5E" } }
+```
+
+The account `previous_id` was merged into the account `id` (see [ACCOUNT_MERGES.md](ACCOUNT_MERGES.md)). Both belong to one person. Move your records from `previous_id` to `id`. If you already have a record for `id`, join the two. Weave sends no `user.deleted` for `previous_id`. Weave sends a `group.member_removed` (reason `account_deleted`) for each group of the old account first, and a `group.member_added` for each group that the other account joined.
+
 ### `session.created`, `session.expired`
 
 ```json
@@ -151,6 +161,8 @@ Weave sends `session.expired` once for each session. A sign-out sends it at once
   "actor": { "id": "PWL01ADMIN..." }
 }
 ```
+
+These events are for direct members only. A member of a group inside the group counts as a member for app access (see [GROUPS.md](GROUPS.md#direct-or-effective-membership)), but sends no event for the groups above. To follow who counts as a member, poll the directory API with `?group=`.
 
 | Field | Values |
 | --- | --- |

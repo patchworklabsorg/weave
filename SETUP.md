@@ -130,6 +130,20 @@ The application uses PostgreSQL with the following features:
 - Change tracking (paper_trail)
 - Safe migrations (strong_migrations)
 
+#### A private database for each worktree
+
+Give each worktree or session its own database. Set `DATABASE_URL` on every command:
+
+```bash
+export RAILS_ENV=test DATABASE_URL=postgres://localhost/weave_<name>_test
+bin/rails db:create db:schema:load
+bin/rspec spec/lib/weave_spec.rb
+```
+
+In development and test, the queue gets its own database next to it, with `_queue` at the end of the name (`QUEUE_DATABASE_URL` overrides it). A test start reloads the schema only when `db/schema.rb` or `db/queue_schema.rb` changed. If you had a `DATABASE_URL` from before this rule, run `bin/rails db:prepare` once to make the queue database.
+
+`bin/rails db:drop` removes both databases when the work is done.
+
 ### Key Features Enabled
 
 This IDP application includes:

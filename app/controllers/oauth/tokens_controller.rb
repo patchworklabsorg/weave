@@ -10,7 +10,12 @@ module Oauth
   # callbacks, so this is the backstop for any change that skipped them.
   # RFC 7662 section 2.2 says an inactive token gets `active: false` and
   # nothing else, so the reason is not given.
+  #
+  # It also refuses a SAML app (see OauthApplicationSaml) at introspection and
+  # revocation. The token endpoint refuses it through allow_grant_flow_for_client.
   class TokensController < Doorkeeper::TokensController
+    before_action :refuse_saml_client, only: [:introspect, :revoke] # rubocop:disable Rails/LexicallyScopedActionFilter -- Doorkeeper defines revoke
+
     def introspect
       introspection = Doorkeeper::OAuth::TokenIntrospection.new(server, token)
 
@@ -19,6 +24,12 @@ module Oauth
       else
         super
       end
+    end
+
+    private
+
+    def refuse_saml_client
+      render json: revocation_error_response, status: :forbidden if server.client&.application&.saml?
     end
 
   end

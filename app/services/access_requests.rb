@@ -5,7 +5,8 @@
 # 1. A member who may not use an app asks for access with a reason. The app
 #    must name an access request group (OauthApplicationLauncher).
 # 2. Weave emails the group's managers. A group with no managers falls back
-#    to the superadmins.
+#    to the superadmins, and so does a group that only a superadmin adds
+#    people to (Group#held_privilege).
 # 3. A manager or a superadmin approves or denies (AccessRequestPolicy).
 #    Approval adds the member to the group. Weave emails the member either way.
 #
@@ -74,17 +75,14 @@ module AccessRequests
           raise Error, "#{request.application.name} no longer takes requests through #{request.group.name}."
         end
 
-        # A group that holds a patch role takes new members only from a
-        # superadmin (see Group#holds_patch_roles?).
-        if request.group.holds_patch_roles? && !by&.superadmin?
-          raise Error, "Only a superadmin can approve this request: #{request.group.name} holds patch roles."
+        # Some groups take new members only from a superadmin.
+        if !by&.superadmin? && (held = request.group.held_privilege)
+          raise Error, "Only a superadmin can approve this request: #{request.group.name} holds #{held}."
         end
 
         membership = request.group.memberships.find_or_initialize_by(user: request.user)
         if membership.new_record? || membership.expired?
-          # A renewed row starts again as a plain member: only a superadmin
-          # makes managers.
-          membership.assign_attributes(expires_at: nil, added_by: by, source: "manual", role: "member")
+          membership.assign_attributes(expires_at: nil, added_by: by, source: "manual")
           membership.save!
         end
         unless AppAccess.permitted?(request.user, request.application)
@@ -105,10 +103,13 @@ module AccessRequests
 
     def deny!(request, by:) = decide!(request, by:, status: "denied")
 
-    # The people Weave emails about a new request.
+    # The people Weave emails about a new request: those who can approve it.
     def approvers(request)
-      managers = request.group.managers.where.not(id: request.user_id).to_a
-      managers.presence || User.superadmin.where.not(id: request.user_id).to_a
+      superadmins = User.superadmin.where.not(id: request.user_id)
+      return superadmins.to_a if request.group.held_privilege
+
+      managers = GroupPermissions.holders(:manage_members, request.group).where.not(id: request.user_id).to_a
+      managers.presence || superadmins.to_a
     end
 
     private

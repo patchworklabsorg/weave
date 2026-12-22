@@ -55,12 +55,24 @@ RSpec.describe AdminPublicIdLookup do
     patch_assignment = PatchRoleAssignment.create!(role: patch_role, assignee: member)
     membership = create(:group_membership)
     call = RevokerCall.start_test(create(:application_revoker, application:), admin)
+    nesting = GroupNesting.create!(child_group: create(:group), parent_group: create(:group))
 
     expect(find(assignment)).to have_attributes(name: "Adagio", path: routes.admin_oauth_application_path(application))
     expect(find(call)).to have_attributes(path: routes.admin_oauth_application_revoker_path(application))
     expect(find(patch_assignment)).to have_attributes(path: routes.admin_patch_path(patch_role.patch))
     expect(find(membership)).to have_attributes(path: routes.admin_group_path(membership.group))
+    expect(find(nesting)).to have_attributes(path: routes.admin_group_path(nesting.parent_group))
     expect(find(create(:guardian_consent, user: member))).to have_attributes(noun: "Guardian consent", path: routes.admin_user_path(member))
+  end
+
+  it "leads from a permission to the group it is on" do
+    grant = create(:group_grant)
+    expect(find(grant)).to have_attributes(path: routes.admin_group_path(grant.group))
+  end
+
+  it "leads from an app owner to the app" do
+    application = Doorkeeper::Application.create!(name: "Adagio", redirect_uri: "https://adagio.example.com/cb", scopes: "profile")
+    expect(find(AppOwner.create!(application:, user: member))).to have_attributes(path: routes.admin_oauth_application_path(application))
   end
 
   it "follows the user page rule for a user and everything on their page" do
@@ -75,6 +87,13 @@ RSpec.describe AdminPublicIdLookup do
   it "never leads to the viewer's own Thread Count" do
     expect(find(create(:thread_count_entry, user: member))).to have_attributes(path: routes.admin_user_thread_count_path(member))
     expect(find(create(:thread_count_entry, user: admin))).to be_nil
+  end
+
+  it "gives an account merge to a superadmin only" do
+    merge = create(:account_merge)
+
+    expect(find(merge)).to be_nil
+    expect(find(merge, as: create(:user, :superadmin))).to have_attributes(path: routes.admin_account_merge_path(merge))
   end
 
   it "gives identity records to the identity team only, and never under impersonation" do

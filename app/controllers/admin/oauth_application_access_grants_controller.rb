@@ -12,11 +12,10 @@ class Admin::OauthApplicationAccessGrantsController < Admin::BaseController
 
     grant = ApplicationAccessGrant.new(application: @application, grantee: grantee, created_by: current_user)
 
-    if grant.save
-      redirect_to admin_oauth_application_path(@application), notice: "#{grantee_label(grantee)} can use #{@application.name} now."
-    else
-      redirect_to admin_oauth_application_path(@application), alert: grant.errors.full_messages.to_sentence
-    end
+    AppGroupLinks.link!(grant, claim_name: grant_params[:claim_name])
+    redirect_to admin_oauth_application_path(@application), notice: "#{grantee_label(grantee)} can use #{@application.name} now."
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to admin_oauth_application_path(@application), alert: error.record.errors.full_messages.to_sentence
   end
 
   def destroy
@@ -33,7 +32,7 @@ class Admin::OauthApplicationAccessGrantsController < Admin::BaseController
   end
 
   def grant_params
-    params.require(:access_grant).permit(:group_id, :email)
+    params.require(:access_grant).permit(:group_id, :email, :claim_name)
   end
 
   def find_grantee

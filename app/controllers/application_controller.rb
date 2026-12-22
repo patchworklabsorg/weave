@@ -91,6 +91,16 @@ class ApplicationController < ActionController::Base
     preserved.each { |key, value| session[key] = value }
   end
 
+  # The same for a session that just got its second factor: a copy of the old
+  # cookie must not get it too. Everything in the session stays.
+  def rotate_session
+    record = current_user_session
+    kept = session.to_hash.except("session_id", "_csrf_token", "flash")
+    reset_session
+    kept.each { |key, value| session[key] = value }
+    record.update!(session_token: session.id.to_s)
+  end
+
   # The user_sessions row behind this cookie. During impersonation it belongs
   # to the admin, who is the one actually signed in (see SessionAuthenticator).
   # Never creates a row: a cookie without one is not signed in.
@@ -128,7 +138,10 @@ class ApplicationController < ActionController::Base
       return
     end
 
-    return if current_user.email_verified?
+    if current_user.email_verified?
+      require_two_factor_setup
+      return
+    end
 
     respond_to do |format|
       format.html do
@@ -140,6 +153,28 @@ class ApplicationController < ActionController::Base
     end
 
   end
+
+  # Someone who must have two-factor sign-in, and signed in with one factor,
+  # can only open the pages that set it up. During impersonation this is about
+  # the admin's own session.
+  def require_two_factor_setup
+    return if two_factor_setup_page? || !current_user_session&.two_factor_setup_due?
+
+    send_to_two_factor_setup
+  end
+
+  def send_to_two_factor_setup
+    respond_to do |format|
+      format.html do
+        store_return_path
+        redirect_to two_factor_path
+      end
+      format.json { render json: { error: "Two-factor sign-in setup required", redirect_to: two_factor_path }, status: :forbidden }
+    end
+  end
+
+  # True in the controllers that set two-factor sign-in up.
+  def two_factor_setup_page? = false
 
   def authenticate_user_without_email_verification!
     return if current_user

@@ -4,6 +4,8 @@
 module ManagesTwoFactor
   extend ActiveSupport::Concern
 
+  include ShowsBackupCodes
+
   CODE_ERRORS = {
     invalid: "That code isn't right, or it was already used. Try the next code from your app.",
     throttled: "Too many wrong codes. Wait 15 minutes, then try again.",
@@ -16,6 +18,8 @@ module ManagesTwoFactor
   end
 
   private
+
+  def two_factor_setup_page? = true
 
   def refuse_while_impersonating
     return unless impersonating?
@@ -30,14 +34,6 @@ module ManagesTwoFactor
     return if %i[totp backup_code].include?(kind)
 
     redirect_to two_factor_path, alert: CODE_ERRORS.fetch(kind, "Two-factor sign-in is not on.")
-  end
-
-  # The codes are shown once, in this response, and nothing may keep it.
-  def show_backup_codes(codes, replaces: false)
-    @codes = codes
-    @replaces = replaces
-    response.headers["Cache-Control"] = "no-store"
-    render "backup_codes/show"
   end
 
 end

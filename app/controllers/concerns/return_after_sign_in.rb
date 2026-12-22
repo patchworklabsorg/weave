@@ -37,6 +37,25 @@ module ReturnAfterSignIn
     session[SESSION_KEY] = path if path
   end
 
+  # Where to go after a sign-in or a required setup, or nil. A pending
+  # /oauth/authorize request comes first: the client waits for its callback.
+  # This matters most for magic links: signing in means leaving for an email
+  # client and coming back on a fresh request.
+  #
+  # The value comes out of the session and goes straight into redirect_to, so
+  # only a local /oauth/authorize path is honoured. Both keys are taken out,
+  # so neither one outlives this sign-in.
+  def take_destination
+    oauth_return_to = session.delete(:oauth_return_to).to_s
+    return_to = take_return_path
+    # The sign-in, or the step-up before a setup, answers prompt=login and
+    # max_age. They stay in the stored path until now, so a browser that was
+    # already signed in is still asked.
+    return OidcReauthentication.satisfied_path(oauth_return_to) if oauth_return_to.start_with?("/oauth/authorize")
+
+    return_to
+  end
+
   def take_return_path
     safe_return_path(session.delete(SESSION_KEY))
   end

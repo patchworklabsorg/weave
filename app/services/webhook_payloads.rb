@@ -36,7 +36,10 @@ module WebhookPayloads
     def changed_user_fields(changes) = changes.keys.filter_map { |column| USER_FIELDS[column] }.uniq
 
     # Only the ID: the account and its data are gone.
-    def deleted_user(user) = { user: { id: user.p_id } }
+    def deleted_user(p_id) = { user: { id: p_id } }
+
+    # The account `user` is gone and its owner continues as `into`.
+    def merged_user(user, into:) = { user: { id: into.p_id, previous_id: user.p_id } }
 
     def session(session)
       {

@@ -7,7 +7,7 @@ class LoginAttemptsController < ApplicationController
   include CompletesLogin
 
   CODE_ERRORS = {
-    invalid: "That code isn't right, or it was already used. Try the next code from your app.",
+    invalid: "That code isn't right, or it was already used. Try another code.",
     throttled: "Too many wrong codes. Wait 15 minutes, or sign in with a passkey."
   }.freeze
 
@@ -32,6 +32,18 @@ class LoginAttemptsController < ApplicationController
 
   private
 
+  # Without an app, the second step is a passkey or a backup code. A
+  # compromised passkey leaves only the backup code.
+  def load_second_factors(user)
+    @app_on = user.two_factor_on?
+    @passkey_on = user.passkeys.active.exists?
+    @instruction =
+      if @app_on then "Enter the 6-digit code from your authenticator app"
+      elsif @passkey_on then "Use your passkey"
+      else "Enter a backup code"
+      end
+  end
+
   def refuse_code(message)
     respond_to do |format|
       format.html do
@@ -45,7 +57,10 @@ class LoginAttemptsController < ApplicationController
   # Only the browser that verified the first factor has the cookie.
   def load_attempt
     @attempt = LoginAttempt.open.find_by_public_param(params[:id])
-    return if @attempt&.started_in_browser?(cookies.signed[CompletesLogin::ATTEMPT_COOKIE])
+    if @attempt&.started_in_browser?(cookies.signed[CompletesLogin::ATTEMPT_COOKIE])
+      load_second_factors(@attempt.user)
+      return
+    end
 
     redirect_to login_path, alert: "That sign-in has expired. Sign in again."
   end

@@ -16,10 +16,23 @@ Doorkeeper.configure do
   # owner is on top of that, for an admin impersonating someone who has since
   # been locked: tokens are never issued for an account that can't sign in.
   resource_owner_authenticator do
-    current_user = SessionAuthenticator.new(session).user
+    authenticator = SessionAuthenticator.new(session)
+    current_user = authenticator.user
 
     if current_user&.email_verified? && current_user.can_authenticate?
-      current_user
+      if authenticator.two_factor_setup_due?
+        # The page after the setup sends them back here. Not for a silent
+        # request (prompt=none), and not for one too long for the session,
+        # which is a 4 KB cookie.
+        if request.get? && params[:prompt] != "none" && request.fullpath.bytesize <= 1500
+          session.delete(ReturnAfterSignIn::SESSION_KEY)
+          session[:oauth_client_id] = params[:client_id] if params[:client_id]
+          session[:oauth_return_to] = request.fullpath
+        end
+        redirect_to "/profile/two_factor"
+      else
+        current_user
+      end
     else
       # A cookie that still names a user who no longer authenticates (locked,
       # suspended, signed out elsewhere, expired) is reset here, the same way
@@ -46,9 +59,10 @@ Doorkeeper.configure do
   # every time somebody will try to access the admin web interface.
   #
   admin_authenticator do
-    current_user = SessionAuthenticator.new(session).user
+    authenticator = SessionAuthenticator.new(session)
+    current_user = authenticator.user
 
-    if current_user&.email_verified? && current_user.admin?
+    if current_user&.email_verified? && current_user.admin? && !authenticator.two_factor_setup_due?
       current_user
     else
       redirect_to "/login"
@@ -363,6 +377,9 @@ Doorkeeper.configure do
   # allow_blank_redirect_uri do |grant_flows, client|
   #   client.superapp?
   # end
+  #
+  # Only a SAML app has no redirect URI (see OauthApplicationSaml).
+  allow_blank_redirect_uri { |_grant_flows, application| application.saml? }
 
   # Specify how authorization errors should be handled.
   # By default, doorkeeper renders json errors when access token
@@ -458,6 +475,11 @@ Doorkeeper.configure do
   #
   #   client.grant_flows.include?(grant_flow)
   # end
+  #
+  # A SAML app gets no OAuth flow: the authorize endpoint and
+  # client_credentials refuse it (see OauthApplicationSaml). It never has a
+  # code or a refresh token, so those grants fail with invalid_grant.
+  allow_grant_flow_for_client { |_grant_flow, application| !application&.saml? }
 
   # If you need arbitrary Resource Owner-Client authorization you can enable this option
   # and implement the check your need. Config option must respond to #call and return

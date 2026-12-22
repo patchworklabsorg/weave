@@ -22,6 +22,10 @@
 #                                oauth_userinfo GET    /oauth/userinfo(.:format)                                                                         oauth/userinfo#show
 #                          oauth_oauth_metadata GET    /oauth/.well-known/oauth-authorization-server(.:format)                                           oauth/discovery#oauth_authorization_server
 #                    oauth_openid_configuration GET    /oauth/.well-known/openid-configuration(.:format)                                                 doorkeeper/openid_connect/discovery#provider
+#                                 saml_metadata GET    /saml/metadata(.:format)                                                                          saml/metadata#show
+#                                      saml_sso GET    /saml/sso(.:format)                                                                               saml/sso#new
+#                                               POST   /saml/sso(.:format)                                                                               saml/sso#create
+#                               saml_sso_resume GET    /saml/sso/resume(.:format)                                                                        saml/sso#show
 #                                               GET    /(*path)                                                                                          redirect(302)
 #                                          root GET    /                                                                                                 home#index
 #       accept_code_of_conduct_slack_onboarding POST   /slack/code-of-conduct(.:format)                                                                  slack_onboarding#accept_code_of_conduct
@@ -38,6 +42,9 @@
 #                             guardian_id_check POST   /guardian/:token/id-check(.:format)                                                               guardian_id_checks#create
 #                                 guardian_call POST   /guardian/:token/call(.:format)                                                                   guardian_id_checks#call
 #                      guardian_id_check_return GET    /guardian-id-check/return(.:format)                                                               guardian_id_checks#return
+#                    account_merge_confirmation GET    /account_merge/:token(.:format)                                                                   account_merge_confirmations#show
+#                                               POST   /account_merge/:token(.:format)                                                                   account_merge_confirmations#create
+#                                               DELETE /account_merge/:token(.:format)                                                                   account_merge_confirmations#destroy
 #                return_verification_digital_id GET    /verification/digital_id/return(.:format)                                                         verification_digital_ids#return
 #                       verification_digital_id DELETE /verification/digital_id(.:format)                                                                verification_digital_ids#destroy
 #                                               POST   /verification/digital_id(.:format)                                                                verification_digital_ids#create
@@ -112,8 +119,19 @@
 #                            new_access_request GET    /access_requests/new(.:format)                                                                    access_requests#new
 #                                 group_members POST   /groups/:group_id/members(.:format)                                                               group_members#create
 #                                  group_member DELETE /groups/:group_id/members/:id(.:format)                                                           group_members#destroy
+#                                group_nestings POST   /groups/:group_id/nestings(.:format)                                                              group_nestings#create
+#                                 group_nesting PATCH  /groups/:group_id/nestings/:id(.:format)                                                          group_nestings#update
+#                                               PUT    /groups/:group_id/nestings/:id(.:format)                                                          group_nestings#update
+#                                               DELETE /groups/:group_id/nestings/:id(.:format)                                                          group_nestings#destroy
 #                                        groups GET    /groups(.:format)                                                                                 groups#index
 #                                         group GET    /groups/:id(.:format)                                                                             groups#show
+#                                    app_access GET    /apps/:app_id/access(.:format)                                                                    app_access#show
+#                                               PATCH  /apps/:app_id/access(.:format)                                                                    app_access#update
+#                                               PUT    /apps/:app_id/access(.:format)                                                                    app_access#update
+#                               app_group_links POST   /apps/:app_id/group_links(.:format)                                                               app_group_links#create
+#                                app_group_link PATCH  /apps/:app_id/group_links/:id(.:format)                                                           app_group_links#update
+#                                               PUT    /apps/:app_id/group_links/:id(.:format)                                                           app_group_links#update
+#                                               DELETE /apps/:app_id/group_links/:id(.:format)                                                           app_group_links#destroy
 #                            email_confirmation GET    /email_confirmation(.:format)                                                                     email_confirmations#show
 #                                 confirm_email GET    /confirm_email/:token(.:format)                                                                   email_confirmations#confirm
 #                     resend_email_confirmation POST   /email_confirmation/resend(.:format)                                                              email_confirmations#resend
@@ -237,6 +255,12 @@
 #                                    admin_user GET    /admin/users/:id(.:format)                                                                        admin/users#show
 #                                               PATCH  /admin/users/:id(.:format)                                                                        admin/users#update
 #                                               PUT    /admin/users/:id(.:format)                                                                        admin/users#update
+#                  complete_admin_account_merge PATCH  /admin/account_merges/:id/complete(.:format)                                                      admin/account_merges#complete
+#                    cancel_admin_account_merge PATCH  /admin/account_merges/:id/cancel(.:format)                                                        admin/account_merges#cancel
+#                          admin_account_merges GET    /admin/account_merges(.:format)                                                                   admin/account_merges#index
+#                                               POST   /admin/account_merges(.:format)                                                                   admin/account_merges#create
+#                       new_admin_account_merge GET    /admin/account_merges/new(.:format)                                                               admin/account_merges#new
+#                           admin_account_merge GET    /admin/account_merges/:id(.:format)                                                               admin/account_merges#show
 #                 revoke_admin_role_assignments POST   /admin/role_assignments/revoke(.:format)                                                          admin/role_assignments#revoke
 #                        admin_role_assignments GET    /admin/role_assignments(.:format)                                                                 admin/role_assignments#index
 #                                               POST   /admin/role_assignments(.:format)                                                                 admin/role_assignments#create
@@ -262,9 +286,14 @@
 #                                   admin_patch GET    /admin/patches/:id(.:format)                                                                      admin/patches#show
 #                                               PATCH  /admin/patches/:id(.:format)                                                                      admin/patches#update
 #                                               PUT    /admin/patches/:id(.:format)                                                                      admin/patches#update
-#                   role_admin_group_membership PATCH  /admin/groups/:group_id/memberships/:id/role(.:format)                                            admin/group_memberships#role
 #                       admin_group_memberships POST   /admin/groups/:group_id/memberships(.:format)                                                     admin/group_memberships#create
 #                        admin_group_membership DELETE /admin/groups/:group_id/memberships/:id(.:format)                                                 admin/group_memberships#destroy
+#                            admin_group_grants POST   /admin/groups/:group_id/grants(.:format)                                                          admin/group_grants#create
+#                             admin_group_grant DELETE /admin/groups/:group_id/grants/:id(.:format)                                                      admin/group_grants#destroy
+#                          admin_group_nestings POST   /admin/groups/:group_id/nestings(.:format)                                                        admin/group_nestings#create
+#                           admin_group_nesting PATCH  /admin/groups/:group_id/nestings/:id(.:format)                                                    admin/group_nestings#update
+#                                               PUT    /admin/groups/:group_id/nestings/:id(.:format)                                                    admin/group_nestings#update
+#                                               DELETE /admin/groups/:group_id/nestings/:id(.:format)                                                    admin/group_nestings#destroy
 #                                  admin_groups GET    /admin/groups(.:format)                                                                           admin/groups#index
 #                                               POST   /admin/groups(.:format)                                                                           admin/groups#create
 #                               new_admin_group GET    /admin/groups/new(.:format)                                                                       admin/groups#new
@@ -324,6 +353,8 @@
 #          verification_admin_oauth_application PATCH  /admin/oauth_applications/:id/verification(.:format)                                              admin/oauth_applications#verification
 #  access_request_group_admin_oauth_application PATCH  /admin/oauth_applications/:id/access_request_group(.:format)                                      admin/oauth_applications#access_request_group
 #           trust_level_admin_oauth_application PATCH  /admin/oauth_applications/:id/trust_level(.:format)                                               admin/oauth_applications#trust_level
+#                admin_oauth_application_owners POST   /admin/oauth_applications/:oauth_application_id/owners(.:format)                                  admin/oauth_application_owners#create
+#                 admin_oauth_application_owner DELETE /admin/oauth_applications/:oauth_application_id/owners/:id(.:format)                              admin/oauth_application_owners#destroy
 #         admin_oauth_application_access_grants POST   /admin/oauth_applications/:oauth_application_id/access_grants(.:format)                           admin/oauth_application_access_grants#create
 #          admin_oauth_application_access_grant DELETE /admin/oauth_applications/:oauth_application_id/access_grants/:id(.:format)                       admin/oauth_application_access_grants#destroy
 #          test_admin_oauth_application_revoker POST   /admin/oauth_applications/:oauth_application_id/revoker/test(.:format)                            admin/oauth_application_revokers#test
@@ -354,6 +385,7 @@
 #                              admin_audits1984        /admin/console                                                                                    Audits1984::Engine
 #                                                      /admin/flipper                                                                                    Flipper::UI
 #                                  admin_blazer        /admin/blazer                                                                                     Blazer::Engine
+#                                               GET    /admin(/*path)(.:format)                                                                          two_factor#required
 #                                         admin GET    /admin(.:format)                                                                                  redirect(301, /login)
 #                                               GET    /admin/*path(.:format)                                                                            redirect(301, /login)
 #                             letter_opener_web        /letter_opener                                                                                    LetterOpenerWeb::Engine
@@ -554,6 +586,12 @@ Rails.application.routes.draw do
         as: :openid_configuration
   end
 
+  # SAML 2.0, with Weave as the identity provider (docs/SAML.md).
+  get "/saml/metadata", to: "saml/metadata#show", as: :saml_metadata
+  get "/saml/sso", to: "saml/sso#new", as: :saml_sso
+  post "/saml/sso", to: "saml/sso#create"
+  get "/saml/sso/resume", to: "saml/sso#show", as: :saml_sso_resume
+
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # slack.patchworklabs.org is the public "join our Slack" address. It sends
@@ -597,6 +635,12 @@ Rails.application.routes.draw do
   post "guardian/:token/id-check", to: "guardian_id_checks#create", as: :guardian_id_check
   post "guardian/:token/call", to: "guardian_id_checks#call", as: :guardian_call
   get "guardian-id-check/return", to: "guardian_id_checks#return", as: :guardian_id_check_return
+
+  # The owner of an account confirms a merge from the email (see
+  # AccountMerges). The token is the proof, so no sign-in is needed.
+  get "account_merge/:token", to: "account_merge_confirmations#show", as: :account_merge_confirmation
+  post "account_merge/:token", to: "account_merge_confirmations#create"
+  delete "account_merge/:token", to: "account_merge_confirmations#destroy"
 
   # Identity verification for program resources (see VerificationFlow). The
   # member uploads an ID and follows the status here.
@@ -702,10 +746,17 @@ Rails.application.routes.draw do
     end
   end
 
-  # Groups a member manages (see GroupPolicy). Superadmins also use the admin
+  # Groups a member may see or manage (see GroupPolicy). Superadmins also use the admin
   # panel.
   resources :groups, only: [:index, :show] do
     resources :members, controller: "group_members", only: [:create, :destroy]
+    resources :nestings, controller: "group_nestings", only: [:create, :update, :destroy]
+  end
+
+  # The groups that open an app, for the owners of the app (see AppOwner).
+  resources :apps, only: [] do
+    resource :access, only: [:show, :update], controller: "app_access"
+    resources :group_links, controller: "app_group_links", only: [:create, :update, :destroy]
   end
 
   # Email confirmation routes
@@ -929,6 +980,14 @@ Rails.application.routes.draw do
         end
       end
 
+      # Merges of duplicate accounts (see AccountMerges). Superadmin only.
+      resources :account_merges, only: [:index, :show, :new, :create] do
+        member do
+          patch :complete
+          patch :cancel
+        end
+      end
+
       # Roles with an immediate grant rule: staff, contractor, board member
       # (see RoleGrants and config/roles.yml).
       resources :role_assignments, only: [:index, :create] do
@@ -972,9 +1031,11 @@ Rails.application.routes.draw do
       end
 
       resources :groups do
-        resources :memberships, controller: "group_memberships", only: [:create, :destroy] do
-          patch :role, on: :member
-        end
+        resources :memberships, controller: "group_memberships", only: [:create, :destroy]
+        # Who may do something with the group (see GroupGrant).
+        resources :grants, controller: "group_grants", only: [:create, :destroy]
+        # Groups inside the group (see GroupNesting).
+        resources :nestings, controller: "group_nestings", only: [:create, :update, :destroy]
       end
 
       # Demographics aggregates for funder reports. Counts only, never a
@@ -1032,6 +1093,7 @@ Rails.application.routes.draw do
           patch :trust_level
         end
 
+        resources :owners, controller: "oauth_application_owners", only: [:create, :destroy]
         resources :access_grants, controller: "oauth_application_access_grants", only: [:create, :destroy]
         resource :revoker, controller: "oauth_application_revokers", only: [:show, :update, :destroy] do
           post :test
@@ -1058,6 +1120,11 @@ Rails.application.routes.draw do
       # SQL on the whole database, so superadmins only.
       mount Blazer::Engine, at: "/blazer", constraints: AdminConstraint.new(:blazer?)
     end
+  end
+
+  # An admin who must set up two-factor sign-in first
+  constraints AdminConstraint.new(setup_due: true) do
+    get "admin(/*path)", to: "two_factor#required", as: nil
   end
 
   # Fallback redirect if adminconstraint fails

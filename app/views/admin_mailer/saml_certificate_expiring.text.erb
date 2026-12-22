@@ -1,0 +1,5 @@
+A certificate that signs Weave's SAML responses expires in <%= @days %> days, on <%= TimeHelper.time_text(@expires_at, :date) %>.
+
+After that date, SAML apps can refuse every sign-in. Each app must have the new certificate before Weave uses it, so start the rotation now. The steps are in docs/SAML.md.
+
+SAML apps: <%= @apps_url %>

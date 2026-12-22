@@ -41,7 +41,7 @@ RSpec.describe "Member top bar", type: :request do
 
   it "shows Groups to a manager, without the account tabs on the groups page" do
     manager = create(:user, :verified)
-    create(:group_membership, group: create(:group), user: manager, role: "manager")
+    create(:group_grant, group: create(:group), grantee: manager)
     sign_in_via_magic_link(manager)
     get groups_path
 

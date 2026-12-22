@@ -1,0 +1,47 @@
+<% content_for :title, "Account merges" %>
+
+<%= page_header("Account merges", lede: "Merge a duplicate account into the account that the person keeps. The owner of each account must confirm by email.") do %>
+  <%= link_to new_admin_account_merge_path, class: "btn btn-primary" do %>
+    <%= icon(:git_merge) %>New merge
+  <% end %>
+<% end %>
+
+<div class="space-y-6">
+  <% [["Open", @open], ["Recently closed", @recent]].each do |title, merges| %>
+    <section class="card">
+      <div class="card-header">
+        <div class="flex items-center gap-2">
+          <h2 class="card-title"><%= title %></h2>
+          <%= badge(merges.size.to_s) %>
+        </div>
+      </div>
+      <% if merges.any? %>
+        <div class="card-body">
+          <div class="record-list">
+            <% merges.each do |merge| %>
+              <div class="record flex-wrap">
+                <div class="record-main">
+                  <p class="record-title">
+                    <%= link_to admin_account_merge_path(merge), class: "link" do %>
+                      <span class="mono"><%= merge.merged_p_id %></span> into <%= merge.survivor.full_name %>
+                    <% end %>
+                  </p>
+                  <p class="record-meta">
+                    <% if merge.open? %>
+                      <%= AccountMerge::SIDES.count { |side| merge.confirmed_at(side) } %> of 2 confirmed, expires <%= time_label(merge.expires_at) %>
+                    <% else %>
+                      <%= time_label(merge.updated_at) %>
+                    <% end %>
+                  </p>
+                </div>
+                <%= merge_badge(merge) %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% else %>
+        <%= empty_state("Nothing here.", icon: :git_merge) %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

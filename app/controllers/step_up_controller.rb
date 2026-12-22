@@ -89,6 +89,9 @@ class StepUpController < ApplicationController
 
   private
 
+  # Setting an app or a passkey up needs a step-up.
+  def two_factor_setup_page? = true
+
   def complete_step_up
     current_user_session.record_step_up!(action: @step_up_action.key)
     redirect_to @return_to, notice: @step_up_action.done

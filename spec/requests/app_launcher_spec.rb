@@ -36,6 +36,21 @@ RSpec.describe "App launcher", type: :request do
     expect(response.body).not_to include("Your apps")
   end
 
+  it "shows a SAML app only while the member can sign in to it" do
+    app = create(:saml_service_provider, app_attributes: { show_in_launcher: true, launch_url: "https://payroll.example.com" })
+
+    get root_path
+    expect(response.body).not_to include("https://payroll.example.com")
+
+    Flipper.enable_actor(:saml_idp, member)
+    get root_path
+    expect(response.body).to include("https://payroll.example.com")
+
+    app.update!(enabled: false)
+    get root_path
+    expect(response.body).not_to include("https://payroll.example.com")
+  end
+
   it "leaves out restricted apps that take no requests" do
     launcher_app("Secret App", access_policy: "restricted")
 
@@ -80,7 +95,7 @@ RSpec.describe "App launcher", type: :request do
   end
 
   it "asks a manager to review a waiting access request" do
-    create(:group_membership, group:, user: member, role: "manager")
+    create(:group_grant, group:, grantee: member)
     application = launcher_app("Krater", access_policy: "restricted")
     ApplicationAccessGrant.create!(application:, grantee: group)
     application.update!(access_request_group: group)
@@ -92,7 +107,8 @@ RSpec.describe "App launcher", type: :request do
   end
 
   it "does not ask a manager to review their own request" do
-    create(:group_membership, group:, user: member, role: "manager")
+    create(:group_grant, group:, grantee: member)
+    create(:group_membership, group:, user: member)
     application = launcher_app("Krater", access_policy: "restricted")
     ApplicationAccessGrant.create!(application:, grantee: group)
     application.update!(access_request_group: group)
@@ -105,7 +121,7 @@ RSpec.describe "App launcher", type: :request do
   end
 
   it "shows no to do list to a manager with nothing waiting" do
-    create(:group_membership, group:, user: member, role: "manager")
+    create(:group_grant, group:, grantee: member)
 
     get root_path
 

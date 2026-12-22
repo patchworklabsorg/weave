@@ -50,7 +50,8 @@ class Admin::SearchController < Admin::BaseController
   end
 
   def applications(term)
-    policy_scope(Doorkeeper::Application).where("name ILIKE :t OR uid ILIKE :t", t: term)
+    policy_scope(Doorkeeper::Application).includes(:saml_service_provider)
+                                         .where("name ILIKE :t OR uid ILIKE :t", t: term)
                                          .order(:name).limit(LIMIT).map { |application| application_result(application) }
   end
 
@@ -72,7 +73,8 @@ class Admin::SearchController < Admin::BaseController
   end
 
   def application_result(application)
-    { type: "application", label: application.name, hint: application.uid, path: admin_oauth_application_path(application) }
+    hint = application.saml? ? "SAML" : application.uid
+    { type: "application", label: application.name, hint:, path: admin_oauth_application_path(application) }
   end
 
 end

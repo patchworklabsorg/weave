@@ -1,0 +1,98 @@
+<%# Who may do something with @group (GroupGrant). Local can_change: the viewer
+    may give and take permissions. %>
+<% labels = { "view" => "See members", "manage_members" => "Manage members", "link_apps" => "Link to apps" } %>
+<% permissions = @group.manual? ? labels : labels.except("manage_members") %>
+<section id="grants" class="card">
+  <div class="card-header">
+    <div class="min-w-0 flex-1">
+      <h2 class="card-title">Permissions</h2>
+      <p class="card-lede">
+        Who may do something with this group without being a superadmin.
+        <% if @group.manual? %>People who manage members also decide its access requests, on the <%= link_to "group page", group_path(@group), class: "link" %>.<% end %>
+      </p>
+    </div>
+  </div>
+
+  <div class="card-body space-y-4">
+    <% if @grants.any? || @inherited_grants.any? %>
+      <div class="record-list">
+        <% @grants.each do |grant| %>
+          <div class="record flex-wrap">
+            <div class="record-main flex flex-wrap items-center gap-2 min-w-0 max-sm:basis-full">
+              <% if grant.grantee.is_a?(Group) %>
+                <%= link_to grant.grantee.name, admin_group_path(grant.grantee), class: "record-title link-quiet" %>
+                <%= badge "Group", tone: :teal %>
+              <% else %>
+                <%= link_to grant.grantee.full_name, admin_user_path(grant.grantee), class: "record-title link-quiet" %>
+                <span class="record-meta"><%= grant.grantee.email %></span>
+              <% end %>
+              <%= badge labels.fetch(grant.permission), tone: :grape %>
+              <% if grant.recursive %><span class="record-meta">Also on the groups inside</span><% end %>
+              <% if grant.expired? %>
+                <%= badge "Expired", tone: :danger %>
+              <% elsif grant.expires_at %>
+                <span class="record-meta">Until <%= time_label(grant.expires_at, :datetime) %></span>
+              <% end %>
+            </div>
+            <% if can_change %>
+              <div class="record-actions">
+                <%= button_to "Remove", admin_group_grant_path(@group, grant), method: :delete, class: "btn btn-danger btn-sm",
+                    data: { turbo_confirm: "Take this permission away?" } %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+        <% @inherited_grants.each do |grant| %>
+          <div class="record flex-wrap">
+            <div class="record-main flex flex-wrap items-center gap-2 min-w-0">
+              <% if grant.grantee.is_a?(Group) %>
+                <%= link_to grant.grantee.name, admin_group_path(grant.grantee), class: "record-title link-quiet" %>
+                <%= badge "Group", tone: :teal %>
+              <% else %>
+                <%= link_to grant.grantee.full_name, admin_user_path(grant.grantee), class: "record-title link-quiet" %>
+                <span class="record-meta"><%= grant.grantee.email %></span>
+              <% end %>
+              <%= badge labels.fetch(grant.permits_manage_members? && !@group.manual? ? "view" : grant.permission), tone: :grape %>
+              <span class="record-meta">Through <%= link_to grant.group.name, admin_group_path(grant.group, anchor: "grants"), class: "link" %></span>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-sm text-ink-soft">Only superadmins act on this group.</p>
+    <% end %>
+
+    <% if can_change %>
+      <%= form_with scope: :group_grant, url: admin_group_grants_path(@group), class: "well space-y-4", data: { controller: "time-zone" } do |form| %>
+        <%= hidden_field_tag :time_zone, "UTC", id: nil, data: { time_zone_target: "field" } %>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="field-group">
+            <%= form.label :email, "Give to a user", class: "field-label" %>
+            <%= form.email_field :email, class: "field", placeholder: "person@example.com" %>
+          </div>
+          <div class="field-group">
+            <%= form.label :grantee_group_id, "Or to every member of a group", class: "field-label" %>
+            <%= form.select :grantee_group_id, @grantee_groups.map { |group| [group.name, group.public_id] },
+                { include_blank: "Choose a group" }, class: "field" %>
+          </div>
+          <div class="field-group">
+            <%= form.label :permission, "Permission", class: "field-label" %>
+            <%= form.select :permission, permissions.map { |key, label| [label, key] }, { selected: permissions.key?("manage_members") ? "manage_members" : "view" }, class: "field" %>
+          </div>
+          <div class="field-group">
+            <%= form.label :expires_at, class: "field-label" do %>Expires <span class="optional">(optional)</span><% end %>
+            <%= form.datetime_local_field :expires_at, class: "field", aria: { describedby: "grant-expiry-hint" } %>
+            <p class="field-hint" id="grant-expiry-hint">Give the time in your time zone: <span data-time-zone-target="label">UTC</span>.</p>
+          </div>
+        </div>
+        <% if @group.manual? %>
+          <label class="choice">
+            <%= form.check_box :recursive, class: "checkbox" %>
+            <span>Also on every group inside this one</span>
+          </label>
+        <% end %>
+        <%= form.submit "Give permission", class: "btn btn-secondary" %>
+      <% end %>
+    <% end %>
+  </div>
+</section>

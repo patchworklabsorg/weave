@@ -22,7 +22,10 @@ RSpec.describe "Thread Count stays internal" do # rubocop:disable RSpec/Describe
     /\Aapp\/serializers\/thread_count_project_event_serializer\.rb\z/,
     # The data-category registry names the ledger only so that deletion
     # destroys it. Takeout never exports it.
-    /\Aapp\/services\/data_categories\.rb\z/
+    /\Aapp\/services\/data_categories\.rb\z/,
+    # A superadmin merge moves the entries, and a vouch can block it. Only
+    # the admin page shows that, never the member's confirm page or emails.
+    /\Aapp\/services\/account_merges\.rb\z/
   ].freeze
   pattern = /ThreadCount|thread_count|Thread Count/
 

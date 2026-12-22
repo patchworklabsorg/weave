@@ -84,13 +84,14 @@ class Group < ApplicationRecord
   # Everyone who counts as a member, through nested groups too.
   has_many :effective_memberships, -> { for_readers }, class_name: "EffectiveGroupMembership", inverse_of: :group, dependent: nil
   has_many :effective_users, through: :effective_memberships, source: :user
-  # Managers approve access requests for the group (see GroupPolicy).
-  has_many :manager_memberships, -> { active.role_manager }, class_name: "Group::Membership", inverse_of: :group, dependent: nil
-  has_many :managers, through: :manager_memberships, source: :user, dependent: :destroy
+  # Permissions on this group, and permissions its members hold on others.
+  has_many :grants, class_name: "GroupGrant", dependent: :destroy, inverse_of: :group
+  has_many :held_grants, class_name: "GroupGrant", as: :grantee, dependent: :destroy
   has_many :access_requests, dependent: nil
   has_many :application_access_grants, as: :grantee, dependent: :destroy
   has_many :application_role_assignments, as: :assignee, dependent: :destroy
   has_many :patch_role_assignments, as: :assignee, dependent: :destroy
+  has_many :app_group_names, dependent: :destroy
 
   before_validation :generate_slug, on: :create
   before_validation -> { self.purpose = "access" }, if: :system?
@@ -120,12 +121,32 @@ class Group < ApplicationRecord
   # only. System groups follow user attributes.
   def editable? = manual?
 
-  def managed_by?(user) = user.present? && manual? && manager_memberships.exists?(user_id: user.id)
-
   # A group that holds a patch role gives that role to every member, and a
   # patch role can open finance data in Quilt. So only a superadmin adds a
   # member to it (see Group::Membership and GroupPolicy#add_member?).
   def holds_patch_roles? = patch_role_assignments.exists?
+
+  # Whether a new member gets permissions on other groups, from a GroupGrant to
+  # this group or to a group it is inside. Only a superadmin gives those, so
+  # only a superadmin adds a member or a group to this one.
+  def passes_on_grants?
+    reached = GroupClosure.where(descendant_id: id).select(:ancestor_id)
+    GroupGrant.active.exists?(grantee_type: "Group", grantee_id: reached)
+  end
+
+  # What makes this group one that only a superadmin adds people to, in words,
+  # or nil.
+  def held_privilege
+    if holds_patch_roles? then "patch roles"
+    elsif passes_on_grants? then "permissions on other groups"
+    end
+  end
+
+  # Every group this one is inside, at any depth.
+  def ancestors = Group.where(id: GroupClosure.where(descendant_id: id, depth: 1..).select(:ancestor_id)).order(:name)
+
+  # The group gives its direct members something that nesting never passes on.
+  def direct_members_only_note? = waives_code_of_conduct || waives_slack || holds_patch_roles?
 
   # Whether an app reads this group: an access grant or an app role names it.
   def linked_to_apps? = application_access_grants.exists? || application_role_assignments.exists?

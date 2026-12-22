@@ -106,6 +106,16 @@
               <% end %>
             <% end %>
           <% end %>
+          <% if @account_merges.any? %>
+            <%= dl_row("Merged Weave IDs") do %>
+              <% @account_merges.each do |merge| %>
+                <span class="mono block"><%= link_to_if admin_policy(merge).show?, merge.merged_p_id, admin_account_merge_path(merge), class: "link" %></span>
+              <% end %>
+            <% end %>
+          <% end %>
+          <% if admin_policy(AccountMerge).create? %>
+            <%= dl_row("Duplicate account") { link_to "Merge another account into this one", new_admin_account_merge_path(survivor: @user.p_id), class: "link" } %>
+          <% end %>
           <%= dl_row "Created" do %><%= time_label(@user.created_at, :datetime) %><% end %>
           <%= dl_row "Last sign-in" do %><%= time_label(@user.last_login_at, :datetime) || "Never" %><% end %>
           <%= dl_row "Last seen" do %><%= time_label(@user.last_seen_at, :relative) || "Never" %><% end %>

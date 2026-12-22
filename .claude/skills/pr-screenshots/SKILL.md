@@ -19,7 +19,7 @@ Run every command from the repo root. `S` below is `.claude/skills/pr-screenshot
 
 4. **Serve.** Start `S/serve.sh <db>` in the background and wait until `curl http://127.0.0.1:3077/up` answers 200. The test env does not reload code: run `S/serve.sh <db>` again after every edit, and it replaces the old server.
 
-5. **Sign-in links.** Run `EMAILS=<viewer emails> DATABASE_URL=postgres://localhost/<db> RAILS_ENV=test bin/rails runner .claude/skills/pr-screenshots/scripts/sign_in_links.rb`. Each link works once, so print new links before every run.
+5. **Sign-in links.** Run `EMAILS=<viewer emails> DATABASE_URL=postgres://localhost/<db> RAILS_ENV=test bin/rails runner .claude/skills/pr-screenshots/scripts/sign_in_links.rb`. Each link works once, so print new links before every run. An admin's line ends with a backup code for the second step.
 
 6. **Shoot.** Copy `S/shoot.template.js` to `.playwright-mcp/shoot.js`, fill in `CONFIG` (viewers, tokens, shots, `out: <shots>`), and run it with the Playwright MCP tool `browser_run_code_unsafe` and `filename`. For a state that needs an action (submit a form, approve), add the steps in the routine after the sign-in. A Turbo confirm opens a dialog: call `page.once('dialog', (d) => d.accept())` before the click. Keep the file names `<n>-<state>-<light|dark>-<width>.png`: the upload takes only those.
 

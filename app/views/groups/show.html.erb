@@ -1,4 +1,5 @@
 <% content_for :title, @group.name %>
+<% held_privilege = @group.held_privilege %>
 
 <div class="page">
   <header class="page-header">
@@ -11,6 +12,7 @@
     </div>
   </header>
 
+  <% if policy(@group).manage? %>
   <section id="requests" class="card mb-6">
     <div class="card-header">
       <div class="min-w-0 flex-1">
@@ -40,9 +42,13 @@
               </div>
               <div class="record-actions">
                 <% if policy(access_request).approve? %>
-                  <%= button_to approve_access_request_path(access_request), method: :patch, class: "btn btn-secondary btn-sm",
-                      data: { turbo_confirm: "Add #{access_request.user.full_name} to #{@group.name}? They can then use #{access_request.application.name}." } do %>
-                    <%= icon(:check) %>Approve
+                  <% unless policy(@group).approve_requests? %>
+                    <span class="text-sm text-ink-faint">Only a superadmin can approve this one.</span>
+                  <% else %>
+                    <%= button_to approve_access_request_path(access_request), method: :patch, class: "btn btn-secondary btn-sm",
+                        data: { turbo_confirm: "Add #{access_request.user.full_name} to #{@group.name}? They can then use #{access_request.application.name}." } do %>
+                      <%= icon(:check) %>Approve
+                    <% end %>
                   <% end %>
                   <%= button_to deny_access_request_path(access_request), method: :patch, class: "btn btn-danger btn-sm",
                       data: { turbo_confirm: "Deny the request from #{access_request.user.full_name}?" } do %>
@@ -60,6 +66,7 @@
       <%= empty_state("No requests are waiting.", icon: :inbox) %>
     <% end %>
   </section>
+  <% end %>
 
   <section id="members" class="card mb-6">
     <div class="card-header">
@@ -72,17 +79,23 @@
     <% if policy(@group).add_member? %>
     <div class="px-5 pt-4">
       <%= form_with model: @membership, scope: :group_membership, url: group_members_path(@group), local: true,
-          class: "well grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-end gap-3" do |form| %>
+          class: "well grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-3", data: { controller: "time-zone" } do |form| %>
+        <%= hidden_field_tag :time_zone, "UTC", id: nil, data: { time_zone_target: "field" } %>
         <div class="field-group">
           <%= form.label :email, "Add a member by email", class: "field-label" %>
           <%= form.email_field :email, required: true, class: "field", placeholder: "person@example.com" %>
         </div>
+        <div class="field-group">
+          <%= form.label :expires_at, class: "field-label" do %>Expires <span class="optional">(optional)</span><% end %>
+          <%= form.datetime_local_field :expires_at, class: "field", aria: { describedby: "membership-expiry-hint" } %>
+          <p class="field-hint" id="membership-expiry-hint">Give the time in your time zone: <span data-time-zone-target="label">UTC</span>.</p>
+        </div>
         <%= form.submit "Add member", class: "btn btn-primary" %>
       <% end %>
     </div>
-    <% else %>
-      <% if @group.holds_patch_roles? %>
-        <p class="px-5 pt-4 text-sm text-ink-soft">This group holds patch roles, so only a superadmin adds members.</p>
+    <% elsif policy(@group).manage? %>
+      <% if held_privilege %>
+        <p class="px-5 pt-4 text-sm text-ink-soft">This group holds <%= held_privilege %>, so only a superadmin adds members.</p>
       <% else %>
         <p class="px-5 pt-4 text-sm text-ink-soft">This group is a sponsored project that waives onboarding steps, so only a superadmin adds members.</p>
       <% end %>
@@ -96,7 +109,6 @@
               <div class="record-main flex flex-wrap items-center gap-2 min-w-0">
                 <span class="record-title"><%= membership.user.full_name %></span>
                 <span class="record-meta"><%= membership.user.email %></span>
-                <%= badge("Manager", tone: :grape) if membership.role_manager? %>
                 <% if membership.expires_at %>
                   <span class="record-meta">Until <%= time_label(membership.expires_at) %></span>
                 <% end %>
@@ -115,6 +127,10 @@
       <%= empty_state("This group has no members.", icon: :users) %>
     <% end %>
   </section>
+
+  <%= render "groups/through_members", user_url: ->(_user) { } %>
+  <%= render "groups/nestings", show_url: ->(group) { group_path(group) if policy(group).show? },
+        nestings_url: group_nestings_path(@group), nesting_url: ->(nesting) { group_nesting_path(@group, nesting) } %>
 
   <% if @recent_decisions.any? %>
     <section class="card">

@@ -57,7 +57,7 @@ class ProfilePhotosController < ApplicationController
   private
 
   def set_user
-    @user = User.find_by!(p_id: params[:p_id])
+    @user = User.for_weave_id(params[:p_id]) || raise(ActiveRecord::RecordNotFound)
   end
 
   def size_for_variant(variant)

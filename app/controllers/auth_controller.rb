@@ -25,8 +25,8 @@ class AuthController < ApplicationController
   PASSKEY_ERRORS = {
     expired: "The passkey request timed out. Try again.",
     invalid: "We couldn't verify that passkey. Try again, or sign in with an email link.",
-    unknown: "That passkey isn't set up for Weave. Sign in with an email link, then add it from your profile.",
-    compromised: "That passkey is turned off because it may have been copied. Sign in with an email link, then remove it from your profile.",
+    unknown: "That passkey isn't set up for Weave. Sign in another way, then add it from your profile.",
+    compromised: "That passkey is turned off because it may have been copied. Sign in with an email link (you may need a backup code), then remove it from your profile.",
     inactive: MAGIC_LINK_ERRORS[:inactive]
   }.freeze
 

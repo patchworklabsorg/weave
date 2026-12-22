@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# Removes group memberships whose `expires_at` has passed.
+# Removes group memberships and group grants whose `expires_at` has passed.
 #
-# An expired membership already grants nothing, because every access check
+# An expired row already grants nothing, because every access check
 # uses the active scope. This job removes the rows so member lists stay
 # accurate, and so that each removal leaves a PaperTrail version that records
 # who lost access and when. Running it twice removes nothing new.
@@ -17,6 +17,7 @@ class ExpireGroupMembershipsJob < ApplicationJob
           "Expired group membership: user=#{membership.user.p_id} group=#{membership.group&.slug}"
         )
       end
+      GroupGrant.expired.find_each(&:destroy!)
     end
   end
 

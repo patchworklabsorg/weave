@@ -1,0 +1,23 @@
+<% content_for :title, "Signing in" %>
+
+<div class="min-h-full flex items-center justify-center p-6">
+  <div class="patch patch-bound w-full max-w-md">
+    <div class="quilt-binding"></div>
+    <div class="p-8 sm:p-9 space-y-6 text-center">
+      <%= render "shared/wordmark", size: :lg, href: nil %>
+      <h1 class="font-display text-2xl font-bold text-ink">Going to <%= @saml_request.saml_service_provider.application.name %></h1>
+
+      <%# The action is the ACS URL that Weave stores, never a URL from the request. %>
+      <%= form_with url: @saml_request.saml_service_provider.acs_url, id: "saml-response", authenticity_token: false, data: { turbo: false } do %>
+        <%= hidden_field_tag "SAMLResponse", @saml_response, id: nil %>
+        <% if @saml_request.relay_state %>
+          <%= hidden_field_tag "RelayState", @saml_request.relay_state, id: nil %>
+        <% end %>
+        <noscript>
+          <button type="submit" class="btn btn-primary btn-block">Continue</button>
+        </noscript>
+      <% end %>
+    </div>
+  </div>
+</div>
+<script nonce="<%= content_security_policy_nonce %>">document.getElementById("saml-response").submit()</script>

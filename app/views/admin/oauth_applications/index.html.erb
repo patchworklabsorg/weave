@@ -4,10 +4,17 @@
   <%= link_to new_admin_oauth_application_path, class: "btn btn-primary" do %><%= icon(:plus) %>New OAuth app<% end %>
 <% end %>
 
+<nav class="tabs" aria-label="Protocol">
+  <%= link_to "All", admin_oauth_applications_path, class: "tab", "aria-current": ("page" if @protocol.nil?) %>
+  <%= link_to "OAuth", admin_oauth_applications_path(params: { protocol: "oauth" }), class: "tab", "aria-current": ("page" if @protocol == "oauth") %>
+  <%= link_to "SAML", admin_oauth_applications_path(params: { protocol: "saml" }), class: "tab", "aria-current": ("page" if @protocol == "saml") %>
+</nav>
+
 <div class="card card-flush">
   <div class="card-header">
     <h2 class="card-title">All applications</h2>
-    <%= render "shared/search_form", url: admin_oauth_applications_path, frame: "oauth_applications_table", placeholder: "Search applications" %>
+    <%= render "shared/search_form", url: admin_oauth_applications_path(params: { protocol: @protocol }.compact), frame: "oauth_applications_table",
+          hidden: { protocol: @protocol }.compact, placeholder: "Search applications" %>
   </div>
 
   <%= turbo_frame_tag "oauth_applications_table", target: "_top" do %>
@@ -23,6 +30,7 @@
           <thead>
             <tr>
               <th scope="col">Name</th>
+              <th scope="col">Protocol</th>
               <th scope="col">Client ID</th>
               <th scope="col">Type</th>
               <th scope="col">Scopes</th>
@@ -36,13 +44,22 @@
                 <td class="font-medium">
                   <%= link_to application.name, admin_oauth_application_path(application), class: "link-quiet", data: { row_link: true } %>
                 </td>
+                <td><%= badge(application.saml? ? "SAML" : "OAuth", tone: application.saml? ? :violet : :neutral) %></td>
                 <td>
-                  <span class="mono block max-w-48 truncate" title="<%= application.uid %>"><%= application.uid %></span>
+                  <% if application.saml? %>
+                    <span class="text-ink-faint">None</span>
+                  <% else %>
+                    <span class="mono block max-w-48 truncate" title="<%= application.uid %>"><%= application.uid %></span>
+                  <% end %>
                 </td>
                 <td>
                   <div class="flex flex-wrap gap-1">
-                    <%= badge(application.confidential? ? "Confidential" : "Public", tone: application.confidential? ? :info : :neutral) %>
-                    <%= badge("Third-party", tone: :warning) if application.third_party? %>
+                    <% if application.saml? %>
+                      <%= badge "Disabled", tone: :danger unless application.saml_service_provider.enabled? %>
+                    <% else %>
+                      <%= badge(application.confidential? ? "Confidential" : "Public", tone: application.confidential? ? :info : :neutral) %>
+                      <%= badge("Third-party", tone: :warning) if application.third_party? %>
+                    <% end %>
                     <% if AppAccess.restricted?(application) %>
                       <%= badge "Restricted", tone: :orchid %>
                     <% end %>
@@ -55,7 +72,9 @@
                   </div>
                 </td>
                 <td class="min-w-48">
-                  <% if application.scopes.present? %>
+                  <% if application.saml? %>
+                    <span class="text-ink-faint">None</span>
+                  <% elsif application.scopes.present? %>
                     <ul class="flex flex-wrap gap-1" aria-label="Scopes">
                       <% application.scopes.all.each do |scope| %>
                         <li class="badge badge-teal"><%= scope %></li>
@@ -86,6 +105,8 @@
       </div>
     <% elsif params[:search].present? %>
       <%= empty_state("No OAuth applications match “#{params[:search]}”", body: "Search by name, client ID or redirect URI.", icon: :search) %>
+    <% elsif @protocol == "saml" %>
+      <%= empty_state("No SAML apps", body: "A SAML app signs members in through SAML 2.0 (docs/SAML.md).", icon: :shield_check) %>
     <% else %>
       <%= empty_state("No OAuth applications found",
             body: "Create your first OAuth application to allow external services to authenticate users.", icon: :shield_check) do %>

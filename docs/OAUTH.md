@@ -2,6 +2,8 @@
 
 This Identity Provider (IDP) application uses [Doorkeeper](https://github.com/doorkeeper-gem/doorkeeper) to provide OAuth 2.0 authorization server functionality.
 
+An app signs members in through OAuth or through SAML 2.0, never both. This page is about OAuth apps. For SAML apps, see [SAML.md](SAML.md).
+
 ## Features
 
 - **OAuth 2.0 Compliance**: Full RFC 6749 compliant authorization server
@@ -435,7 +437,7 @@ flowchart TD
 
 A member can ask for access to a restricted app. A superadmin turns this on for each app: on the app page, choose an access request group. The group must be a manual group that has access to the app through a grant or a role.
 
-A superadmin makes members of the group managers in `/admin/groups`. Managers decide requests on `/groups/<slug>`, and add and remove plain members there. Approval adds the member to the group, so `AppAccess` stays the only place that decides access.
+A superadmin gives people the "Manage members" permission on the group in `/admin/groups` (see [GROUPS.md](GROUPS.md#permissions)). These managers decide requests on `/groups/<slug>`, and add and remove members there. Approval adds the member to the group, so `AppAccess` stays the only place that decides access.
 
 ```mermaid
 sequenceDiagram
@@ -455,7 +457,7 @@ sequenceDiagram
 - A member has one pending request per app.
 - A group with no managers sends the email to the superadmins. A superadmin can also decide any request.
 - Nobody decides their own request. An admin who impersonates a manager can't decide or change members.
-- Pundit policies decide who may do what: `AccessRequestPolicy`, `GroupPolicy` and `Group::MembershipPolicy`. A manager can't remove another manager.
+- Pundit policies decide who may do what: `AccessRequestPolicy`, `GroupPolicy` and `Group::MembershipPolicy`.
 - Before a removal or a group delete, the confirm box lists what only that group gives: restricted apps, app roles and patch roles (`GroupRemovalImpact`). It counts, but does not name, the apps that the manager can't see. An admin also sees a lost Code of Conduct waiver.
 
 ### App launcher
@@ -473,6 +475,13 @@ Weave never sends the full list of groups. An admin can
 link a group to an app that is open to everyone, to send the claim without
 limiting access. The list is empty when no linked group matches. Slugs never
 change after a group is created, so clients can compare them safely.
+
+An app can get its own names for its groups in place of the slugs, for example
+`["designers", "employees"]`. An owner of the app sets the names on
+`/apps/<id>/access` and turns them on there. It is all or nothing: every linked
+group must have a name first, and a new link needs one. The directory API uses
+the same names, in `groups` and in `?group=`. Change the app first, because the
+claim changes at the next sign-in or userinfo call.
 
 ### Patch claims
 
@@ -677,6 +686,7 @@ Each user has the same fields as the claims:
 Rules:
 
 - `sub` is the Patchwork Labs ID. Use it as the key for users. Do not use `slack_id` or `email` as the key.
+- The answer can have a different `sub` from the one you asked for. Then the old account was merged into this one: move your record to the new `sub` (see [ACCOUNT_MERGES.md](ACCOUNT_MERGES.md)).
 - A user that the app may not serve (see "Restricting an app to some users") gives `404`, the same as an unknown `sub`.
 - Exception: when the app's scopes also list `slack_lookup`, `GET /api/v1/directory/users/:sub` answers for such a user with only `{"sub": "...", "slack_id": "..."}`. A user with no Slack ID still gives `404`, and the lists still leave these users out. The other fields are missing, so read a missing `active` as "may not use this app". This is for Selvage, whose moderators also look up people who did not accept the code of conduct or are under the minimum age. Request the token with `scope=directory` as usual.
 - `groups` and `roles` hold only the groups and roles linked to the calling app.

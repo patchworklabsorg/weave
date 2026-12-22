@@ -30,15 +30,19 @@ class AdminPublicIdLookup
     "gcon"    => ["GuardianConsent", "Guardian consent", :user, :user],
     "takeout" => ["TakeoutRequest", "Data export", :user, :user],
     "sda"     => ["SensitiveDataAccess", "Access to sensitive details", :user, :user],
+    "merge"   => ["AccountMerge", "Account merge", :account_merge, :itself],
     "imp"     => ["Impersonation", "Impersonation", :impersonation, :itself],
     "tce"     => ["ThreadCount::Entry", "Thread Count entry", :thread_count, :user],
     # Groups, apps, patches
     "grp"     => ["Group", "Group", :group, :itself],
     "gmem"    => ["Group::Membership", "Group membership", :group, :group],
+    "gnest"   => ["GroupNesting", "Group inside a group", :group, :parent_group],
+    "ggr"     => ["GroupGrant", "Permission on a group", :group, :group],
     "app"     => ["Doorkeeper::Application", "OAuth app", :application, :itself],
     "arole"   => ["ApplicationRole", "App role", :application, :application],
     "aras"    => ["ApplicationRoleAssignment", "App role assignment", :application, ->(assignment) { assignment.role&.application }],
     "aag"     => ["ApplicationAccessGrant", "App access grant", :application, :application],
+    "aown"    => ["AppOwner", "App owner", :application, :application],
     "areq"    => ["AccessRequest", "Access request", :application, :application],
     "rvkcall" => ["RevokerCall", "Session revoker call", :session_revoker, :revoker],
     "ptch"    => ["Patch", "Patch", :patch, :itself],
@@ -109,6 +113,8 @@ class AdminPublicIdLookup
     user = impersonation.user or return
     Page.new(view_user?(user), user.full_name, admin_user_impersonation_path(user, impersonation))
   end
+
+  def account_merge_page(merge) = admin_page(merge, merge.merged_p_id, admin_account_merge_path(merge))
 
   # Nobody sees their own Thread Count (Admin::UserThreadCountsController).
   def thread_count_page(user)

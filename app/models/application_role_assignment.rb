@@ -33,6 +33,8 @@ class ApplicationRoleAssignment < ApplicationRecord
 
   has_paper_trail
 
+  include LinksGroupToApp
+
   ASSIGNEE_TYPES = %w[User Group].freeze
 
   belongs_to :role, class_name: "ApplicationRole", inverse_of: :assignments
@@ -41,21 +43,14 @@ class ApplicationRoleAssignment < ApplicationRecord
 
   validates :assignee_type, inclusion: { in: ASSIGNEE_TYPES }
   validates :assignee_id, uniqueness: { scope: [:role_id, :assignee_type], message: "already has this role" }
-  validate :group_is_for_access
 
   scope :for_application, ->(application) { joins(:role).where(application_roles: { application_id: application.id }) }
 
   # Losing a role can end access to a restricted app.
   after_destroy_commit -> { RevokeLostAppAccessJob.perform_later(application_id: role.application_id) }
 
-  private
+  def linked_application = role&.application
 
-  # Apps link only to access groups, so a change to a team can't change what
-  # an app sees (see Group).
-  def group_is_for_access
-    return unless assignee.is_a?(Group) && !Group.access_for_link?(assignee_id)
-
-    errors.add(:base, "#{assignee.name} is a team. Apps use only access groups")
-  end
+  def linked_group = (assignee if assignee.is_a?(Group))
 
 end

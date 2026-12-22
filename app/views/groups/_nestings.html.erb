@@ -1,0 +1,96 @@
+<%# Groups inside @group and the groups it is inside. Locals:
+    show_url: a lambda from a group to its page, or nil for no link.
+    nestings_url / nesting_url: where the forms go. See ShowsGroupNestings. %>
+<% ancestors = @group.ancestors.to_a %>
+<% if ancestors.any? %>
+  <section id="parents" class="card mb-6">
+    <div class="card-header">
+      <div class="min-w-0 flex-1">
+        <h2 class="card-title">Adds its members to</h2>
+        <p class="card-lede">Members of <%= @group.name %> also count as members of these groups.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <ul class="space-y-1 text-sm">
+        <% ancestors.each do |parent| %>
+          <li>
+            <% if (url = show_url.call(parent)) %>
+              <%= link_to parent.name, url, class: "link" %>
+            <% else %>
+              <%= parent.name %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% limited = ancestors.select(&:direct_members_only_note?) %>
+      <% if limited.any? %>
+        <p class="mt-2 text-sm text-ink-soft">
+          The onboarding waivers and patch roles of <%= limited.map(&:name).to_sentence %> do not reach the members of <%= @group.name %>.
+        </p>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<% if @child_nestings.any? || @child_candidates.any? %>
+  <section id="nestings" class="card mb-6">
+    <div class="card-header">
+      <div class="min-w-0 flex-1">
+        <h2 class="card-title">Groups inside this group</h2>
+        <p class="card-lede">Their members count as members of <%= @group.name %> for app access.</p>
+      </div>
+    </div>
+
+    <div class="card-body space-y-4">
+      <% if @child_nestings.any? %>
+        <div class="record-list">
+          <% @child_nestings.each do |nesting| %>
+            <% child = nesting.child_group %>
+            <div class="record flex-wrap">
+              <div class="record-main flex flex-wrap items-center gap-2 min-w-0 max-sm:basis-full">
+                <% if (url = show_url.call(child)) %>
+                  <%= link_to child.name, url, class: "record-title link-quiet" %>
+                <% else %>
+                  <span class="record-title"><%= child.name %></span>
+                <% end %>
+                <%= render "admin/groups/purpose_badge", group: child %>
+              </div>
+              <% if policy(nesting).destroy? %>
+                <div class="record-actions flex-wrap">
+                  <% if @move_targets.fetch(nesting).any? %>
+                    <%= form_with url: nesting_url.call(nesting), method: :patch, class: "flex items-center gap-2",
+                          data: { turbo_confirm: "Move #{child.name} out of #{@group.name}? Its members may lose or get access to apps." } do |form| %>
+                      <%= form.label :parent_id, "Move #{child.name} to", class: "sr-only", for: "move_#{nesting.public_id}" %>
+                      <%= form.select :parent_id, @move_targets.fetch(nesting).map { |parent| [parent.name, parent.public_id] },
+                          { include_blank: "Move to…" }, required: true, id: "move_#{nesting.public_id}", class: "field field-sm w-40" %>
+                      <%= form.submit "Move", class: "btn btn-secondary btn-sm" %>
+                    <% end %>
+                  <% end %>
+                  <%= button_to "Take out", nesting_url.call(nesting), method: :delete, class: "btn btn-danger btn-sm",
+                      data: { turbo_confirm: "Take #{child.name} out of #{@group.name}? Its members may lose access to apps." } %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-sm text-ink-soft">No group is inside this group.</p>
+      <% end %>
+
+      <% if @group.direct_members_only_note? && @child_nestings.any? %>
+        <p class="text-sm text-ink-soft">The onboarding waivers and patch roles of <%= @group.name %> reach its own members only, not the members of the groups inside it.</p>
+      <% end %>
+
+      <% if @child_candidates.any? %>
+        <%= form_with url: nestings_url, class: "well grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-end gap-3" do |form| %>
+          <div class="field-group">
+            <%= form.label :child_id, "Put a group inside this one", class: "field-label" %>
+            <%= form.select :child_id, @child_candidates.map { |child| [child.name, child.public_id] },
+                { include_blank: "Choose a group" }, required: true, class: "field" %>
+          </div>
+          <%= form.submit "Put inside", class: "btn btn-secondary" %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+<% end %>

@@ -66,6 +66,8 @@ This application is a complete OAuth 2.0 authorization server built on Doorkeepe
 
 Supported flows: Authorization Code with PKCE, Client Credentials, Refresh Token
 
+Weave is also a SAML 2.0 identity provider for apps that accept only SAML: `GET /saml/metadata`, `GET` and `POST /saml/sso`. A SAML app is an `oauth_applications` row with a `saml_service_providers` row, behind the `saml_idp` flag. Read `docs/SAML.md`.
+
 ### Controller Organization
 - **Public Routes**: `auth_controller.rb`, `users_controller.rb`, `home_controller.rb`
 - **Admin Namespace** (`app/controllers/admin/`): User management, OAuth app management, services, webhooks
@@ -111,10 +113,13 @@ Services register webhooks for the events in `Service::Webhook::EVENT_TYPES` (us
 Admins manage services, API keys and webhooks at `/admin/services` (changes and signing secrets: superadmin only). The webhook page shows the delivery log.
 
 ### Groups
-A group is a `team` or an `access` group (apps link only to access groups), and groups can be inside groups. App access reads effective memberships (`user.effective_groups`); waivers and patch roles read direct ones (`user.groups`). `GroupGraph` keeps the derived tables right from model callbacks, so never use `update_all`, `delete_all` or `update_column` on group memberships or nestings. Details: `docs/GROUPS.md`.
+A group is a `team` or an `access` group (apps link only to access groups), and groups can be inside groups. App access reads effective memberships (`user.effective_groups`); waivers and patch roles read direct ones (`user.groups`). `GroupGraph` keeps the derived tables right from model callbacks, so never use `update_all`, `delete_all` or `update_column` on group memberships or nestings. Who may see or manage a group is a `GroupGrant`: ask `GroupPermissions`. Details: `docs/GROUPS.md`.
 
 ### Session Revokers
 When a member loses access to an OAuth app, `AppSessionCheck` finds the open `AppSignIn` and `CallRevokerJob` tells the app to end its own session. `RevokeLostAppAccessJob` runs the check after a change, so start that job from any new place that can take access away. Use `AppAccess.usable?` (not `permitted?` alone) to ask if a member may use an app now. Outbound requests to an admin-typed URL go through `OutboundPost`. Details: `docs/SESSION_REVOKERS.md`.
+
+### Account merges
+A superadmin merges a duplicate account at `/admin/account_merges` (`AccountMerges`, `docs/ACCOUNT_MERGES.md`). When you add a column that points at a user, add it to `AccountMerges::REPOINT` or `UNIQUE`, or to a list in `spec/services/account_merges_spec.rb`. That spec fails until you do. Look up a Weave ID that comes from outside with `User.for_weave_id`, which follows merges.
 
 ### Database Migrations
 Uses `strong_migrations` gem to catch dangerous migration patterns. If a migration is flagged:

@@ -32,6 +32,15 @@ RSpec.describe Takeout do
     expect(categories["funder_records"]["data"]).to eq([{ "program" => "ganymede", "year" => 2026, "outcome" => "granted" }])
   end
 
+  it "lists the accounts that were merged into this one" do
+    merge = create(:account_merge, :confirmed, survivor: user)
+    AccountMerges.complete(merge, by: create(:user, :superadmin, :verified))
+
+    data = described_class.build(user)["categories"]["account_profile"]["data"]
+
+    expect(data["merged_accounts"]).to eq([{ "old_id" => merge.merged_p_id, "merged_at" => merge.reload.completed_at.iso8601 }])
+  end
+
   it "lists the member's passkeys without their keys" do
     passkey = register_passkey(user, nickname: "Work laptop")
 
@@ -63,6 +72,15 @@ RSpec.describe Takeout do
     data = described_class.build(user)["categories"]["account_profile"]["data"]
 
     expect(data["app_sign_ins"]).to eq([{ "app" => "Wiki", "first_signed_in_at" => at.iso8601, "last_signed_in_at" => at.iso8601 }])
+  end
+
+  it "lists the member's SAML sign-ins, without the reason" do
+    sign_in = create(:saml_sign_in, user:, result: "refused", reason: "no_grant")
+    create(:saml_sign_in)
+
+    data = described_class.build(user)["categories"]["account_profile"]["data"]
+
+    expect(data["saml_sign_ins"]).to eq([{ "app" => "Payroll", "result" => "refused", "time" => sign_in.created_at.iso8601 }])
   end
 
   it "never holds demographics or Thread Count" do

@@ -62,6 +62,7 @@ class Service::Webhook < ApplicationRecord
     user.created
     user.updated
     user.deleted
+    user.merged
     session.created
     session.expired
     group.member_added

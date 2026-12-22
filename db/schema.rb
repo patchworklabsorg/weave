@@ -37,6 +37,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.index ["user_id", "created_at"], name: "index_access_requests_on_user_id_and_created_at"
   end
 
+  create_table "account_merges", force: :cascade do |t|
+    t.bigint "survivor_id", null: false
+    t.bigint "merged_user_id", null: false
+    t.string "merged_p_id", null: false
+    t.string "status", default: "pending", null: false
+    t.text "reason", null: false
+    t.bigint "requested_by_id"
+    t.bigint "completed_by_id"
+    t.datetime "survivor_confirmed_at"
+    t.datetime "merged_confirmed_at"
+    t.datetime "expires_at", null: false
+    t.datetime "completed_at"
+    t.jsonb "summary", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["completed_by_id"], name: "index_account_merges_on_completed_by_id"
+    t.index ["merged_p_id"], name: "index_account_merges_one_alias", unique: true, where: "((status)::text = 'completed'::text)"
+    t.index ["merged_user_id"], name: "index_account_merges_on_merged_user_id"
+    t.index ["merged_user_id"], name: "index_account_merges_one_pending", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["requested_by_id"], name: "index_account_merges_on_requested_by_id"
+    t.index ["survivor_id"], name: "index_account_merges_on_survivor_id"
+  end
+
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -187,6 +210,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.index ["user_id"], name: "index_ahoy_visits_on_user_id"
     t.index ["visit_token"], name: "index_ahoy_visits_on_visit_token", unique: true
     t.index ["visitor_token", "started_at"], name: "index_ahoy_visits_on_visitor_token_and_started_at"
+  end
+
+  create_table "app_group_names", force: :cascade do |t|
+    t.bigint "application_id", null: false
+    t.bigint "group_id", null: false
+    t.string "claim_name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["application_id", "claim_name"], name: "index_app_group_names_on_application_id_and_claim_name", unique: true
+    t.index ["application_id", "group_id"], name: "index_app_group_names_on_application_id_and_group_id", unique: true
+    t.index ["group_id"], name: "index_app_group_names_on_group_id"
+  end
+
+  create_table "app_owners", force: :cascade do |t|
+    t.bigint "application_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["application_id", "user_id"], name: "index_app_owners_on_application_id_and_user_id", unique: true
+    t.index ["created_by_id"], name: "index_app_owners_on_created_by_id"
+    t.index ["user_id"], name: "index_app_owners_on_user_id"
   end
 
   create_table "app_sign_ins", force: :cascade do |t|
@@ -662,6 +707,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.index ["descendant_id"], name: "index_group_closures_on_descendant_id"
   end
 
+  create_table "group_grants", force: :cascade do |t|
+    t.bigint "group_id", null: false
+    t.string "grantee_type", null: false
+    t.bigint "grantee_id", null: false
+    t.string "permission", null: false
+    t.boolean "recursive", default: false, null: false
+    t.datetime "expires_at"
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_group_grants_on_created_by_id"
+    t.index ["grantee_type", "grantee_id"], name: "index_group_grants_on_grantee"
+    t.index ["group_id", "grantee_type", "grantee_id", "permission"], name: "index_group_grants_uniqueness", unique: true
+    t.check_constraint "permission::text = ANY (ARRAY['view'::character varying, 'manage_members'::character varying, 'link_apps'::character varying]::text[])", name: "group_grants_permission_known"
+  end
+
   create_table "group_memberships", force: :cascade do |t|
     t.bigint "group_id", null: false
     t.bigint "user_id", null: false
@@ -670,7 +731,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.datetime "expires_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "role", default: "member", null: false
     t.index ["added_by_id"], name: "index_group_memberships_on_added_by_id"
     t.index ["expires_at"], name: "index_group_memberships_on_expires_at", where: "(expires_at IS NOT NULL)"
     t.index ["group_id", "user_id"], name: "index_group_memberships_on_group_id_and_user_id", unique: true
@@ -1020,7 +1080,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.string "name", null: false
     t.string "uid", null: false
     t.string "secret", null: false
-    t.text "redirect_uri", null: false
+    t.text "redirect_uri"
     t.string "scopes", default: "", null: false
     t.boolean "confidential", default: true, null: false
     t.datetime "created_at", null: false
@@ -1038,6 +1098,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.bigint "patch_id"
     t.string "trust_level", default: "internal", null: false
     t.bigint "owner_id"
+    t.boolean "uses_group_claim_names", default: false, null: false
     t.index ["access_request_group_id"], name: "index_oauth_applications_on_access_request_group_id"
     t.index ["owner_id"], name: "index_oauth_applications_on_owner_id"
     t.index ["patch_id"], name: "index_oauth_applications_on_patch_id"
@@ -1204,6 +1265,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.jsonb "dimensions", default: {}, null: false
     t.float "value"
     t.index ["name", "interval", "time", "dimensions"], name: "index_rollups_on_name_and_interval_and_time_and_dimensions", unique: true
+  end
+
+  create_table "saml_requests", force: :cascade do |t|
+    t.string "handle", null: false
+    t.bigint "saml_service_provider_id", null: false
+    t.string "request_id", null: false
+    t.string "relay_state"
+    t.boolean "force_authn", default: false, null: false
+    t.boolean "is_passive", default: false, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["expires_at"], name: "index_saml_requests_on_expires_at"
+    t.index ["handle"], name: "index_saml_requests_on_handle", unique: true
+    t.index ["saml_service_provider_id"], name: "index_saml_requests_on_saml_service_provider_id"
+  end
+
+  create_table "saml_service_providers", force: :cascade do |t|
+    t.bigint "oauth_application_id", null: false
+    t.string "entity_id", null: false
+    t.string "acs_url", null: false
+    t.string "attribute_keys", default: [], null: false, array: true
+    t.boolean "enabled", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_saml_service_providers_on_entity_id", unique: true
+    t.index ["oauth_application_id"], name: "index_saml_service_providers_on_oauth_application_id", unique: true
+  end
+
+  create_table "saml_sign_ins", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "saml_service_provider_id", null: false
+    t.string "request_id", null: false
+    t.string "result", null: false
+    t.string "reason"
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_saml_sign_ins_on_created_at"
+    t.index ["saml_service_provider_id", "created_at"], name: "index_saml_sign_ins_on_saml_service_provider_id_and_created_at"
+    t.index ["user_id", "created_at"], name: "index_saml_sign_ins_on_user_id_and_created_at"
   end
 
   create_table "sealed_id_documents", force: :cascade do |t|
@@ -1667,8 +1766,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
   add_foreign_key "access_requests", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "access_requests", "users", column: "decided_by_id", on_delete: :nullify
   add_foreign_key "access_requests", "users", on_delete: :cascade
+  add_foreign_key "account_merges", "users", column: "completed_by_id", on_delete: :nullify
+  add_foreign_key "account_merges", "users", column: "requested_by_id", on_delete: :nullify
+  add_foreign_key "account_merges", "users", column: "survivor_id", on_delete: :cascade
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "app_group_names", "groups", on_delete: :cascade
+  add_foreign_key "app_group_names", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "app_owners", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "app_owners", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "app_owners", "users", on_delete: :cascade
   add_foreign_key "app_sign_ins", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "app_sign_ins", "users", on_delete: :cascade
   add_foreign_key "application_access_grants", "oauth_applications", column: "application_id", on_delete: :cascade
@@ -1710,6 +1817,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
   add_foreign_key "grant_disbursements", "users", on_delete: :nullify
   add_foreign_key "group_closures", "groups", column: "ancestor_id", on_delete: :cascade
   add_foreign_key "group_closures", "groups", column: "descendant_id", on_delete: :cascade
+  add_foreign_key "group_grants", "groups", on_delete: :cascade
+  add_foreign_key "group_grants", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "group_memberships", "groups"
   add_foreign_key "group_memberships", "users"
   add_foreign_key "group_memberships", "users", column: "added_by_id", on_delete: :nullify
@@ -1775,6 +1884,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
   add_foreign_key "residency_checks", "verifications", on_delete: :nullify
   add_foreign_key "revoker_calls", "app_sign_ins", on_delete: :nullify
   add_foreign_key "revoker_calls", "application_revokers", on_delete: :cascade
+  add_foreign_key "saml_requests", "saml_service_providers", on_delete: :cascade
+  add_foreign_key "saml_service_providers", "oauth_applications", on_delete: :cascade
+  add_foreign_key "saml_sign_ins", "saml_service_providers", on_delete: :cascade
+  add_foreign_key "saml_sign_ins", "users", on_delete: :cascade
   add_foreign_key "sealed_id_documents", "key_custody_key_sets", column: "key_set_id"
   add_foreign_key "sealed_id_documents", "verifications"
   add_foreign_key "sealed_residency_documents", "key_custody_key_sets", column: "key_set_id"

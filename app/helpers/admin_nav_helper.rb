@@ -61,7 +61,11 @@ module AdminNavHelper
                         admin_nav_entry("Staff and contractors", admin_role_assignments_path, :briefcase, "admin roles staff contractors",
                                         %w[role_assignments], :admin)
                       end),
-                     (admin_nav_entry("Groups", admin_groups_path, :users_round, "admin teams", %w[groups group_memberships], :admin) if admin_policy(Group, user:).index?),
+                     (if admin_policy(AccountMerge, user:).index?
+                        admin_nav_entry("Account merges", admin_account_merges_path, :git_merge, "admin duplicate accounts merge",
+                                        %w[account_merges], :admin)
+                      end),
+                     (admin_nav_entry("Groups", admin_groups_path, :users_round, "admin teams", %w[groups group_memberships group_nestings group_grants], :admin) if admin_policy(Group, user:).index?),
                      (admin_nav_entry("Patches", admin_patches_path, :rocket, "admin grant programs ganymede quilt", %w[patches patch_roles patch_role_assignments], :admin) if admin_policy(Patch, user:).index?),
                      (if admin_policy(GuardianConsent, user:).index?
                         admin_nav_entry("Consents", admin_guardian_consents_path, :shield_check, "admin guardian minors review queue",
@@ -129,7 +133,7 @@ module AdminNavHelper
       NavLink.new("Dashboard", admin_root_path, :layout_dashboard, "admin home", %w[admin/dashboard], false),
       admin_nav_entry("Audit log", admin_audit_log_path, :scroll_text, "admin activity reason changes who", %w[audit_logs], :admin),
       admin_nav_entry("OAuth apps", admin_oauth_applications_path, :app_window, "admin applications clients",
-                      %w[oauth_applications oauth_application_roles oauth_application_role_assignments oauth_application_access_grants],
+                      %w[oauth_applications oauth_application_roles oauth_application_role_assignments oauth_application_owners oauth_application_access_grants],
                       :admin),
       admin_nav_entry("Services", admin_services_path, :plug, "admin api keys webhooks integrations",
                       %w[services service_keys service_webhooks], :admin),

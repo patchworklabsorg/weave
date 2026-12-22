@@ -24,7 +24,8 @@ RSpec.describe "Group removal summary", type: :request do
 
   context "when a manager looks at the group page" do
     before do
-      create(:group_membership, group:, user: manager, role: "manager")
+      create(:group_membership, group:, user: manager)
+      create(:group_grant, group:, grantee: manager)
       sign_in_via_magic_link(manager)
     end
 

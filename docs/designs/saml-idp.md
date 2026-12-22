@@ -225,7 +225,7 @@ flowchart LR
 *   **`saml_requests`** (new). It holds one `AuthnRequest` between the SP's
     post and the response. Columns: a random `handle`, the SP, the SAML
     request ID, `relay_state`, `force_authn`, `is_passive` and `expires_at`
-    (10 minutes). Weave deletes the row when it answers the request, so each
+    (35 minutes). Weave deletes the row when it answers the request, so each
     request is used once: Weave answers only if its `DELETE` removed exactly
     one row. A job deletes expired rows.
 *   **`saml_sign_ins`** (new), the SAML sign-in log. One row for each
@@ -594,12 +594,7 @@ work starts.
 
 #### 8. `config/routes.rb` (Modify, Phase 1 part)
 
-*   Keep the Doorkeeper `applications` routes, but make
-    `Doorkeeper::ApplicationsController` refuse SAML rows: add
-    `app/controllers/doorkeeper_applications_saml_guard.rb` (Create), a
-    `before_action` that redirects to the admin app page for a `saml?`
-    record, included from `config/initializers/doorkeeper.rb` in a
-    `to_prepare` block.
+*   Nothing to do: the Doorkeeper `applications` routes are off since #335.
 
 #### 9. `app/services/saml/attributes.rb` (Create)
 

@@ -46,6 +46,7 @@ namespace :active_directory do
     ou = ENV.fetch("OU") { abort "Set OU to the distinguished name of the OU." }
     group = Group.find_by(slug: ENV.fetch("GROUP") { abort "Set GROUP to the group slug." }) || abort("No such group.")
     abort "#{group.slug} is a system group." unless group.manual?
+    abort "#{group.slug} holds #{group.held_privilege}. Only a superadmin adds its members, in the admin panel." if group.held_privilege
 
     employee_ids = ActiveDirectory::Client.new.employee_ids_under(ou)
     users = User.where(p_id: employee_ids).where.not(id: group.memberships.select(:user_id))

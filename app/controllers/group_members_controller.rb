@@ -14,7 +14,8 @@ class GroupMembersController < ApplicationController
     user = User.find_for_any_email(params.dig(:group_membership, :email))
     return redirect_to(group_path(@group), alert: "No user has that email address.") unless user
 
-    membership = @group.memberships.build(user:, added_by: current_user, source: "manual", role: "member")
+    membership = @group.memberships.build(user:, added_by: current_user, source: "manual",
+                                          expires_at: form_time(params.dig(:group_membership, :expires_at)))
     if membership.save
       redirect_to group_path(@group), notice: "#{user.full_name} was added to #{@group.name}."
     else

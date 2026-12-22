@@ -26,6 +26,32 @@ RSpec.describe "Admin groups", type: :request do
       expect(response.body).not_to include("Add member")
     end
 
+    it "lists the access groups of each app together, and counts members of the groups inside them" do
+      app = create(:application_role).application
+      team = create(:group_membership, group: create(:group, :team), user: member).group
+      linked = %w[Alts Cases].map do |name|
+        create(:group, name:, purpose: "access").tap do |access|
+          create(:application_access_grant, application: app, grantee: access)
+          GroupNesting.create!(parent_group: access, child_group: team)
+        end
+      end
+
+      get admin_groups_path
+      sections = Nokogiri::HTML(response.body).css("#groups_table details")
+      section = sections.find { |node| node.at_css("h2").text == app.name }
+      expect(section["open"]).to be_nil
+      expect(section.css("a[data-row-link]").map(&:text)).to eq(linked.map(&:name))
+      expect(section.css("td.num").map(&:text)).to eq(%w[1 1])
+      expect(sections.find { |node| node.at_css("h2").text == "Teams" }["open"]).not_to be_nil
+    end
+
+    it "shows search results in one list" do
+      get admin_groups_path(search: "engin")
+
+      expect(response.body).to include("1 group", "Engineering")
+      expect(Nokogiri::HTML(response.body).css("#groups_table details")).to be_empty
+    end
+
     it "can't create, edit or delete a group" do
       post admin_groups_path, params: { group: { name: "Sneaky" } }
       expect(response).to redirect_to(admin_groups_path)

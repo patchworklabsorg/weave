@@ -3,6 +3,8 @@
 # The groups a member manages, outside the admin panel. A manager sees the
 # members and the open access requests of their group (see GroupPolicy).
 class GroupsController < ApplicationController
+  include ShowsGroupNestings
+
   RECENT_DECISIONS = 10
 
   before_action :set_group, only: [:show]
@@ -11,6 +13,7 @@ class GroupsController < ApplicationController
 
   def index
     @groups = policy_scope(Group).order(:name)
+    @owned_apps = current_user.owned_apps.order(:name)
     requests = policy_scope(AccessRequest).pending
     @pending_counts = requests.where(group_id: @groups.select(:id)).group(:group_id).count
   end
@@ -24,6 +27,7 @@ class GroupsController < ApplicationController
     @memberships = @group.memberships.active.includes(:user).order(:created_at)
     @membership = @group.memberships.build
     @removal_impact = GroupRemovalImpact.new(@group, viewer: current_user)
+    load_nestings
   end
 
   private

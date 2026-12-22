@@ -43,7 +43,9 @@ module DeletionPipeline
     "DeveloperAppCollaborator"  => { "user_id" => :id },
     "ApplicationAccessGrant"    => { "grantee_type" => "User", "grantee_id" => :id },
     "ApplicationRoleAssignment" => { "assignee_type" => "User", "assignee_id" => :id },
-    "PatchRoleAssignment"       => { "assignee_type" => "User", "assignee_id" => :id }
+    "PatchRoleAssignment"       => { "assignee_type" => "User", "assignee_id" => :id },
+    "GroupGrant"                => { "grantee_type" => "User", "grantee_id" => :id },
+    "AppOwner"                  => { "user_id" => :id }
   }.freeze
 
   Result = Data.define(:run, :error) do
@@ -84,6 +86,28 @@ module DeletionPipeline
       request.update!(completed_at: Time.current)
       request.complete!
       Result.new(run:, error: nil)
+    end
+
+    # The audit records stay under their obligation, already without a link
+    # to the account (the foreign keys empty user_id). The window starts now.
+    # A stored ID image goes at once.
+    # AccountMerges calls this too, for the account that it deletes.
+    def keep_verification_audit!(user, now)
+      verifications = Verification.where(user_id: user.id)
+      verifications.where(document_purged_at: nil).find_each do |verification|
+        next unless IdDocumentVault.purge!(verification, later: true)
+
+        verification.update_columns(document_purged_at: now) # rubocop:disable Rails/SkipsModelValidations
+        VerificationEvent.record!(verification, :document_purged, reason: "account_deleted")
+      end
+      # The provider of a digital ID check deletes its copy too.
+      verifications.where.not(digital_id_session_id: nil).where(digital_id_deleted_at: nil).pluck(:id).each do |id|
+        DeleteDigitalIdSessionJob.perform_later(id, keep_face: false)
+      end
+      # So does a face template that the provider kept after an earlier check.
+      EraseDigitalIdFacesJob.perform_later(user.p_id) if verifications.where.not(digital_id_provider: nil).exists?
+      kept = verifications.update_all(account_deleted_at: now).positive? # rubocop:disable Rails/SkipsModelValidations
+      keep_residency_audit!(user, now) || kept
     end
 
     private
@@ -132,6 +156,8 @@ module DeletionPipeline
     def sever_identity!(user, knot_record, request)
       now = Time.current
       versions = version_items(user)
+      # The history of an account merged into this one is still under its old id.
+      merged_ids = AccountMerge.completed.where(survivor_id: user.id).pluck(:merged_user_id)
       retained = []
 
       retained << "verification_audit" if keep_verification_audit!(user, now)
@@ -163,13 +189,11 @@ module DeletionPipeline
 
       PaperTrail.request(enabled: false) { user.destroy! }
       scrub_versions!(versions, user.id)
+      merged_ids.each { |id| scrub_versions!({ "User" => [id] }, id) }
 
       receipt(retained)
     end
 
-    # The audit records stay under their obligation, already without a link
-    # to the account (the foreign keys empty user_id). The window starts now.
-    # A stored ID image goes at once.
     # The provider of a guardian's ID check deletes its copy too: a session
     # that is still there, and the face template it kept. The consent row
     # goes now, so the job gets the two ids and not the row.
@@ -178,24 +202,6 @@ module DeletionPipeline
         open_session = consent.digital_id_session_id if consent.digital_id_deleted_at.nil?
         EraseDigitalIdFacesJob.perform_later(consent.public_id, session_id: open_session)
       end
-    end
-
-    def keep_verification_audit!(user, now)
-      verifications = Verification.where(user_id: user.id)
-      verifications.where(document_purged_at: nil).find_each do |verification|
-        next unless IdDocumentVault.purge!(verification, later: true)
-
-        verification.update_columns(document_purged_at: now) # rubocop:disable Rails/SkipsModelValidations
-        VerificationEvent.record!(verification, :document_purged, reason: "account_deleted")
-      end
-      # The provider of a digital ID check deletes its copy too.
-      verifications.where.not(digital_id_session_id: nil).where(digital_id_deleted_at: nil).pluck(:id).each do |id|
-        DeleteDigitalIdSessionJob.perform_later(id, keep_face: false)
-      end
-      # So does a face template that the provider kept after an earlier check.
-      EraseDigitalIdFacesJob.perform_later(user.p_id) if verifications.where.not(digital_id_provider: nil).exists?
-      kept = verifications.update_all(account_deleted_at: now).positive? # rubocop:disable Rails/SkipsModelValidations
-      keep_residency_audit!(user, now) || kept
     end
 
     # The US residency checks stay like the verification audit records, and
@@ -241,6 +247,8 @@ module DeletionPipeline
         "ApplicationAccessGrant"    => user.application_access_grants.ids,
         "ApplicationRoleAssignment" => user.application_role_assignments.ids,
         "PatchRoleAssignment"       => user.patch_role_assignments.ids,
+        "GroupGrant"                => user.group_grants.ids,
+        "AppOwner"                  => user.app_owners.ids,
         "AccessRequest"             => user.access_requests.ids,
         "DeveloperAppCollaborator"  => user.developer_app_collaborations.ids,
         "GuardianConsent"           => GuardianConsent.where(user_id: user.id).ids

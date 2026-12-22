@@ -18,6 +18,8 @@ module FeatureFlags
     github_student_status: "Asks GitHub Education if a member is a verified student when they link or refresh GitHub. Without it, Weave " \
                            "does not ask, and the page mentions the status only if one is saved. Keep it off until GitHub stops " \
                            "answering 401 to our apps.",
+    saml_idp: "Sign-in to other apps through SAML 2.0, and adding SAML apps on the admin pages (docs/SAML.md). Turn it on " \
+              "for the admins group to test, and for everyone at launch.",
     session_revokers: "Lets Weave tell an app to end a member's session when the member loses access (docs/SESSION_REVOKERS.md). " \
                       "Only apps with a session revoker get calls. Turn it on for everyone, not for one member."
   }.freeze

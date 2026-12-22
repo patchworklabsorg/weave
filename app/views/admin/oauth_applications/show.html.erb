@@ -10,9 +10,14 @@
     <p class="text-sm"><%= link_to "OAuth applications", admin_oauth_applications_path, class: "link-quiet text-ink-soft" %></p>
     <h1 class="page-title"><%= @application.name %></h1>
     <div class="page-lede flex flex-wrap items-center gap-1.5">
-      <span>OAuth application</span>
-      <%= badge(@application.confidential? ? "Confidential" : "Public", tone: @application.confidential? ? :info : :neutral) %>
-      <%= badge("Third-party", tone: :warning) if @application.third_party? %>
+      <% if @application.saml? %>
+        <span>SAML application</span>
+        <%= badge "Disabled", tone: :danger unless @application.saml_service_provider.enabled? %>
+      <% else %>
+        <span>OAuth application</span>
+        <%= badge(@application.confidential? ? "Confidential" : "Public", tone: @application.confidential? ? :info : :neutral) %>
+        <%= badge("Third-party", tone: :warning) if @application.third_party? %>
+      <% end %>
       <% if AppAccess.restricted?(@application) %>
         <%= badge "Restricted", tone: :orchid %>
       <% end %>
@@ -39,43 +44,45 @@
     <div class="card-body">
       <dl class="dl">
         <%= dl_row "Name", @application.name %>
-        <%= dl_row("Application type") do %>
-          <%= badge(@application.confidential? ? "Confidential" : "Public", tone: @application.confidential? ? :info : :neutral) %>
-        <% end %>
-        <%= dl_row("Scopes") do %>
-          <% if @application.scopes.present? %>
-            <span class="flex flex-wrap gap-1">
-              <% @application.scopes.all.each do |scope| %>
-                <%= badge scope, tone: :teal %>
-              <% end %>
-            </span>
-          <% else %>
-            <span class="text-ink-faint">None listed: the app can ask for every user scope</span>
+        <% unless @application.saml? %>
+          <%= dl_row("Application type") do %>
+            <%= badge(@application.confidential? ? "Confidential" : "Public", tone: @application.confidential? ? :info : :neutral) %>
           <% end %>
-        <% end %>
-        <%= dl_row("Made by") do %>
-          <% if @application.third_party? %>
-            <% if @application.owner %>
-              <%= link_to @application.owner.full_name, admin_user_path(@application.owner), class: "link" %>, a member.
+          <%= dl_row("Scopes") do %>
+            <% if @application.scopes.present? %>
+              <span class="flex flex-wrap gap-1">
+                <% @application.scopes.all.each do |scope| %>
+                  <%= badge scope, tone: :teal %>
+                <% end %>
+              </span>
             <% else %>
-              A member.
+              <span class="text-ink-faint">None listed: the app can ask for every user scope</span>
             <% end %>
-            It can have only these scopes: <%= OauthAppScopes::THIRD_PARTY.to_sentence %>.
-          <% else %>
-            A Weave admin
           <% end %>
-          <%= admin_tool(@application, :trust_level?) do %>
-            <div class="mt-2">
-              <% if @application.third_party? %>
-                <%= button_to "Make internal", trust_level_admin_oauth_application_path(@application),
-                    method: :patch, params: { trust_level: "internal" }, class: "btn btn-secondary btn-sm",
-                    data: { turbo_confirm: "Make #{@application.name} an internal app? Admins can then give it any scope, and the consent page stops saying that a member made it." } %>
+          <%= dl_row("Made by") do %>
+            <% if @application.third_party? %>
+              <% if @application.owner %>
+                <%= link_to @application.owner.full_name, admin_user_path(@application.owner), class: "link" %>, a member.
               <% else %>
-                <%= button_to "Make third-party", trust_level_admin_oauth_application_path(@application),
-                    method: :patch, params: { trust_level: "third_party" }, class: "btn btn-secondary btn-sm",
-                    data: { turbo_confirm: "Limit the scopes of #{@application.name}? This revokes every token, so members must authorize it again." } %>
+                A member.
               <% end %>
-            </div>
+              It can have only these scopes: <%= OauthAppScopes::THIRD_PARTY.to_sentence %>.
+            <% else %>
+              A Weave admin
+            <% end %>
+            <%= admin_tool(@application, :trust_level?) do %>
+              <div class="mt-2">
+                <% if @application.third_party? %>
+                  <%= button_to "Make internal", trust_level_admin_oauth_application_path(@application),
+                      method: :patch, params: { trust_level: "internal" }, class: "btn btn-secondary btn-sm",
+                      data: { turbo_confirm: "Make #{@application.name} an internal app? Admins can then give it any scope, and the consent page stops saying that a member made it." } %>
+                <% else %>
+                  <%= button_to "Make third-party", trust_level_admin_oauth_application_path(@application),
+                      method: :patch, params: { trust_level: "third_party" }, class: "btn btn-secondary btn-sm",
+                      data: { turbo_confirm: "Limit the scopes of #{@application.name}? This revokes every token, so members must authorize it again." } %>
+                <% end %>
+              </div>
+            <% end %>
           <% end %>
         <% end %>
         <%= dl_row("Patch") do %>
@@ -102,30 +109,62 @@
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-header">
-      <h2 class="card-title">Credentials</h2>
-      <% if admin_policy(@application).regenerate_secret? && @application.confidential? %>
-        <%= form_with url: regenerate_secret_admin_oauth_application_path(@application), method: :patch, local: true,
-              data: { turbo: false, controller: "confirm-submit", action: "submit->confirm-submit#submit",
-                      confirm_submit_message_value: "Regenerate the client secret? The old secret stops working at once, and the app cannot sign users in until it has the new one." },
-              class: "inline" do |form| %>
-          <%= form.submit "Regenerate secret", class: "btn btn-danger btn-sm" %>
-        <% end %>
-      <% end %>
-    </div>
-    <div class="card-body">
-      <dl class="dl dl-stack">
-        <%= dl_row("Client ID") { copy_button(@application.uid, label: "Copy client ID") } %>
-
-        <% if @application.confidential? %>
-          <%= dl_row("Client Secret") do %>
-            <%= render "shared/client_secret", plaintext_secret: @plaintext_secret %>
+  <% if @application.saml? %>
+    <%= render "saml_details", service_provider: @application.saml_service_provider %>
+  <% else %>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Credentials</h2>
+        <% if admin_policy(@application).regenerate_secret? && @application.confidential? %>
+          <%= form_with url: regenerate_secret_admin_oauth_application_path(@application), method: :patch, local: true,
+                data: { turbo: false, controller: "confirm-submit", action: "submit->confirm-submit#submit",
+                        confirm_submit_message_value: "Regenerate the client secret? The old secret stops working at once, and the app cannot sign users in until it has the new one." },
+                class: "inline" do |form| %>
+            <%= form.submit "Regenerate secret", class: "btn btn-danger btn-sm" %>
           <% end %>
         <% end %>
-      </dl>
+      </div>
+      <div class="card-body">
+        <dl class="dl dl-stack">
+          <%= dl_row("Client ID") { copy_button(@application.uid, label: "Copy client ID") } %>
+
+          <% if @application.confidential? %>
+            <%= dl_row("Client Secret") do %>
+              <% if @plaintext_secret.present? %>
+                <div class="copyable"
+                     data-controller="reveal clipboard"
+                     data-reveal-secret-value="<%= @plaintext_secret %>"
+                     data-reveal-mask-value="<%= "•" * 20 %>"
+                     data-clipboard-text-value="<%= @plaintext_secret %>">
+                  <code class="code-chip" data-reveal-target="output"><%= "•" * 20 %></code>
+                  <button type="button"
+                          data-action="reveal#toggle"
+                          data-reveal-target="toggle"
+                          class="btn btn-secondary btn-sm btn-icon"
+                          title="Show/Hide secret"
+                          aria-label="Show/Hide secret"
+                          aria-pressed="false">
+                    <%= icon(:eye, class: "reveal-show") %><%= icon(:eye_off, class: "reveal-hide", hidden: true) %>
+                  </button>
+                  <button type="button"
+                          data-action="clipboard#copy"
+                          data-clipboard-target="button"
+                          class="btn btn-secondary btn-sm btn-icon"
+                          title="Copy to clipboard"
+                          aria-label="Copy to clipboard">
+                    <%= icon(:copy, class: "copy-idle") %><%= icon(:check, class: "copy-done", hidden: true) %>
+                  </button>
+                </div>
+                <p class="mt-2 text-sm text-ink-soft">Copy it now. Weave stores only a hash, so this page cannot show it again. Do not reload this page: that sends the form again.</p>
+              <% else %>
+                <p class="text-sm text-ink-soft">Hidden. Weave stores only a hash of the secret, so it cannot show it. To get a new one, regenerate it.</p>
+              <% end %>
+            <% end %>
+          <% end %>
+        </dl>
+      </div>
     </div>
-  </div>
+  <% end %>
 
   <div id="access" class="card lg:col-span-2">
     <div class="card-header">
@@ -304,6 +343,11 @@
               <%= form.label :group_id, "Add a group", class: "field-label" %>
               <%= form.select :group_id, @grantable_groups.map { |group| [group.name, group.public_id] },
                   { include_blank: "Choose a group" }, required: true, class: "field" %>
+              <% if @application.uses_group_claim_names %>
+                <%= form.label :claim_name, "App's name for it", class: "field-label" %>
+                <%= form.text_field :claim_name, maxlength: 64, autocapitalize: "none", class: "field" %>
+                <p class="field-hint">Leave it empty for a group that a role links already.</p>
+              <% end %>
               <p class="field-hint">Only access groups are in this list. A team can't be linked to an app.</p>
             </div>
             <%= form.submit "Add", class: "btn btn-secondary" %>
@@ -320,6 +364,8 @@
       <% end %>
     </div>
   </div>
+
+  <%= render "owners" %>
 
   <div id="roles" class="card lg:col-span-2">
     <div class="card-header">
@@ -386,6 +432,11 @@
                     <%= form.label :group_id, "Give to a group", class: "field-label", for: "role_#{role.id}_group_id" %>
                     <%= form.select :group_id, @groups.map { |group| [group.name, group.public_id] },
                         { include_blank: "Choose a group" }, required: true, id: "role_#{role.id}_group_id", class: "field field-sm" %>
+                    <% if @application.uses_group_claim_names %>
+                      <%= form.label :claim_name, class: "field-label", for: "role_#{role.id}_claim_name" do %>App's name for it <span class="optional">(optional)</span><% end %>
+                      <%= form.text_field :claim_name, maxlength: 64, autocapitalize: "none", id: "role_#{role.id}_claim_name", class: "field field-sm" %>
+                      <p class="field-hint">Needed when the group is not linked to the app yet.</p>
+                    <% end %>
                   </div>
                   <%= form.submit "Add", class: "btn btn-secondary btn-sm" %>
                 <% end %>
@@ -431,6 +482,9 @@
     </div>
   </div>
 
+  <% if @application.saml? %>
+    <%= render "saml_sign_ins", sign_ins: @saml_sign_ins %>
+  <% else %>
   <div id="revoker" class="card lg:col-span-2">
     <div class="card-header">
       <div>
@@ -504,4 +558,5 @@ Authorization: Bearer ACCESS_TOKEN</pre>
       </div>
     </div>
   </details>
+  <% end %>
 </div>

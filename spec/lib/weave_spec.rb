@@ -148,6 +148,23 @@ RSpec.describe Weave do
     end
   end
 
+  describe ".oauth_base_url" do
+    it "follows APP_HOST in production, so staging names itself" do
+      expect(described_class.oauth_base_url(rails_env: "production", env: {})).to eq("https://weave.patchworklabs.org")
+      expect(described_class.oauth_base_url(rails_env: "production", env: { "APP_HOST" => "staging.example.org" })).to eq("https://staging.example.org")
+    end
+
+    it "is a fixed local URL elsewhere" do
+      expect(described_class.oauth_base_url(rails_env: "test", env: {})).to eq("http://www.example.com")
+      expect(described_class.oauth_base_url(rails_env: "development", env: {})).to eq("http://localhost:3000")
+    end
+
+    it "lets OIDC_ISSUER win, but not a blank one" do
+      expect(described_class.oauth_base_url(rails_env: "production", env: { "OIDC_ISSUER" => "https://id.example.org" })).to eq("https://id.example.org")
+      expect(described_class.oauth_base_url(rails_env: "production", env: { "OIDC_ISSUER" => " " })).to eq("https://weave.patchworklabs.org")
+    end
+  end
+
   describe ".mail_domain, .mail_address and .mail_from" do
     it "default to the production host" do
       expect(described_class.mail_domain({})).to eq("weave.patchworklabs.org")

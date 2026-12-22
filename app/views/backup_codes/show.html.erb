@@ -4,7 +4,7 @@
 <% content_for :title, "Backup codes" %>
 
 <div class="page page-narrow space-y-6">
-  <%= page_header("Save your backup codes", lede: "Each code signs you in once if you lose your app. Weave shows them only now.") %>
+  <%= page_header("Save your backup codes", lede: "Each code signs you in once if you lose your app or passkey. Weave shows them only now.") %>
 
   <section class="card">
     <div class="card-body space-y-6">
@@ -29,7 +29,9 @@
         </div>
         <%= button_to "I saved them, turn them on", backup_codes_path, method: :patch, class: "btn btn-primary" %>
       <% else %>
-        <%= link_to "I saved them", two_factor_path, class: "btn btn-primary" %>
+        <%# turbo: false: the next page can be the OAuth consent page, whose own
+            CSP lets its form reach the client. Turbo keeps the CSP of this page. %>
+        <%= link_to "I saved them", @next_path, class: "btn btn-primary", data: { turbo: false } %>
       <% end %>
     </div>
   </section>

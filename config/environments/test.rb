@@ -14,6 +14,9 @@ Rails.application.configure do
     # Lockbox copy of an ID image at the seal (IdDocumentVault.seal!). That
     # preload is inside Active Storage, not in Weave.
     Bullet.add_safelist(type: :unused_eager_loading, class_name: "ActiveStorage::Attachment", association: :record)
+    # A group with one nesting: Bullet misses that the page reads its group.
+    Bullet.add_safelist(type: :unused_eager_loading, class_name: "GroupNesting", association: :child_group)
+    Bullet.add_safelist(type: :unused_eager_loading, class_name: "GroupNesting", association: :parent_group)
   end
 
   # Settings specified here will take precedence over those in config/application.rb.
@@ -45,8 +48,10 @@ Rails.application.configure do
 
   # Use the test queue adapter so jobs are enqueued in-memory (enabling
   # `have_enqueued_job` assertions) instead of hitting the Solid Queue tables,
-  # which do not exist in the test database.
+  # which are in the queue database, not in the primary one.
   config.active_job.queue_adapter = :test
+  # A test-env server (pr-screenshots) starts Solid Queue with Puma.
+  config.solid_queue.connects_to = { database: { writing: :queue } }
 
   # Tell Action Mailer not to deliver emails to the real world.
   # The :test delivery method accumulates sent emails in the

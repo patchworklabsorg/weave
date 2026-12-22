@@ -20,7 +20,7 @@ module Api
       before_action :require_project_event_service
 
       def create
-        user = User.find_by(p_id: params[:sub].to_s.upcase)
+        user = User.for_weave_id(params[:sub].to_s.upcase)
         return render json: { error: "not_found" }, status: :not_found unless user
 
         result = ::ThreadCount::Ledger.record_project_event(

@@ -19,6 +19,12 @@ class Admin::OauthApplicationPolicy < Admin::BasePolicy
   # the app (an `introspect` app included).
   def regenerate_secret? = superadmin?
 
+  # A SAML app gets signed member data at the URL it is set up with. The flag
+  # covers new apps only: a superadmin can always see and stop one that exists.
+  def create_saml? = update_saml? && Flipper.enabled?(:saml_idp, user)
+
+  def update_saml? = superadmin?
+
   # Who can sign in to the app: the access policy and its requirements, the
   # grants, and the group that takes access requests.
   def manage_access? = superadmin?
@@ -34,6 +40,9 @@ class Admin::OauthApplicationPolicy < Admin::BasePolicy
   def verification? = manage_access?
 
   def access_request_group? = manage_access?
+
+  # An owner decides which groups the app sees (see AppOwner).
+  def manage_owners? = superadmin?
 
   # The session revoker: a call sends member data out of Weave.
   def manage_revoker? = superadmin?

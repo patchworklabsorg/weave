@@ -1,0 +1,33 @@
+<%# The SAML side of an app (see SamlServiceProvider). Superadmin only. %>
+<%= form.fields_for :saml_service_provider do |saml| %>
+  <div class="field-group">
+    <%= saml.label :entity_id, "Entity ID", class: "field-label" %>
+    <%= saml.text_field :entity_id, class: "field", placeholder: "https://app.example.com/saml/metadata", autocomplete: "off" %>
+    <p class="field-hint">The name the app gives itself in SAML. It must match the issuer of its requests exactly.</p>
+  </div>
+
+  <div class="field-group">
+    <%= saml.label :acs_url, "ACS URL", class: "field-label" %>
+    <%= saml.url_field :acs_url, class: "field", placeholder: "https://app.example.com/saml/acs" %>
+    <p class="field-hint">The assertion consumer service. Weave posts the signed response to this URL and to no other.</p>
+  </div>
+
+  <fieldset class="space-y-2">
+    <legend class="field-label">Attributes</legend>
+    <p class="field-hint">The member data the app gets. It always gets the Weave ID as the NameID.</p>
+    <%= saml.collection_check_boxes :attribute_keys, Saml::Attributes::ALL, :first, ->(entry) { entry.last.label } do |box| %>
+      <label class="choice">
+        <%= box.check_box class: "checkbox" %>
+        <span><%= box.text %> <code class="code-chip"><%= box.value %></code></span>
+      </label>
+    <% end %>
+  </fieldset>
+
+  <label class="choice">
+    <%= saml.check_box :enabled, class: "checkbox" %>
+    <span>
+      Enabled
+      <span class="choice-hint">Weave refuses every sign-in to an app that is not enabled.</span>
+    </span>
+  </label>
+<% end %>
