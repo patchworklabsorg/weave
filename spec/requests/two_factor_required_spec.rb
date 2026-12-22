@@ -41,7 +41,7 @@ RSpec.describe "Required two-factor sign-in", type: :request do
     before { sign_in_via_magic_link(admin, two_factor: false) }
 
     it "sends them to the setup from every page and engine" do
-      [root_path, profile_path, "/admin", "/admin/users", "/admin/flipper", "/admin/blazer", "/admin/jobs", "/oauth/applications"].each do |path|
+      [root_path, profile_path, "/admin", "/admin/users", "/admin/flipper", "/admin/blazer", "/admin/jobs", "/oauth/authorized_applications"].each do |path|
         get path
         expect(response).to redirect_to("/profile/two_factor"), path
       end

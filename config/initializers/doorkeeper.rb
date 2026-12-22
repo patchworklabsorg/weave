@@ -62,13 +62,8 @@ Doorkeeper.configure do
     authenticator = SessionAuthenticator.new(session)
     current_user = authenticator.user
 
-    if current_user&.email_verified? && current_user.admin?
-      if authenticator.two_factor_setup_due?
-        session[ReturnAfterSignIn::SESSION_KEY] = request.fullpath if request.get?
-        redirect_to "/profile/two_factor"
-      else
-        current_user
-      end
+    if current_user&.email_verified? && current_user.admin? && !authenticator.two_factor_setup_due?
+      current_user
     else
       redirect_to "/login"
     end
