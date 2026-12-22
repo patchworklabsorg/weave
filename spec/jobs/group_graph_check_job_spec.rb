@@ -21,4 +21,11 @@ RSpec.describe GroupGraphCheckJob do
     expect(user.effective_groups).not_to include(membership.group)
     expect { described_class.perform_now }.not_to raise_error
   end
+
+  it "reports a closure that was wrong, also with nobody in the groups" do
+    nesting = GroupNesting.create!(child_group: create(:group), parent_group: create(:group))
+    GroupNesting.where(id: nesting.id).delete_all
+
+    expect { described_class.perform_now }.to raise_error(described_class::Drift, /closure .*group_id=#{nesting.parent_group_id}/)
+  end
 end

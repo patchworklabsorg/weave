@@ -38,8 +38,7 @@ class EffectiveGroupMembership < ApplicationRecord
 
   scope :active, -> { where(expires_at: nil).or(where(expires_at: Time.current..)) }
 
-  # The scope that every reader uses, so one line here puts them all back on
-  # direct memberships: `active.where(direct: true)`.
+  # The scope that every reader uses.
   scope :for_readers, -> { active }
 
   def readonly? = true

@@ -25,7 +25,8 @@ module GroupGraph
   MAX_LEVELS = 6
   LOCK_KEY = 294_294
 
-  # One row of effective_group_memberships that the rebuild had to write.
+  # One row of effective_group_memberships that the rebuild had to write, or
+  # with no user_id a group whose rows in group_closures were wrong.
   # kind: :insert, :update or :delete. lost: the user lost something.
   Change = Data.define(:kind, :id, :user_id, :group_id, :expires_at, :direct, :lost)
 
@@ -48,6 +49,8 @@ module GroupGraph
 
     def around_create(record, &) = GroupGraph.mutate!(**touched(record), &)
 
+    def around_update(record, &) = GroupGraph.mutate!(**touched(record), &)
+
     # acts_as_paranoid calls this one for :recover.
     def around(record, &) = GroupGraph.mutate!(**touched(record), &)
 
@@ -67,7 +70,8 @@ module GroupGraph
       end
 
       batch = Batch.new(user_ids, graph)
-      ApplicationRecord.transaction do
+      # A savepoint: a caller that rescues an Error keeps none of the change.
+      ApplicationRecord.transaction(requires_new: true) do
         lock!
         result = with_current(batch, &)
         ancestor_ids = batch.graph ? rebuild_closures! : []
@@ -81,16 +85,20 @@ module GroupGraph
     def rebuild_all!
       ApplicationRecord.transaction do
         lock!
-        rebuild_closures!
+        closures = rebuild_closures!.map do |group_id|
+          Change.new(kind: :closure, id: nil, user_id: nil, group_id:, expires_at: nil, direct: nil, lost: false)
+        end
         changes = rebuild_memberships!
         revoke_lost_access(changes)
-        changes
+        closures + changes
       end
     end
 
-    private
-
+    # Call it first in a transaction that locks other rows before it writes a
+    # membership, so that two such transactions never wait for each other.
     def lock! = connection.execute("SELECT pg_advisory_xact_lock(#{LOCK_KEY})")
+
+    private
 
     def connection = ApplicationRecord.connection
 
@@ -106,6 +114,7 @@ module GroupGraph
     # Weave has a few dozen groups, so the closure is always built whole.
     # Returns the ids of the groups that contain something else than before.
     def rebuild_closures!
+      check_nestings!
       before = GroupClosure.pluck(:ancestor_id, :descendant_id, :depth)
       after = connection.select_rows(CLOSURE_SQL)
       check_depth!(after)
@@ -116,6 +125,13 @@ module GroupGraph
       stale.each { |ancestor_id, descendant_id, _depth| GroupClosure.where(ancestor_id:, descendant_id:).delete_all }
       GroupClosure.insert_all!(missing.map { |row| %i[ancestor_id descendant_id depth].zip(row).to_h }) if missing.any? # rubocop:disable Rails/SkipsModelValidations
       (stale + missing).map(&:first).uniq
+    end
+
+    # GroupNesting and Group check the same rules for a form message. This one
+    # runs under the lock, so two changes at once can't break them together.
+    def check_nestings!
+      bad = GroupNesting.joins("JOIN groups child ON child.id = child_group_id JOIN groups parent ON parent.id = parent_group_id").where(BAD_NESTING_SQL)
+      raise Error, "An access group can't go inside a team, and nothing goes inside a system or a deleted group." if bad.exists?
     end
 
     # The walk stops one step past the limit, so a cycle ends up here too.
@@ -166,6 +182,11 @@ module GroupGraph
     end
 
   end
+
+  BAD_NESTING_SQL = <<~SQL.squish.freeze
+    parent.kind = 'system' OR parent.deleted_at IS NOT NULL OR child.deleted_at IS NOT NULL
+    OR (child.purpose = 'access' AND parent.purpose = 'team')
+  SQL
 
   # Walks up from every live group. The depth is the shortest way, and
   # `longest` is the longest one, which the limit applies to.

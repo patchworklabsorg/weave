@@ -123,6 +123,65 @@ RSpec.describe GroupGraph do
     end
   end
 
+  describe "rules that a stale validation missed" do
+    def unchecked(child, parent) = GroupNesting.new(child_group: child, parent_group: parent).save!(validate: false)
+
+    it "refuses an access group in a team, and a nesting in a deleted group" do
+      deleted = create(:group)
+      deleted.destroy!
+
+      [[create(:group), create(:group, :team)], [create(:group), deleted], [create(:group), create(:group, :system)]].each do |child, parent|
+        expect { unchecked(child, parent) }.to raise_error(described_class::Error)
+      end
+      expect(GroupNesting.count).to eq(0)
+    end
+
+    it "refuses a new purpose that breaks a nesting" do
+      parent = create(:group)
+      nest(create(:group), parent)
+      parent.purpose = "team"
+
+      expect { parent.save!(validate: false) }.to raise_error(described_class::Error)
+      expect(parent.reload).to be_purpose_access
+    end
+
+    it "keeps nothing of a refused change when the caller goes on" do
+      child, parent = create_list(:group, 2)
+
+      ApplicationRecord.transaction do
+        nest(child, parent)
+        begin
+          nest(parent, child)
+        rescue described_class::Error
+          nil
+        end
+      end
+
+      expect(GroupNesting.sole.child_group).to eq(child)
+    end
+  end
+
+  it "keeps up with a member or a group removed through an association" do
+    child, parent = create_list(:group, 2)
+    nest(child, parent)
+    membership = create(:group_membership, group: child)
+
+    parent.child_groups.delete(child)
+    expect(parent.effective_users).to be_empty
+    child.users.delete(membership.user)
+    expect(child.effective_users.reload).to be_empty
+    expect(User.exists?(membership.user_id)).to be(true)
+  end
+
+  it "holds the lock until the transaction ends" do
+    locks = -> { ApplicationRecord.connection.select_value("SELECT COUNT(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = 294294 AND pid = pg_backend_pid()") }
+
+    ApplicationRecord.transaction(requires_new: true) do
+      create(:group_membership)
+      expect(locks.call).to eq(1)
+    end
+  end
+
   describe "revocation" do
     before do
       nest(design, figma)

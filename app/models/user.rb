@@ -152,7 +152,7 @@ class User < ApplicationRecord
   has_many :active_group_memberships, -> { active }, class_name: "Group::Membership", inverse_of: :user, dependent: nil
   # The groups the user was added to. The onboarding waivers and patch roles
   # read these: they never pass through a nested group.
-  has_many :groups, through: :active_group_memberships
+  has_many :groups, through: :active_group_memberships, dependent: :destroy
   # The same groups and every group they are inside. App access reads these
   # (see EffectiveGroupMembership).
   has_many :effective_group_memberships, -> { for_readers }, inverse_of: :user, dependent: nil

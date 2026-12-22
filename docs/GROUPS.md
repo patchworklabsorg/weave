@@ -72,4 +72,6 @@ sequenceDiagram
 - To move a group, put the delete of the old nesting and the new nesting in one `GroupGraph.mutate!(graph: true)`. People who keep access through the move then keep their app sessions.
 - `GroupGraphCheckJob` rebuilds everything each night. It should find nothing. When it repairs a row, it fails with the row in the message: look for it in `/admin/jobs`, and find the code that wrote around `GroupGraph`.
 
-To go back to direct memberships in an emergency, change `EffectiveGroupMembership.for_readers` to `active.where(direct: true)`.
+To go back to direct memberships in an emergency, take every group out of its parents: `GroupNesting.find_each(&:destroy!)` in the console.
+
+After you roll production back to an image from before these tables and then forward again, run `GroupGraph.rebuild_all!` in the console. The old code changes memberships without them, and the nightly check is up to a day away.

@@ -15,7 +15,7 @@ class GroupGraphCheckJob < ApplicationJob
     return if changes.empty?
 
     rows = changes.first(20).map { |change| "#{change.kind} user_id=#{change.user_id} group_id=#{change.group_id}" }
-    raise Drift, "Repaired #{changes.size} effective group memberships: #{rows.join(', ')}"
+    raise Drift, "Repaired #{changes.size} derived group rows: #{rows.join(', ')}"
   end
 
 end

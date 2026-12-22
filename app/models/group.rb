@@ -66,6 +66,7 @@ class Group < ApplicationRecord
   # A new, deleted or recovered group changes the graph. Prepended, so one
   # GroupGraph.mutate! holds the removal of every membership and nesting too.
   around_create GroupGraph::Writes
+  around_update GroupGraph::Writes, if: :purpose_changed?
   around_destroy GroupGraph::Writes, prepend: true
   set_callback :recover, :around, GroupGraph::Writes
 
@@ -74,11 +75,12 @@ class Group < ApplicationRecord
   # A deleted group leaves the graph for good: recover brings back no nesting.
   has_many :child_nestings, class_name: "GroupNesting", foreign_key: :parent_group_id, inverse_of: :parent_group, dependent: :destroy
   has_many :parent_nestings, class_name: "GroupNesting", foreign_key: :child_group_id, inverse_of: :child_group, dependent: :destroy
-  has_many :child_groups, through: :child_nestings
-  has_many :parent_groups, through: :parent_nestings
+  has_many :child_groups, through: :child_nestings, dependent: :destroy
+  has_many :parent_groups, through: :parent_nestings, dependent: :destroy
   has_many :memberships, class_name: "Group::Membership", dependent: :destroy
   has_many :active_memberships, -> { active }, class_name: "Group::Membership", inverse_of: :group, dependent: nil
-  has_many :users, through: :active_memberships
+  # dependent: :destroy removes the join row with its callbacks, never the user.
+  has_many :users, through: :active_memberships, dependent: :destroy
   # Everyone who counts as a member, through nested groups too.
   has_many :effective_memberships, -> { for_readers }, class_name: "EffectiveGroupMembership", inverse_of: :group, dependent: nil
   has_many :effective_users, through: :effective_memberships, source: :user
