@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+# Putting a group inside another one, and taking it out. It decides who counts
+# as a member of the parent, so it can open apps.
+#
+# A superadmin does it anywhere. A group manager does it between teams only:
+# they must manage the parent, the child and every group inside the child.
+# What is inside an access group is for superadmins alone.
+#
+# New nestings wait for the group_nesting flag. A superadmin can always take a
+# group out, so turning the flag off never leaves someone stuck inside.
+class GroupNestingPolicy < ApplicationPolicy
+  def create? = user.present? && Flipper.enabled?(:group_nesting, user) && may_nest?
+
+  def destroy? = user.present? && (user.superadmin? || create?)
+
+  private
+
+  def may_nest?
+    return true if user.superadmin?
+    return false unless record.parent_group.purpose_team?
+
+    needed = GroupClosure.where(ancestor_id: record.child_group_id).pluck(:descendant_id) | [record.child_group_id, record.parent_group_id]
+    (needed - user.managed_groups.ids).empty?
+  end
+
+end

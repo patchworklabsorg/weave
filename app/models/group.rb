@@ -127,6 +127,12 @@ class Group < ApplicationRecord
   # member to it (see Group::Membership and GroupPolicy#add_member?).
   def holds_patch_roles? = patch_role_assignments.exists?
 
+  # Every group this one is inside, at any depth.
+  def ancestors = Group.where(id: GroupClosure.where(descendant_id: id, depth: 1..).select(:ancestor_id)).order(:name)
+
+  # The group gives its direct members something that nesting never passes on.
+  def direct_members_only_note? = waives_code_of_conduct || waives_slack || holds_patch_roles?
+
   # Whether an app reads this group: an access grant or an app role names it.
   def linked_to_apps? = application_access_grants.exists? || application_role_assignments.exists?
 

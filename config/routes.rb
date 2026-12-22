@@ -658,6 +658,7 @@ Rails.application.routes.draw do
   # panel.
   resources :groups, only: [:index, :show] do
     resources :members, controller: "group_members", only: [:create, :destroy]
+    resources :nestings, controller: "group_nestings", only: [:create, :update, :destroy]
   end
 
   # Email confirmation routes
@@ -921,6 +922,8 @@ Rails.application.routes.draw do
         resources :memberships, controller: "group_memberships", only: [:create, :destroy] do
           patch :role, on: :member
         end
+        # Groups inside the group (see GroupNesting).
+        resources :nestings, controller: "group_nestings", only: [:create, :update, :destroy]
       end
 
       # Demographics aggregates for funder reports. Counts only, never a

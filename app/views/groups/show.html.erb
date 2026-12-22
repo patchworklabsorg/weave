@@ -116,6 +116,10 @@
     <% end %>
   </section>
 
+  <%= render "groups/through_members", user_url: ->(_user) { } %>
+  <%= render "groups/nestings", show_url: ->(group) { group_path(group) if policy(group).show? },
+        nestings_url: group_nestings_path(@group), nesting_url: ->(nesting) { group_nesting_path(@group, nesting) } %>
+
   <% if @recent_decisions.any? %>
     <section class="card">
       <div class="card-header">

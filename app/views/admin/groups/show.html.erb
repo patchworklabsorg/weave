@@ -56,7 +56,8 @@
     </div>
   </div>
 
-  <div class="card card-flush lg:col-span-2">
+  <div class="lg:col-span-2 min-w-0">
+  <div class="card card-flush mb-6">
     <div class="card-header">
       <div class="flex items-center gap-2">
         <h2 class="card-title">Members</h2>
@@ -154,5 +155,10 @@
         <%= empty_state("This group has no members.", icon: :users) %>
       <% end %>
     <% end %>
+  </div>
+
+    <%= render "groups/through_members", user_url: ->(user) { admin_user_path(user) } %>
+    <%= render "groups/nestings", show_url: ->(group) { admin_group_path(group) },
+          nestings_url: admin_group_nestings_path(@group), nesting_url: ->(nesting) { admin_group_nesting_path(@group, nesting) } %>
   </div>
 </div>
