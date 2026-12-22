@@ -67,7 +67,8 @@ class User
     extend Geocoder::Model::ActiveRecord
     geocoded_by :ip do |session, results|
       if (result = results.first)
-        session.latitude, session.longitude = result.coordinates
+        # A private address gives a result with no coordinates.
+        session.latitude, session.longitude = result.coordinates if result.coordinates.any?
         session.approximate_location = [result.city, result.state, result.country].compact_blank.uniq.join(", ")
       end
     end
