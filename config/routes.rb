@@ -49,6 +49,8 @@
 #                                               GET    /security.txt(.:format)                                                                           redirect(301, /.well-known/security.txt)
 #                                        signup GET    /signup(.:format)                                                                                 users#new
 #                                               POST   /signup(.:format)                                                                                 users#create
+#                                          join GET    /join/:slug(.:format)                                                                             users#new
+#                                               POST   /join/:slug(.:format)                                                                             users#create
 #                             username_conflict GET    /signup/username-conflict(.:format)                                                               users#username_conflict
 #                                         login GET    /login(.:format)                                                                                  auth#new_session
 #                                   oauth_login GET    /oauth/login(.:format)                                                                            auth#oauth_login
@@ -596,6 +598,9 @@ Rails.application.routes.draw do
   # User registration
   get "/signup", to: "users#new", as: :signup
   post "/signup", to: "users#create"
+  # A signup page for one source, such as /join/staff (see OnboardingScenarios).
+  get "/join/:slug", to: "users#new", as: :join
+  post "/join/:slug", to: "users#create"
   get "/signup/username-conflict", to: "users#username_conflict", as: :username_conflict
 
   # Authentication routes

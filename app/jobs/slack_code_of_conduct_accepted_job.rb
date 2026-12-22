@@ -4,7 +4,8 @@
 # DM, with the Slack form, or on the /slack onboarding page. Records the
 # acceptance, promotes a single-channel guest to full workspace member, and
 # marks them a member in Weave once Slack confirms the promotion. Then
-# JoinSlackChannelsJob adds them to the member channels.
+# JoinSlackChannelsJob adds them to the member channels, and
+# OnboardingDialogue sends the first welcome message.
 #
 # A full member who joined before the code-of-conduct flow is already a member,
 # so only the acceptance is recorded for them.
@@ -28,6 +29,11 @@ class SlackCodeOfConductAcceptedJob < ApplicationJob
 
     already_member = user&.slack_member? || false
     promote(service, user, slack_user_id) unless already_member
+    # A new member who was a full member before they accepted (invited as one,
+    # or promoted by hand) still needs the channels.
+    JoinSlackChannelsJob.perform_later(slack_user_id) if already_member && user.onboarding_step == OnboardingDialogue::CODE_OF_CONDUCT
+    # Does nothing for members who joined before the welcome messages existed.
+    OnboardingDialogue.new(user, service:).promoted if user&.slack_member?
     replace_messages(service, user, message, already_member:)
   rescue SlackService::ConfigurationError => e
     Rails.logger.error "Slack not configured for promotion: #{e.message}"

@@ -7,11 +7,12 @@
     <div class="p-8 sm:p-9 space-y-6">
       <div class="text-center space-y-2">
         <%= render "shared/wordmark", size: :lg, href: nil %>
-        <h1 class="font-display text-2xl font-bold text-ink">Join Patchwork Labs</h1>
-        <p class="text-ink-soft text-sm">Create your account to get started.</p>
+        <% if @scenario.label %><p><%= badge(@scenario.label, tone: :grape) %></p><% end %>
+        <h1 class="font-display text-2xl font-bold text-ink"><%= @scenario.headline %></h1>
+        <p class="text-ink-soft text-sm"><%= @scenario.subtitle %></p>
       </div>
 
-      <%= form_with(model: @user, url: signup_path, method: :post, local: true, class: "space-y-6") do |form| %>
+      <%= form_with(model: @user, url: @scenario.slug ? join_path(@scenario.slug) : signup_path, method: :post, local: true, class: "space-y-6") do |form| %>
         <%= form_errors(@user) %>
 
         <div class="form-grid form-grid-2">
@@ -32,18 +33,43 @@
             <%= form.date_field :birthday, required: true, max: Date.current, autocomplete: "bday", class: "field" %>
             <p class="field-hint"><%= t("birthday.hint") %></p>
           </div>
-          <div class="field-group span-2">
-            <%= form.label :referral_source, class: "field-label" do %>
-              How did you hear about Patchwork? <span class="optional">(optional)</span>
-            <% end %>
-            <%= form.select :referral_source, User::REFERRAL_SOURCES.invert, { include_blank: "Choose one" }, class: "field" %>
-          </div>
-          <div class="field-group span-2">
-            <%= form.label :referral_source_detail, class: "field-label" do %>
-              Tell us more <span class="optional">(optional)</span>
-            <% end %>
-            <%= form.text_field :referral_source_detail, maxlength: User::REFERRAL_SOURCE_DETAIL_MAX_LENGTH, placeholder: "Who referred you, or which event?", class: "field" %>
-          </div>
+          <% if @scenario.form_fields.include?(:legal_name) %>
+            <div class="field-group">
+              <%= form.label :legal_first_name, class: "field-label" do %>
+                Legal first name <span class="optional">(optional)</span>
+              <% end %>
+              <%= form.text_field :legal_first_name, maxlength: 100, autocomplete: "off", aria: { describedby: "legal_name_hint" }, class: "field" %>
+            </div>
+            <div class="field-group">
+              <%= form.label :legal_last_name, class: "field-label" do %>
+                Legal last name <span class="optional">(optional)</span>
+              <% end %>
+              <%= form.text_field :legal_last_name, maxlength: 100, autocomplete: "off", aria: { describedby: "legal_name_hint" }, class: "field" %>
+            </div>
+            <p id="legal_name_hint" class="field-hint span-2">Only if it is different from the name above. We use it for contracts and payroll.</p>
+          <% end %>
+          <% if @scenario.form_fields.include?(:phone_number) %>
+            <div class="field-group span-2">
+              <%= form.label :phone_number, class: "field-label" do %>
+                Phone number <span class="optional">(optional)</span>
+              <% end %>
+              <%= form.telephone_field :phone_number, autocomplete: "tel", class: "field" %>
+            </div>
+          <% end %>
+          <% if @scenario.form_fields.include?(:referral) %>
+            <div class="field-group span-2">
+              <%= form.label :referral_source, class: "field-label" do %>
+                How did you hear about Patchwork? <span class="optional">(optional)</span>
+              <% end %>
+              <%= form.select :referral_source, User::REFERRAL_SOURCES.invert, { include_blank: "Choose one" }, class: "field" %>
+            </div>
+            <div class="field-group span-2">
+              <%= form.label :referral_source_detail, class: "field-label" do %>
+                Tell us more <span class="optional">(optional)</span>
+              <% end %>
+              <%= form.text_field :referral_source_detail, maxlength: User::REFERRAL_SOURCE_DETAIL_MAX_LENGTH, placeholder: "Who referred you, or which event?", class: "field" %>
+            </div>
+          <% end %>
         </div>
 
         <p class="text-sm text-ink-soft text-center">

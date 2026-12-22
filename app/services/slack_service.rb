@@ -193,6 +193,38 @@ class SlackService
     end
   end
 
+  # The channel ids for DEFAULT_CHANNELS names. Production uses
+  # DEFAULT_CHANNELS. Staging uses a test workspace with other channel ids, so
+  # it reads all of slack.default_channels from its credentials. Development
+  # and test join none, so a local Slack setup never touches production
+  # channels.
+  def member_channels(names = DEFAULT_CHANNELS.keys)
+    if names.empty?
+      []
+    elsif Weave.staging?
+      default_channels
+    elsif Rails.env.production?
+      DEFAULT_CHANNELS.fetch_values(*names)
+    else
+      []
+    end
+  end
+
+  # The channels for the invite of a guest: the code-of-conduct channel, and
+  # for a multi-channel guest also the named ones. nil for a single-channel
+  # guest, which leaves the choice to #invite_to_workspace.
+  def guest_channels(tier, names)
+    [coc_channel, *member_channels(names)].compact_blank.uniq if tier == :multi_channel
+  end
+
+  # How to write each DEFAULT_CHANNELS channel in a message, for I18n (with _
+  # in place of -). A link in production, the plain name in the other
+  # workspaces, where the ids do not exist.
+  def channel_mentions
+    linked = Rails.env.production? && !Weave.staging?
+    DEFAULT_CHANNELS.to_h { |name, id| [name.tr("-", "_").to_sym, linked ? "<##{id}>" : "##{name}"] }
+  end
+
   # Move a full member back to a single-channel guest in the code-of-conduct
   # channel, via the undocumented `users.admin.setUltraRestricted` endpoint
   # (same xoxc/xoxd auth as #promote_to_member, which undoes it). Used for
@@ -301,6 +333,20 @@ class SlackService
     # Remembered so that accepting anywhere (Slack or the web) replaces it.
     User.find_by(slack_id: slack_user_id)&.remember_code_of_conduct_message!(channel: response["channel"], ts: response["ts"])
     response
+  end
+
+  # Sends one person a DM from the bot (needs chat:write + im:write).
+  def post_dm(slack_user_id, text:, blocks:)
+    raise ConfigurationError, "Slack client not configured" unless @client
+
+    @client.chat_postMessage(channel: slack_user_id, text:, blocks:, unfurl_links: false)
+  end
+
+  # Replaces a DM the bot sent.
+  def update_dm(channel:, ts:, text:, blocks:)
+    raise ConfigurationError, "Slack client not configured" unless @client
+
+    @client.chat_update(channel:, ts:, text:, blocks:)
   end
 
   # Opens a group DM with the given people and the bot, and posts text in it.
@@ -789,21 +835,6 @@ class SlackService
   def default_channels
     channels = ENV["SLACK_DEFAULT_CHANNELS"] || Rails.application.credentials.dig(:slack, :default_channels)
     channels&.split(",")&.map(&:strip) || []
-  end
-
-  # The channels a new full member joins (see #add_to_channels). Production
-  # uses DEFAULT_CHANNELS. Staging uses a test workspace with other channel
-  # ids, so it reads slack.default_channels from its credentials. Development
-  # and test join none, so a local Slack setup never touches production
-  # channels.
-  def member_channels
-    if Weave.staging?
-      default_channels
-    elsif Rails.env.production?
-      DEFAULT_CHANNELS.values
-    else
-      []
-    end
   end
 
   # Browser session credentials for the undocumented invite/promote endpoints,

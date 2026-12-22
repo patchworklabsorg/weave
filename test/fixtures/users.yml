@@ -25,6 +25,7 @@
 #  legal_first_name          :string
 #  legal_last_name           :string
 #  locked_at                 :datetime
+#  onboarding_step           :string
 #  password_digest           :string           not null
 #  phone_number_ciphertext   :text
 #  pronouns                  :string
@@ -33,6 +34,7 @@
 #  role                      :integer          default("user"), not null
 #  seen_keyboard_hints       :string           default([]), not null, is an Array
 #  session_duration_seconds  :integer          default(2592000), not null
+#  signup_scenario           :string
 #  slack_birthday_ciphertext :text
 #  slack_city                :string
 #  slack_coc_accepted_at     :datetime

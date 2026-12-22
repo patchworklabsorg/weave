@@ -21,6 +21,7 @@
 #  legal_first_name          :string
 #  legal_last_name           :string
 #  locked_at                 :datetime
+#  onboarding_step           :string
 #  password_digest           :string           not null
 #  phone_number_ciphertext   :text
 #  pronouns                  :string
@@ -29,6 +30,7 @@
 #  role                      :integer          default("user"), not null
 #  seen_keyboard_hints       :string           default([]), not null, is an Array
 #  session_duration_seconds  :integer          default(2592000), not null
+#  signup_scenario           :string
 #  slack_birthday_ciphertext :text
 #  slack_city                :string
 #  slack_coc_accepted_at     :datetime
@@ -876,11 +878,14 @@ class User < ApplicationRecord
     !groups.exists?(waives_code_of_conduct: true)
   end
 
-  def slack_required? = !groups.exists?(waives_slack: true)
+  def slack_required? = onboarding_scenario.provision_slack? && !groups.exists?(waives_slack: true)
+
+  # How this person joins: the signup page they came through, or the default.
+  def onboarding_scenario = OnboardingScenarios.for(self)
 
   # True while the profile and the home page should send the person to the
   # onboarding page. The birthday applies to everyone. The Slack steps apply
-  # only when the person's project requires Slack.
+  # only when the person's signup page and project require Slack.
   def onboarding_pending?
     return true if birthday.nil? || under_minimum_age?
 

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Adds a new full Slack member to the member channels (see
-# SlackService#member_channels). SlackCodeOfConductAcceptedJob enqueues it
+# Adds a new full Slack member to the member channels of their signup page (see
+# OnboardingScenarios::Base#promotion_channels and SlackService#member_channels). SlackCodeOfConductAcceptedJob enqueues it
 # after a promotion.
 #
 # A channel that fails (rate limit, expired admin session) is tried again
@@ -16,7 +16,8 @@ class JoinSlackChannelsJob < ApplicationJob
     service = SlackService.new
     return unless service.configured?
 
-    failed = channels ? service.add_to_channels(slack_user_id, channels) : service.add_to_channels(slack_user_id)
+    channels ||= service.member_channels(scenario_for(slack_user_id).promotion_channels)
+    failed = service.add_to_channels(slack_user_id, channels)
     return if failed.empty?
 
     if attempt < ATTEMPTS
@@ -24,6 +25,13 @@ class JoinSlackChannelsJob < ApplicationJob
     else
       Rails.logger.error "Gave up adding #{slack_user_id} to Slack channels: #{failed.inspect}"
     end
+  end
+
+  private
+
+  # A Slack user can have no Weave account.
+  def scenario_for(slack_user_id)
+    User.find_by(slack_id: slack_user_id)&.onboarding_scenario || OnboardingScenarios::Default.new
   end
 
 end

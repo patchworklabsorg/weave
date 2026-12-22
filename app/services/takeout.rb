@@ -85,7 +85,7 @@ module Takeout
     PROFILE_FIELDS = %w[p_id first_name last_name legal_first_name legal_last_name email pronouns phone_number birthday
                         created_at email_confirmed_at slack_id slack_display_name slack_title slack_pronouns slack_phone
                         slack_city slack_state slack_country slack_website slack_github slack_linkedin slack_start_date
-                        slack_invited_at slack_joined_at slack_coc_accepted_at slack_membership].freeze
+                        slack_invited_at slack_joined_at slack_coc_accepted_at slack_membership signup_scenario].freeze
     ADDRESS_FIELDS = %w[address_type nickname contact_name contact_first_name contact_last_name contact_email
                         contact_phone_number line1 line2 line3 city state postal_code country].freeze
 

@@ -44,7 +44,7 @@ class SlackOnboardingController < ApplicationController
       return
     end
 
-    InviteToSlackJob.perform_later(current_user.id)
+    InviteToSlackJob.perform_later(current_user.id, requested: true)
     redirect_to slack_onboarding_path, notice: "Your Slack invite is on its way to #{current_user.email}."
   end
 

@@ -151,13 +151,13 @@ class SlackWebhookService
       Rails.logger.info "[SlackWebhookService] Added unconfirmed Slack email address #{address.id} for user #{user.id}"
     end
 
-    # DM the code of conduct to a freshly-joined guest (idempotent-ish: skips if
-    # they've already accepted). Never lets a Slack failure break webhook handling.
+    # Start the welcome messages of a freshly-joined guest with the code of
+    # conduct (see OnboardingDialogue). Skips if they've already accepted. Never lets a Slack failure break webhook handling.
     def send_code_of_conduct(user)
       return if user&.slack_id.blank?
       return if user.slack_coc_accepted_at.present?
 
-      SlackService.new.post_code_of_conduct(user.slack_id, form: user.name_missing?)
+      OnboardingDialogue.new(user).start
     rescue => e
       Rails.logger.error "[SlackWebhookService] Failed to post CoC to #{user&.slack_id}: #{e.message}"
     end

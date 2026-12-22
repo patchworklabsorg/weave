@@ -26,6 +26,7 @@
     <div class="p-8 sm:p-9 space-y-6">
       <div class="text-center space-y-2">
         <%= render "shared/wordmark", size: :lg, href: nil %>
+        <% if (label = current_user&.onboarding_scenario&.label) %><p><%= badge(label, tone: :grape) %></p><% end %>
         <h1 class="font-display text-2xl font-bold text-ink">Join the Patchwork Labs Slack</h1>
         <p class="text-ink-soft text-sm">The Slack is where the community lives. Here's how to get in.</p>
       </div>

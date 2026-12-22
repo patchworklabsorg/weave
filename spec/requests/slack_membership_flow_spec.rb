@@ -12,6 +12,7 @@ RSpec.describe "Slack membership flow", type: :request do
       SlackService,
       configured?: true,
       find_user_by_email: nil,
+      guest_channels: nil,
       invite_to_workspace: { ok: true, already_member: false },
       post_code_of_conduct: true,
       other_account_linked?: false,
