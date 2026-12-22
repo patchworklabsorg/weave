@@ -336,11 +336,13 @@ module AccountMerges
     end
 
     def profile_changes(survivor, merged)
-      columns = FILLED_FIELDS.select { |column| survivor[column].blank? && merged[column].present? }
+      # Read through the methods, not merged[column], so an encrypted field is
+      # decrypted and encrypted again.
+      columns = FILLED_FIELDS.select { |column| survivor.public_send(column).blank? && merged.public_send(column).present? }
       # A user has one Slack account. The survivor's link wins. Without one,
       # the Slack profile of the duplicate moves.
-      columns += User.column_names.grep(/\Aslack_/).reject { |column| merged[column].nil? } if slack_outcome(survivor, merged) == "moved"
-      merged.attributes.slice(*columns)
+      columns += User.attribute_names.grep(/\Aslack_/).grep_v(/_ciphertext\z/).reject { |column| merged.public_send(column).nil? } if slack_outcome(survivor, merged) == "moved"
+      columns.index_with { |column| merged.public_send(column) }
     end
 
     # What is left on the duplicate goes the same way as in an account

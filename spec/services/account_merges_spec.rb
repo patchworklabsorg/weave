@@ -26,7 +26,7 @@ RSpec.describe AccountMerges do
     end
 
     def goes_with_the_account
-      %w[dormancy_warnings.user_id identity_slack_threads.user_id oauth_access_grants.resource_owner_id oauth_access_tokens.resource_owner_id
+      %w[dormancy_warnings.user_id effective_group_memberships.user_id identity_slack_threads.user_id oauth_access_grants.resource_owner_id oauth_access_tokens.resource_owner_id
          login_attempts.user_id takeout_requests.user_id user_backup_codes.user_id user_magic_links.user_id user_passkeys.user_id user_sessions.user_id user_totps.user_id]
     end
 
@@ -37,7 +37,7 @@ RSpec.describe AccountMerges do
         account_merges.completed_by_id account_merges.requested_by_id application_access_grants.created_by_id
         application_role_assignments.created_by_id application_roles.created_by_id break_glass_approvals.approver_id
         break_glass_decryptions.viewer_id break_glass_notices.delay_lifted_by_id break_glass_notices.delay_signed_off_by_id
-        break_glass_notices.delayed_by_id break_glass_records.denied_by_id break_glass_records.requested_by_id
+        break_glass_notices.delayed_by_id break_glass_records.denied_by_id break_glass_records.requested_by_id group_nestings.created_by_id
         console_access_requests.user_id deletion_requests.reviewed_by_id guardian_consents.recorded_by_id
         guardian_consents.reviewed_by_id guardian_consents.revoked_by_id guardian_consents.verified_by_id
         identity_governance_approvals.approver_id identity_governance_events.actor_id identity_governance_events.subject_id
