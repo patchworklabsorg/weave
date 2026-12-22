@@ -55,10 +55,16 @@ RSpec.describe User do
 
   it "does not report a change when a form sends the same values" do
     loaded = described_class.find(user.id)
-    loaded.update!(email: user.email, birthday: user.birthday)
+    loaded.assign_attributes(email: " ADA@patchworklabs.org", birthday: "2001-02-03", phone_number: "+18025550100", slack_phone: "802-555-0199")
 
-    expect(loaded.saved_change_to_email?).to be(false)
-    expect(loaded.saved_change_to_birthday?).to be(false)
+    expect(loaded).not_to be_changed
+    expect { loaded.save! }.not_to change(PaperTrail::Version, :count)
+  end
+
+  it "clears a value" do
+    described_class.find(user.id).update!(birthday: nil, phone_number: "")
+
+    expect(described_class.find(user.id)).to have_attributes(birthday: nil, phone_number: "")
   end
 
   it "keeps the values out of inspect, JSON and the filtered params" do

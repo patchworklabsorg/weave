@@ -43,11 +43,31 @@ RSpec.describe EncryptUserPii do
   end
 
   it "refuses a row without ciphertext after it" do
-    user
+    make_legacy_row
     migrate(:up)
 
     expect { connection.execute("UPDATE users SET email_ciphertext = NULL WHERE id = #{user.id}") }
       .to raise_error(ActiveRecord::NotNullViolation)
+  end
+
+  it "takes the plain text again after a rollback and an edit by the old app version" do
+    user.update!(birthday: Date.new(1999, 9, 9), phone_number: "+18025550100")
+    migrate(:down)
+    connection.execute("UPDATE users SET email = 'new@patchworklabs.org', birthday = '2000-01-01', phone_number = NULL WHERE id = #{user.id}")
+    migrate(:up)
+
+    expect(User.find(user.id)).to have_attributes(email: "new@patchworklabs.org", birthday: Date.new(2000, 1, 1), phone_number: nil)
+    expect(User.find_by(email: "new@patchworklabs.org")).to eq(user)
+  end
+
+  it "rolls back when a stale plain-text email belongs to another user now" do
+    other = create(:user, :verified)
+    connection.execute("UPDATE users SET email = '#{user.email}' WHERE id = #{other.id}")
+
+    migrate(:down)
+
+    expect(plaintext("users", user.id, "email")).to eq("email" => user.email)
+    expect(plaintext("users", other.id, "email")).to eq("email" => other.email)
   end
 
   it "writes the current values back to plain text on a rollback" do

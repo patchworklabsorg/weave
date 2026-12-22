@@ -81,6 +81,7 @@ require "securerandom"
 
 class User < ApplicationRecord
   include AASM
+  include UnchangedCiphertext
 
   include EncodedIds::HashidIdentifiable
   set_public_id_prefix :usr
@@ -117,6 +118,7 @@ class User < ApplicationRecord
   has_encrypted(*ENCRYPTED_FIELDS)
   has_encrypted(*ENCRYPTED_DATES, type: :date)
   blind_index :email
+  skip_unchanged_ciphertext(*ENCRYPTED_FIELDS, *ENCRYPTED_DATES)
 
   # The versions keep the ciphertext columns, never the values.
   has_paper_trail skip: ENCRYPTED_FIELDS + ENCRYPTED_DATES
@@ -1177,8 +1179,7 @@ class User < ApplicationRecord
     return if phone_number.blank?
 
     parsed = Phonelib.parse(phone_number)
-    # An assignment makes a new ciphertext, so assign only a new value.
-    self.phone_number = parsed.full_e164 if parsed.valid? && parsed.full_e164 != phone_number
+    self.phone_number = parsed.full_e164 if parsed.valid?
   end
 
   def password_complexity

@@ -31,7 +31,9 @@ class EncryptUserPii < ActiveRecord::Migration[8.1]
     MODELS.each do |model|
       model.reset_column_information
       model.connection.execute("LOCK TABLE #{model.quoted_table_name} IN SHARE ROW EXCLUSIVE MODE")
-      without_timestamps(model) { Lockbox.migrate(model) }
+      # restart: the plain text is right until this commits, also when an
+      # earlier rollback left ciphertext behind.
+      without_timestamps(model) { Lockbox.migrate(model, restart: true) }
     end
     # The tables are small, so the NOT NULL scan is short.
     safety_assured do
@@ -44,10 +46,12 @@ class EncryptUserPii < ActiveRecord::Migration[8.1]
   end
 
   # Writes the current values back to the plain-text columns, for a rollback to
-  # an app version that reads them.
+  # an app version that reads them. The old emails go first: they are stale, and
+  # a stale one can belong to another user now, which the unique index refuses.
   def down
     MODELS.each do |model|
       model.reset_column_information
+      model.update_all(email: nil)
       without_timestamps(model) do
         model.find_each do |record|
           values = model.lockbox_attributes.to_h { |name, options| [name, record.public_send(options[:attribute])] }

@@ -31,6 +31,7 @@
 require "securerandom"
 
 class EmailAddress < ApplicationRecord
+  include UnchangedCiphertext
   include EncodedIds::HashidIdentifiable
   set_public_id_prefix :eml
 
@@ -39,6 +40,7 @@ class EmailAddress < ApplicationRecord
   self.ignored_columns += ["email"]
   has_encrypted :email
   blind_index :email
+  skip_unchanged_ciphertext :email
 
   # The versions keep the ciphertext column, never the address.
   has_paper_trail skip: [:email]
