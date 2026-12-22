@@ -117,10 +117,10 @@ module Takeout
             "student_checked_at" => profile.student_checked_at&.iso8601
 }
         end,
-        "activity"        => MemberActivity.for(user, limit: nil).map do |entry|
+        "activity"           => MemberActivity.for(user, limit: nil).map do |entry|
           { "event" => entry.title, "detail" => entry.detail, "at" => entry.at.iso8601 }
         end,
-        "groups"          => user.groups.map(&:name),
+        "groups"             => user.groups.map(&:name),
         # The member's own requests. Not who decided: that is the approver's.
         "access_requests"    => user.access_requests.includes(:application).order(:created_at).map do |request|
           { "app" => request.application.name, "reason" => request.reason, "status" => request.status,
