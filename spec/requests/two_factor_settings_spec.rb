@@ -92,6 +92,25 @@ RSpec.describe "Managing two-factor sign-in", type: :request do
     expect(user.backup_codes.count).to eq(10)
   end
 
+  it "waits for the member, and emails them, also when all old codes are used" do
+    set_up_app
+    user.backup_codes.find_each(&:consume!)
+    post backup_codes_path, params: { otp_code: next_code }
+    expect(user.backup_codes.active.count).to eq(0)
+
+    expect { patch backup_codes_path }.to have_enqueued_mail(UserMailer, :two_factor_changed).with(user, "backup_codes_replaced")
+    expect(user.backup_codes.active.count).to eq(10)
+  end
+
+  it "tells a member who submits the setup twice that it is on" do
+    set_up_app
+    patch totp_path, params: { otp_code: next_code }
+
+    expect(response).to redirect_to(two_factor_path)
+    expect(flash[:alert]).to include("already on", "make new ones")
+    expect(user.backup_codes.count).to eq(10)
+  end
+
   it "makes no backup codes without an app" do
     post backup_codes_path
 

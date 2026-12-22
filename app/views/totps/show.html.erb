@@ -1,3 +1,6 @@
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
 <% content_for :title, "Set up an authenticator app" %>
 
 <div class="page page-narrow space-y-6">
@@ -12,7 +15,8 @@
       </div>
 
       <%# turbo: false: the answer is the page with the backup codes, which has no URL of its own. %>
-      <%= form_with url: totp_path, method: :patch, data: { turbo: false }, class: "space-y-4" do %>
+      <%= form_with url: totp_path, method: :patch, class: "space-y-4",
+            data: { turbo: false, controller: "submit-once", action: "submit-once#submit" } do %>
         <div class="field-group">
           <%= label_tag :otp_code, "Code from your app", class: "field-label" %>
           <%= text_field_tag :otp_code, nil, class: "field", required: true, autofocus: true,

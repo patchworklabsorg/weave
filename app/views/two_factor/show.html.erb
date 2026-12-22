@@ -50,7 +50,8 @@
       </div>
       <% unless impersonating? %>
         <div class="card-body">
-          <%= form_with url: backup_codes_path, method: :post, data: { turbo: false }, class: "space-y-4" do %>
+          <%= form_with url: backup_codes_path, method: :post, class: "space-y-4",
+                data: { turbo: false, controller: "submit-once", action: "submit-once#submit" } do %>
             <%= render "code_field", id: "new_codes_code" %>
             <div class="form-actions">
               <%= submit_tag "Make new codes", class: "btn btn-secondary" %>

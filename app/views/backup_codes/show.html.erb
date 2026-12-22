@@ -1,3 +1,6 @@
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
 <% content_for :title, "Backup codes" %>
 
 <div class="page page-narrow space-y-6">
@@ -21,7 +24,7 @@
         <div class="callout callout-warning">
           <%= icon(:triangle_alert, size: 18) %>
           <div class="callout-body">
-            <p>These codes don't work yet. Your old codes work until you turn the new ones on.</p>
+            <p>These codes don't work until you turn them on. Any old codes work until then.</p>
           </div>
         </div>
         <%= button_to "I saved them, turn them on", backup_codes_path, method: :patch, class: "btn btn-primary" %>

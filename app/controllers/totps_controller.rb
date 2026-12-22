@@ -29,7 +29,7 @@ class TotpsController < ApplicationController
     result = TwoFactor.finish_setup!(current_user, params[:otp_code], current_session: current_user_session)
     return show_backup_codes(result) if result.is_a?(Array)
 
-    redirect_to (result == :expired ? two_factor_path : totp_path), alert: ManagesTwoFactor::CODE_ERRORS.fetch(result)
+    redirect_to (%i[expired already_on].include?(result) ? two_factor_path : totp_path), alert: ManagesTwoFactor::CODE_ERRORS.fetch(result)
   end
 
   def destroy

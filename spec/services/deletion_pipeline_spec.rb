@@ -155,7 +155,7 @@ RSpec.describe DeletionPipeline do
     add_authenticator_app(user)
     TwoFactor.turn_off!(user)
     add_authenticator_app(user)
-    User::BackupCode.generate_set!(user)
+    User::BackupCode.generate_set!(user, active: true)
     LoginAttempt.start!(user, :email).open_session!(session_token: "token", expiration_at: 1.day.from_now)
     expect(PaperTrail::Version.where(item_type: "User::Totp").count).to eq(3)
 

@@ -183,8 +183,12 @@ class AuthController < ApplicationController
     link.user.confirm_email_from_magic_link!
     # A link opened in another browser finds no authorize request in this
     # session, or an old one that was never finished. Resume the one the link
-    # was asked for in (see User::MagicLink): it is the newest intent.
-    session[:oauth_return_to] = link.return_to if link.return_to.present?
+    # was asked for in (see User::MagicLink): it is the newest intent. The
+    # client goes with it, because the second-step form must allow it (CSP).
+    if link.return_to.present?
+      session[:oauth_return_to] = link.return_to
+      session[:oauth_client_id] = link.pending_application&.uid
+    end
     begin_login(link.user, :email)
   end
 

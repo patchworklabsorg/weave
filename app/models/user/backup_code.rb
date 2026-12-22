@@ -26,9 +26,9 @@ class User
   # who lost it. Only a bcrypt digest is stored, so a set can be shown once:
   # when it is made.
   #
-  # The first set works at once. A set that replaces another one waits
-  # (activated_at is empty) until the member confirms that they saved it, and
-  # the old set works until then.
+  # The first set works at once. A later set waits (activated_at is empty)
+  # until the member confirms that they saved it, and the old set works until
+  # then.
   class BackupCode < ApplicationRecord
     self.table_name = "user_backup_codes"
 
@@ -46,11 +46,11 @@ class User
 
     class << self
       # Makes a new set and returns the plain codes.
-      def generate_set!(user)
+      def generate_set!(user, active: false)
         plain = Array.new(SET_SIZE) { Array.new(LENGTH) { ALPHABET.sample(random: SecureRandom) }.join }
         transaction do
           user.backup_codes.pending.delete_all
-          activated_at = (Time.current unless user.backup_codes.active.exists?)
+          activated_at = (Time.current if active)
           plain.each { |code| user.backup_codes.create!(code:, activated_at:) }
         end
         plain.map { |code| code.scan(/.{5}/).join("-") }

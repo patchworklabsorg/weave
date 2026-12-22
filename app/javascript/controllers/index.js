@@ -61,5 +61,8 @@ application.register("search", SearchController)
 import SecureImageController from "./secure_image_controller"
 application.register("secure-image", SecureImageController)
 
+import SubmitOnceController from "./submit_once_controller"
+application.register("submit-once", SubmitOnceController)
+
 import TimeZoneController from "./time_zone_controller"
 application.register("time-zone", TimeZoneController)

@@ -7,7 +7,8 @@ module ManagesTwoFactor
   CODE_ERRORS = {
     invalid: "That code isn't right, or it was already used. Try the next code from your app.",
     throttled: "Too many wrong codes. Wait 15 minutes, then try again.",
-    expired: "The setup took too long. Start again."
+    expired: "The setup took too long. Start again.",
+    already_on: "Two-factor sign-in is already on. If you did not save your backup codes, make new ones."
   }.freeze
 
   included do

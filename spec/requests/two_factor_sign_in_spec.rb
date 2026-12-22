@@ -56,7 +56,7 @@ RSpec.describe "Two-factor sign-in", type: :request do
     end
 
     it "signs in with a backup code, once, and emails the member" do
-      code = User::BackupCode.generate_set!(user).first
+      code = User::BackupCode.generate_set!(user, active: true).first
       sign_in_via_magic_link(user)
 
       expect { enter(code.upcase) }.to have_enqueued_mail(UserMailer, :two_factor_changed).with(user, "backup_code_used")
@@ -147,6 +147,25 @@ RSpec.describe "Two-factor sign-in", type: :request do
 
       enter(app_code(user))
       expect(response).to redirect_to(return_to)
+    end
+
+    it "lets the form reach the client when the link opens in another browser" do
+      application = Doorkeeper::Application.create!(name: "Client", redirect_uri: "https://client.example.com/callback", scopes: "profile")
+      return_to = "/oauth/authorize?client_id=#{application.uid}"
+      post confirm_magic_link_path(token: User::MagicLink.issue!(user, return_to:).token)
+      follow_redirect!
+      expect(response.headers["Content-Security-Policy"]).to include("form-action 'self' https://client.example.com")
+
+      enter(app_code(user))
+      expect(response).to redirect_to(return_to)
+    end
+
+    it "answers a wrong code in JSON" do
+      sign_in_via_magic_link(user)
+      post login_attempt_path(LoginAttempt.last, format: :json), params: { otp_code: "000000" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["error"]).to include("That code isn't right")
     end
   end
 

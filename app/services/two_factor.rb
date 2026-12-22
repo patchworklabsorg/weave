@@ -48,26 +48,32 @@ module TwoFactor
     end
 
     # Finishes the setup with a code from the app. Returns the first backup
-    # codes, or the reason it did not work (:expired, :invalid or :throttled).
+    # codes, or the reason it did not work (:expired, :already_on, :invalid or
+    # :throttled).
     #
     # The sessions that signed in with one factor end, so nobody stays signed
     # in without a code. The current one stays: it just proved the app.
     def finish_setup!(user, code, current_session:)
-      return :expired unless user.reload_totp&.setup_open?
       # Only the app itself proves the app, never a backup code.
       return :invalid unless User::BackupCode.normalize(code).match?(TOTP_CODE)
 
-      result = check(user, code)
-      return result unless result == :totp
+      result = User::Totp.transaction do
+        # Locked to the end, so a double submit or a setup that starts again
+        # in another tab waits, and then sees what this one did.
+        totp = User::Totp.lock.find_by(user:)
+        next :already_on if totp&.verified?
+        next :expired unless totp&.setup_open?
 
-      codes = User::Totp.transaction do
+        kind = check(user, code)
+        next kind unless kind == :totp
+
         user.totp.update!(verified_at: Time.current)
         current_session&.update!(second_factor_at: Time.current)
         end_one_factor_sessions(user)
-        User::BackupCode.generate_set!(user)
+        User::BackupCode.generate_set!(user, active: true)
       end
-      notify(user, :app_added)
-      codes
+      notify(user, :app_added) if result.is_a?(Array)
+      result
     end
 
     def activate_backup_codes!(user)

@@ -22,8 +22,7 @@ class LoginAttemptsController < ApplicationController
   def update
     kind = TwoFactor.check(@attempt.user, params[:otp_code])
     if CODE_ERRORS.key?(kind)
-      flash.now[:alert] = CODE_ERRORS[kind]
-      render :show, status: :unprocessable_content
+      refuse_code(CODE_ERRORS[kind])
       return
     end
 
@@ -32,6 +31,16 @@ class LoginAttemptsController < ApplicationController
   end
 
   private
+
+  def refuse_code(message)
+    respond_to do |format|
+      format.html do
+        flash.now[:alert] = message
+        render :show, status: :unprocessable_content
+      end
+      format.json { render json: { error: message }, status: :unprocessable_content }
+    end
+  end
 
   # Only the browser that verified the first factor has the cookie.
   def load_attempt

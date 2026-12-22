@@ -8,8 +8,7 @@ class BackupCodesController < ApplicationController
   before_action :require_code, only: [:create]
 
   def create
-    codes = User::BackupCode.generate_set!(current_user)
-    show_backup_codes(codes, replaces: current_user.backup_codes.pending.exists?)
+    show_backup_codes(User::BackupCode.generate_set!(current_user), replaces: true)
   end
 
   def update
