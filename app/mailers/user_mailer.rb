@@ -113,7 +113,8 @@ class UserMailer < ApplicationMailer
     @user = session.user
     @device = device_text(session)
     @location = location.presence || "Unknown"
-    @signed_in_at = session.created_at
+    # Not the zone of the new sign-in, which may be someone else's.
+    @signed_in_at = Time.use_zone(@user.time_zone(except: session)) { TimeHelper.time_text(session.created_at) }
     @sessions_url = profile_sessions_url
 
     mail(
@@ -124,11 +125,11 @@ class UserMailer < ApplicationMailer
 
   private
 
-  # A browser we recognize, stored as "<name> <major version>".
-  RECOGNIZED_BROWSER = /\A[A-Za-z0-9 ]+ \d{1,4}\z/
+  # The browsers the email names, as a session stores them: "<name> <major version>".
+  RECOGNIZED_BROWSER = /\A(Chrome|Safari|Firefox|Microsoft Edge|Opera|Samsung Browser|DuckDuckGo|Yandex|Electron) \d{1,4}\z/
 
   # For a browser it does not know, a session stores the raw user agent. The
-  # person who signs in writes that text, so it never goes into the email.
+  # person who signs in writes that text, so it must not go into the email.
   def device_text(session)
     browser = session.device_info.to_s[RECOGNIZED_BROWSER] || "Unrecognized browser"
     [browser, session.os_info.presence].compact.join(" on ")

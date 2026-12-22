@@ -15,6 +15,7 @@
 #  latitude                 :float
 #  longitude                :float
 #  os_info                  :string
+#  revoked_at               :datetime
 #  second_factor_at         :datetime
 #  session_token_bidx       :string
 #  session_token_ciphertext :string
@@ -122,6 +123,12 @@ class User
       expiration_at <= Time.zone.now
     end
 
+    # The member ended this session from the sessions page.
+    def revoke!
+      now = Time.current
+      update!(revoked_at: now, signed_out_at: now, expiration_at: now)
+    end
+
     LAST_SEEN_AT_COOLDOWN = 5.minutes
 
     private
@@ -129,13 +136,16 @@ class User
     # The first session of an account is the sign-up, not news. A session with
     # no fingerprint (the script was blocked) counts as a new device: if it did
     # not, leaving the field out would be a way to sign in without an email.
+    # So does a device whose latest session the member revoked: the email
+    # asks them to do that when the sign-in was not theirs.
     def new_device?
-      earlier = user.user_sessions.where.not(id:)
+      # Lower ids only: of two sign-ins at the same moment, one always emails.
+      earlier = user.user_sessions.where(id: ...id)
       return false if earlier.none?
       return true if fingerprint.blank?
 
-      seen_after = KNOWN_DEVICE_WINDOW.ago
-      earlier.where(fingerprint:).where("COALESCE(last_seen_at, created_at) >= ?", seen_after).none?
+      latest = earlier.where(fingerprint:).order(:created_at).last
+      latest.nil? || latest.revoked_at? || (latest.last_seen_at || latest.created_at) < KNOWN_DEVICE_WINDOW.ago
     end
 
     def email_new_device_sign_in

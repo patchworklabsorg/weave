@@ -8,13 +8,13 @@ RSpec.describe "New-device sign-in email", type: :request do
 
   def sign_in_with(fingerprint, user_agent: chrome, ip: "127.0.0.1")
     link = User::MagicLink.issue!(user)
-    post confirm_magic_link_path(token: link.token), params: { fingerprint: },
-         headers: { "User-Agent" => user_agent, "REMOTE_ADDR" => ip }
+    post confirm_magic_link_path(token: link.token), params: { fingerprint:, timezone: "Asia/Tokyo" },
+                                                     headers: { "User-Agent" => user_agent, "REMOTE_ADDR" => ip }
     expect(session[:user_id]).to eq(user.id)
   end
 
   def earlier_session(fingerprint: "known", at: 1.week.ago, last_seen_at: at)
-    user.user_sessions.create!(session_token: SecureRandom.hex, fingerprint:, created_at: at,
+    user.user_sessions.create!(session_token: SecureRandom.hex, fingerprint:, timezone: "America/New_York", created_at: at,
                                last_seen_at:, expiration_at: at + 30.days)
   end
 
@@ -57,6 +57,32 @@ RSpec.describe "New-device sign-in email", type: :request do
       expect { sign_in_with("known") }.not_to have_enqueued_mail(UserMailer, :new_device_sign_in)
     end
 
+    it "sends an email again when the member revoked the device's latest session" do
+      earlier_session(fingerprint: "laptop")
+      intruder = earlier_session(fingerprint: "intruder", at: 1.day.ago)
+      sign_in_with("laptop")
+      delete session_path(intruder.public_id)
+      expect(intruder.reload).to be_revoked_at
+
+      expect { sign_in_with("intruder") }.to have_enqueued_mail(UserMailer, :new_device_sign_in).once
+    end
+
+    it "still emails about the first of two sign-ins at the same moment" do
+      earlier_session
+      first = earlier_session(fingerprint: "new", at: Time.current)
+      earlier_session(fingerprint: "new", at: Time.current)
+
+      expect(first.send(:new_device?)).to be(true)
+    end
+
+    it "sends nothing after a normal sign-out on the same device" do
+      earlier_session
+      sign_in_with("known")
+      delete logout_path
+
+      expect { sign_in_with("known") }.not_to have_enqueued_mail(UserMailer, :new_device_sign_in)
+    end
+
     it "does not count another member's use of the same device" do
       earlier_session
       create(:user, :verified).user_sessions.create!(session_token: SecureRandom.hex, fingerprint: "shared",
@@ -76,16 +102,17 @@ RSpec.describe "New-device sign-in email", type: :request do
       expect(new_device_email.to).to eq([user.email])
       [new_device_email.text_part, new_device_email.html_part].each do |part|
         expect(part.decoded).to include("Chrome 150 on macOS").and include("Boston, Massachusetts, US").and include("/profile/sessions")
+        expect(part.decoded).to match(/E[SD]T/)
       end
     end
 
     it "keeps the text of an unknown user agent out of the email" do
       earlier_session
 
-      perform_enqueued_jobs { sign_in_with("new", user_agent: "Your account is locked, go to evil.example 1") }
+      perform_enqueued_jobs { sign_in_with("new", user_agent: "Your account is locked call 800 555 0100") }
 
       expect(new_device_email.text_part.decoded).to include("Unrecognized browser").and include("Approximate location: Unknown")
-      expect(new_device_email.to_s).not_to include("evil.example")
+      expect(new_device_email.to_s).not_to include("800 555")
     end
   end
 end
