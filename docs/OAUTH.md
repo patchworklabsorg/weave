@@ -100,7 +100,7 @@ Each app has a trust level (`trust_level`):
 
 - `internal`: an admin made it. Its scopes are up to the admin.
 - `third_party`: a member made it. It can have only `openid`, `profile`,
-  `email`, `slack`, `groups` and `roles`. The model refuses every other scope
+  `email`, `basic_info`, `slack`, `groups` and `roles`. The model refuses every other scope
   and an empty scopes field, on every path that saves the app. Its redirect
   URIs must use https, http on `localhost`, or a scheme such as
   `com.example.app`. The consent page says that a member made the app.

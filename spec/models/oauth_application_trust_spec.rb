@@ -17,7 +17,7 @@ RSpec.describe OauthApplicationTrust do
   end
 
   # Every other scope of the server, so a new one is closed by default.
-  (Doorkeeper.config.scopes.to_a.map(&:to_s) - %w[openid profile email slack groups roles]).each do |scope|
+  (Doorkeeper.config.scopes.to_a.map(&:to_s) - %w[openid profile email basic_info slack groups roles]).each do |scope|
     it "refuses the #{scope} scope on a third-party app" do
       application = build_app(scopes: "profile #{scope}")
 

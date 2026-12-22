@@ -2,7 +2,7 @@
 
 # Which scopes an OAuth app may have, from its trust level (see
 # OauthApplicationTrust) and from who edits it. Every scope that is not in a
-# list here is refused, so a new scope in config/initializers/doorkeeper.rb is
+# list here is refused, so a new scope in lib/oauth_scope.rb is
 # closed to third-party apps until someone adds it.
 module OauthAppScopes
   # The scopes a developer picks for their own app.
@@ -12,7 +12,8 @@ module OauthAppScopes
   # not in DEVELOPER. Never on a third-party app: `admin`, private member data
   # (phone, verification, residency, age, social, patches) and the app scopes
   # (directory, fulfillment, quilt, stash, introspect).
-  THIRD_PARTY = (DEVELOPER + %w[slack groups roles]).freeze
+  # `basic_info` is `profile` and `email` in one scope.
+  THIRD_PARTY = (DEVELOPER + %w[basic_info slack groups roles]).freeze
 
   # Only a superadmin adds or removes these on an app. `introspect` lets an app
   # read the tokens of other apps.
