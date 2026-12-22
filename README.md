@@ -97,6 +97,10 @@ Passwords are BCrypt-hashed, sensitive fields are encrypted with Lockbox, reques
 throttled by Rack::Attack, OAuth redirect URIs are strictly validated, and console access is
 audited via Console1984 / Audits1984. Continuous scanning runs Brakeman in CI.
 
+## Agent sessions
+
+[Entire](https://entire.com) records Claude Code and Codex sessions in this repo when its CLI is installed. Weave holds member data, so the records stay on your machine: `.entire/settings.json` turns the upload off. Do not turn it on.
+
 ## Brand
 
 | | Hex | Use |
