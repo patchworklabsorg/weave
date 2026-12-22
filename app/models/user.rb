@@ -157,6 +157,9 @@ class User < ApplicationRecord
   belongs_to :manager, class_name: "User", optional: true
   has_many :reports, class_name: "User", foreign_key: "manager_id", dependent: :nullify
 
+  # The apps the user signed in to. The database deletes these with the account.
+  has_many :app_sign_ins, dependent: nil, inverse_of: :user
+
   # OAuth tokens/grants issued to this user as the resource owner.
   # Destroyed with the user so hard-deletes don't raise foreign key violations.
   has_many :oauth_access_grants, class_name: "Doorkeeper::AccessGrant",
