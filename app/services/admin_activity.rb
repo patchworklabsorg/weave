@@ -30,6 +30,8 @@ module AdminActivity
 
   # Columns that change with every save and say nothing.
   IGNORED_FIELDS = %w[created_at updated_at].freeze
+  # The stored form of an encrypted field. The field itself is in the list too.
+  ENCRYPTED_COLUMN = /_(ciphertext|bidx)\z/
   FIELD_LABELS = {
     "p_id"            => "Weave ID",
     "password_digest" => "password",
@@ -45,8 +47,10 @@ module AdminActivity
       raise KeyError, "Unknown admin activity #{key}" unless EVENTS.key?(key)
       raise ArgumentError, REASON_REQUIRED if reason.blank?
 
-      user.create_activity!(key:, owner: by, parameters: { "reason" => reason, "changed_fields" => changed_fields - IGNORED_FIELDS })
+      user.create_activity!(key:, owner: by, parameters: { "reason" => reason, "changed_fields" => loggable_fields(changed_fields) })
     end
+
+    def loggable_fields(names) = names.grep_v(ENCRYPTED_COLUMN) - IGNORED_FIELDS
 
     # Newest first. Only events about users the viewer may see. Weave no
     # longer knows the access level of a deleted user, so only an owner, who
@@ -59,7 +63,7 @@ module AdminActivity
     # Events whose user, admin or reason matches the term.
     def search(activities, term)
       pattern = "%#{User.sanitize_sql_like(term.to_s.strip)}%"
-      people = User.where("first_name || ' ' || last_name ILIKE :t OR email ILIKE :t OR p_id ILIKE :t", t: pattern).select(:id)
+      people = User.search(term).select(:id)
       activities.where(trackable_type: "User", trackable_id: people)
                 .or(activities.where(owner_type: "User", owner_id: people))
                 .or(activities.where("activities.parameters ->> 'reason' ILIKE ?", pattern))

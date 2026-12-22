@@ -87,7 +87,7 @@
           </table>
         </div>
       <% elsif params[:search].present? %>
-        <%= empty_state("No checked consents match “#{params[:search]}”", body: "Search by name, email or Weave ID.", icon: :search) %>
+        <%= empty_state("No checked consents match “#{params[:search]}”", body: "Search by name, full email or Weave ID.", icon: :search) %>
       <% else %>
         <%= empty_state("No consents checked yet.", icon: :history) %>
       <% end %>

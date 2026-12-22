@@ -77,15 +77,15 @@ class SlackService
     slack_user = find_user_by_email(email)
 
     if slack_user
-      Rails.logger.info "Found #{email} in Slack workspace, syncing PWL ID"
+      Rails.logger.info "Found #{p_id} in Slack workspace, syncing PWL ID"
       update_slack_profile_field(slack_user["id"], p_id)
       { "ok" => true, "synced" => true, "user" => slack_user }
     else
-      Rails.logger.info "User #{email} not found in Slack workspace, skipping"
+      Rails.logger.info "User #{p_id} not found in Slack workspace, skipping"
       { "ok" => true, "synced" => false, "message" => "User not in Slack workspace" }
     end
   rescue Slack::Web::Api::Errors::SlackError => e
-    Rails.logger.error "Slack API error syncing #{email}: #{e.message}"
+    Rails.logger.error "Slack API error syncing #{p_id}: #{e.message}"
     raise ApiError, "Slack API error: #{e.message}"
   end
 
@@ -143,11 +143,11 @@ class SlackService
     elsif INVITE_OK_ERRORS.include?(error)
       { ok: true, already_member: true, error: error, raw: body }
     else
-      Rails.logger.error "Slack invite failed for #{email}: #{error.inspect}"
+      Rails.logger.error "Slack invite failed: #{error.inspect}"
       { ok: false, already_member: false, error: error || "unknown_error", raw: body }
     end
   rescue Faraday::Error => e
-    Rails.logger.error "Slack invite request error for #{email}: #{e.message}"
+    Rails.logger.error "Slack invite request error: #{e.message}"
     { ok: false, already_member: false, error: "request_failed", raw: nil }
   end
 
@@ -442,7 +442,7 @@ class SlackService
   rescue Slack::Web::Api::Errors::UsersNotFound
     nil
   rescue Slack::Web::Api::Errors::SlackError => e
-    Rails.logger.error "Error looking up Slack user #{email}: #{e.message}"
+    Rails.logger.error "Error looking up a Slack user by email: #{e.message}"
     nil
   end
 
@@ -522,7 +522,7 @@ class SlackService
             full_profile = true
           end
         rescue Slack::Web::Api::Errors::SlackError => e
-          Rails.logger.warn "Could not fetch full profile for #{email}: #{e.message}"
+          Rails.logger.warn "Could not fetch full profile for #{member['id']}: #{e.message}"
         end
       end
 
@@ -558,7 +558,7 @@ class SlackService
         synced_count += 1
       end
     rescue => e
-      Rails.logger.error "Error syncing Slack user #{email}: #{e.message}"
+      Rails.logger.error "Error syncing Slack user #{member['id']}: #{e.message}"
       next
     end
 
@@ -629,7 +629,7 @@ class SlackService
     User.find_each do |user|
       sync_weave_id(user) ? synced_count += 1 : skipped_count += 1
     rescue => e
-      Rails.logger.error "Error syncing IDP user #{user.email}: #{e.message}"
+      Rails.logger.error "Error syncing IDP user #{user.p_id}: #{e.message}"
       next
     end
 
@@ -1019,10 +1019,10 @@ class SlackService
       slack_profile_synced_at: Time.current
     )
 
-    Rails.logger.info "Created user from Slack member: #{email}"
+    Rails.logger.info "Created user from Slack member #{member['id']}: #{user.p_id}"
     user
   rescue ActiveRecord::RecordInvalid => e
-    Rails.logger.error "Failed to create user from Slack member #{email}: #{e.message}"
+    Rails.logger.error "Failed to create user from Slack member #{member['id']}: #{e.message}"
     raise
   end
 

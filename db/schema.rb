@@ -518,15 +518,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
 
   create_table "email_addresses", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.string "email", null: false
+    t.string "email"
     t.boolean "is_primary", default: false, null: false
     t.datetime "confirmed_at"
     t.string "confirmation_token"
     t.datetime "confirmation_sent_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "email_ciphertext", null: false
+    t.string "email_bidx", null: false
     t.index ["confirmation_token"], name: "index_email_addresses_on_confirmation_token", unique: true
     t.index ["email"], name: "index_email_addresses_on_email", unique: true
+    t.index ["email_bidx"], name: "index_email_addresses_on_email_bidx", unique: true
     t.index ["user_id"], name: "index_email_addresses_on_user_id"
     t.index ["user_id"], name: "index_email_addresses_one_primary_per_user", unique: true, where: "is_primary"
   end
@@ -901,7 +904,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.string "kind", null: false
     t.string "digest", null: false
     t.index ["kind", "digest"], name: "index_knot_hashes_on_kind_and_digest"
-    t.index ["kind", "digest"], name: "index_knot_hashes_on_strong_digest_kinds", unique: true, where: "((kind)::text = ANY ((ARRAY['document'::character varying, 'national_id'::character varying])::text[]))"
+    t.index ["kind", "digest"], name: "index_knot_hashes_on_strong_digest_kinds", unique: true, where: "((kind)::text = ANY (ARRAY[('document'::character varying)::text, ('national_id'::character varying)::text]))"
     t.index ["knot_id", "kind", "digest"], name: "index_knot_hashes_on_knot_id_and_kind_and_digest", unique: true
   end
 
@@ -1423,7 +1426,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.string "last_name", null: false
     t.string "p_id", null: false
     t.integer "role", default: 0, null: false
-    t.string "email", null: false
+    t.string "email"
     t.datetime "acknowledged_over_13_at"
     t.datetime "slack_joined_at"
     t.string "slack_id"
@@ -1481,9 +1484,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.boolean "identity_team", default: false, null: false
     t.boolean "identity_key_holder", default: false, null: false
     t.boolean "identity_lead", default: false, null: false
+    t.text "email_ciphertext", null: false
+    t.text "phone_number_ciphertext"
+    t.text "slack_phone_ciphertext"
+    t.text "birthday_ciphertext"
+    t.text "slack_birthday_ciphertext"
+    t.string "email_bidx", null: false
     t.string "seen_keyboard_hints", default: [], null: false, array: true
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
+    t.index ["email_bidx"], name: "index_users_on_email_bidx", unique: true
     t.index ["manager_id"], name: "index_users_on_manager_id"
     t.index ["p_id"], name: "index_users_on_p_id", unique: true
     t.index ["webauthn_id"], name: "index_users_on_webauthn_id", unique: true
@@ -1887,8 +1897,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
       $function$
   SQL
 
-  create_trigger :log_privileged_attribute_changes, sql_definition: <<-SQL
-      CREATE TRIGGER log_privileged_attribute_changes AFTER INSERT OR UPDATE OF role ON public.users FOR EACH ROW EXECUTE FUNCTION log_privileged_attribute_changes()
+  create_trigger :patches_slug_fixed, sql_definition: <<-SQL
+      CREATE TRIGGER patches_slug_fixed BEFORE UPDATE OF slug ON public.patches FOR EACH ROW EXECUTE FUNCTION refuse_patch_slug_change()
   SQL
 
   create_trigger :privileged_attribute_changes_append_only, sql_definition: <<-SQL
@@ -1911,7 +1921,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
       CREATE TRIGGER user_roles_no_truncate BEFORE TRUNCATE ON public.user_roles FOR EACH STATEMENT EXECUTE FUNCTION refuse_user_role_edits()
   SQL
 
-  create_trigger :patches_slug_fixed, sql_definition: <<-SQL
-      CREATE TRIGGER patches_slug_fixed BEFORE UPDATE OF slug ON public.patches FOR EACH ROW EXECUTE FUNCTION refuse_patch_slug_change()
+  create_trigger :log_privileged_attribute_changes, sql_definition: <<-SQL
+      CREATE TRIGGER log_privileged_attribute_changes AFTER INSERT OR UPDATE OF role ON public.users FOR EACH ROW EXECUTE FUNCTION log_privileged_attribute_changes()
   SQL
 end

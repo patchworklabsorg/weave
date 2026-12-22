@@ -82,7 +82,9 @@ module DataRetention
       # (The deletion pipeline removes it when the member leaves.)
       def purge_adult_guardian_contacts!
         adult_born_before = DataRetention.guardian_contact_until_age.years.ago.to_date
-        ids = GuardianConsent.joins(:user).where(users: { birthday: ..adult_born_before }).ids
+        # Birthdays are encrypted, so Ruby compares them.
+        adults = User.where(id: GuardianConsent.select(:user_id)).select { |user| user.birthday&.<=(adult_born_before) }
+        ids = GuardianConsent.where(user: adults).ids
         return 0 if ids.empty?
 
         GuardianConsent.transaction do

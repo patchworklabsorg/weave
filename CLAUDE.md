@@ -123,6 +123,7 @@ Two migrations with the same version or the same name stop the staging deploy. `
 ### Security Considerations
 - All user passwords use BCrypt hashing
 - Sensitive data encrypted with Lockbox
+- User emails, phone numbers, birthdays and addresses are ciphertext in the database. Look an email up whole with `find_by(email:)` or `User.search`. SQL can't match a part of it or compare birthdays: load the rows and compare in Ruby
 - Admins see a member's legal name, birthday, phone number, guardian contact and session locations only after a break-glass with a reason (`SensitiveDataAccess`, `docs/SENSITIVE_DETAILS.md`). Gate a new sensitive field in the admin panel the same way
 - Rate limiting via Rack::Attack (configured in `config/initializers/rack_attack.rb`)
 - OAuth redirect URIs are strictly validated

@@ -24,7 +24,7 @@ class Admin::SearchController < Admin::BaseController
     return public_id_results(match) if match
 
     term = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
-    found = users(term)
+    found = users(query)
     found.map { |user| user_result(user) } + selvage_results(found) + groups(term) + applications(term)
   end
 
@@ -38,9 +38,8 @@ class Admin::SearchController < Admin::BaseController
     end
   end
 
-  def users(term)
-    Admin::UserPolicy::Scope.new(current_user, User).resolve
-                            .where("first_name ILIKE :t OR last_name ILIKE :t OR email ILIKE :t OR p_id ILIKE :t", t: term)
+  def users(query)
+    Admin::UserPolicy::Scope.new(current_user, User).resolve.search(query)
                             .order(:first_name, :last_name).limit(LIMIT).to_a
   end
 
