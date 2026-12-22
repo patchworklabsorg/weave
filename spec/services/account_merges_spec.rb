@@ -26,8 +26,11 @@ RSpec.describe AccountMerges do
     end
 
     def goes_with_the_account
-      %w[app_sign_ins.user_id dormancy_warnings.user_id effective_group_memberships.user_id identity_slack_threads.user_id oauth_access_grants.resource_owner_id oauth_access_tokens.resource_owner_id
-         login_attempts.user_id takeout_requests.user_id user_backup_codes.user_id user_magic_links.user_id user_passkeys.user_id user_sessions.user_id user_totps.user_id]
+      %w[
+        app_sign_ins.user_id dormancy_warnings.user_id effective_group_memberships.user_id email_change_requests.user_id
+        identity_slack_threads.user_id login_attempts.user_id oauth_access_grants.resource_owner_id oauth_access_tokens.resource_owner_id
+        takeout_requests.user_id user_backup_codes.user_id user_magic_links.user_id user_passkeys.user_id user_sessions.user_id user_totps.user_id
+      ]
     end
 
     def stays_as_audit = %w[residency_checks.user_id verification_events.user_id verifications.user_id]

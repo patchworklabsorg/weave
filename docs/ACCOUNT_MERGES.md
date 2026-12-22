@@ -39,7 +39,7 @@ Services get a `user.merged` webhook with `id` and `previous_id` (see [WEBHOOKS.
 | Demographic answers | Move sealed, or are withdrawn when the account that stays has answers |
 | Birthday, phone number, pronouns | Fill an empty field only |
 | Slack | Moves when the account that stays has no Slack. Otherwise its own link stays, and an admin deactivates the second Slack account |
-| Sessions, app tokens, passkeys, two-factor app and backup codes, sign-in links, data exports | Deleted. A passkey holds the user handle of its own account, so it can't move |
+| Sessions, app tokens, passkeys, two-factor app and backup codes, sign-in links, email change requests, data exports | Deleted. A passkey holds the user handle of its own account, so it can't move |
 | Open sign-ins to apps | Deleted. An app with a [session revoker](SESSION_REVOKERS.md) gets a call to end the session of the old Weave ID |
 | Earlier identity and residency checks | Stay as audit records without a link, as in an account deletion. Images are deleted. The merge record lists the IDs of the identity checks |
 | PaperTrail history | Stays under the old database ID, which the merge record keeps |
