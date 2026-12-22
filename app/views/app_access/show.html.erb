@@ -22,7 +22,7 @@
               <div class="record-main min-w-0 max-sm:basis-full">
                 <p class="flex flex-wrap items-center gap-2">
                   <span class="record-title"><%= group.name %></span>
-                  <% unless @granted_ids.include?(group.id) %><%= badge "Through a role" %><% end %>
+                  <% if @role_group_ids.include?(group.id) %><%= badge "Through a role" %><% end %>
                 </p>
                 <p class="record-meta">The app sees <code class="code-chip"><%= uses_names ? name : group.slug %></code></p>
               </div>
@@ -36,7 +36,7 @@
                   <% end %>
                   <% if @granted_ids.include?(group.id) %>
                     <%= button_to "Unlink", app_group_link_path(@application, group), method: :delete, class: "btn btn-danger btn-sm",
-                        data: { turbo_confirm: "Unlink #{group.name} from #{@application.name}? Its members may lose access." } %>
+                        data: { turbo_confirm: "Unlink #{group.name} from #{@application.name}? #{@role_group_ids.include?(group.id) ? "A role still links it." : "Its members may lose access."}" } %>
                   <% end %>
                 </div>
               <% end %>
@@ -56,7 +56,8 @@
           </div>
           <div class="field-group">
             <%= form.label :claim_name, class: "field-label" do %>App's name for it<% unless uses_names %> <span class="optional">(optional)</span><% end %><% end %>
-            <%= form.text_field :claim_name, required: uses_names, maxlength: 64, autocapitalize: "none", class: "field" %>
+            <%= form.text_field :claim_name, maxlength: 64, autocapitalize: "none", class: "field" %>
+            <% if uses_names %><p class="field-hint">A group that is in the list above keeps its name.</p><% end %>
           </div>
           <%= form.submit "Link group", class: "btn btn-primary" %>
         <% end %>

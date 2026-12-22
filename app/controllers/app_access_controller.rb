@@ -13,6 +13,7 @@ class AppAccessController < ApplicationController
     @linked_groups = AppAccess.linked_groups(@application).order(:name).to_a
     @names = @application.app_group_names.index_by(&:group_id)
     @granted_ids = ApplicationAccessGrant.for_application(@application).where(grantee_type: "Group").pluck(:grantee_id)
+    @role_group_ids = ApplicationRoleAssignment.for_application(@application).where(assignee_type: "Group").pluck(:assignee_id)
     mine = current_user.superadmin? ? Group.all : GroupPermissions.groups(current_user, :link_apps)
     @my_group_ids = mine.ids
     @linkable_groups = mine.purpose_access.where.not(id: @granted_ids).order(:name)

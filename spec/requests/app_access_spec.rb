@@ -78,6 +78,44 @@ RSpec.describe "App owners", type: :request do
       expect(linked).to contain_exactly(designers)
     end
 
+    it "says so when a role still links the group, and keeps its name" do
+      may_link(designers)
+      create(:application_role_assignment, role: create(:application_role, application:), assignee: designers)
+      post app_group_links_path(application), params: { group_id: designers.public_id, claim_name: "designers" }
+
+      delete app_group_link_path(application, designers)
+
+      expect(flash[:notice]).to include("still linked to Figma through a role")
+      expect(AppGroupName.sole.claim_name).to eq("designers")
+
+      post app_group_links_path(application), params: { group_id: designers.public_id, claim_name: "makers" }
+      expect(flash[:alert]).to include('already calls Figma Users "designers"')
+      expect(AppGroupName.sole.claim_name).to eq("designers")
+    end
+
+    it "cancels the access requests that wait for the group" do
+      may_link(designers)
+      create(:application_access_grant, application:, grantee: designers)
+      application.update!(access_request_group: designers)
+      request = AccessRequest.create!(user: create(:user, :verified), application:, group: designers, reason: "Please")
+
+      delete app_group_link_path(application, designers)
+
+      expect(request.reload.status).to eq("cancelled")
+    end
+
+    it "links a group with a permission that a group holds on a group above it" do
+      parent = create(:group)
+      leads = create(:group, :team)
+      GroupNesting.create!(child_group: designers, parent_group: parent)
+      create(:group_membership, group: leads, user: owner)
+      create(:group_grant, group: parent, grantee: leads, permission: "link_apps", recursive: true)
+
+      post app_group_links_path(application), params: { group_id: designers.public_id }
+
+      expect(linked).to contain_exactly(designers)
+    end
+
     it "can't touch another app" do
       may_link(designers)
       other = create(:oauth_application)
@@ -111,6 +149,19 @@ RSpec.describe "App owners", type: :request do
       patch app_group_link_path(application, staff), params: { claim_name: "" }
       expect(flash[:alert]).to be_present
       expect(AppAccess.group_slugs(member, application)).to eq(%w[designers employees])
+    end
+
+    it "goes back to slugs, and records who changed it" do
+      create(:application_access_grant, application:, grantee: designers)
+      application.app_group_names.create!(group: designers, claim_name: "designers")
+      application.update!(uses_group_claim_names: true)
+      member = create(:group_membership, group: designers).user
+
+      patch app_access_path(application), params: { uses_group_claim_names: false }
+
+      expect(AppAccess.group_slugs(member, application.reload)).to eq(%w[figma-users])
+      expect(application.versions.last).to have_attributes(event: "update", whodunnit: owner.id.to_s)
+      expect(application.versions.last.object.to_s).not_to include(application.secret)
     end
   end
 
@@ -171,6 +222,9 @@ RSpec.describe "App owners", type: :request do
       expect(linked).to be_empty
 
       role = create(:application_role, application:)
+      post admin_oauth_application_role_assignments_path(application, role), params: { assignment: { group_id: designers.public_id, claim_name: "" } }
+      expect(linked).to be_empty
+
       post admin_oauth_application_role_assignments_path(application, role), params: { assignment: { group_id: designers.public_id, claim_name: "designers" } }
       expect(linked).to contain_exactly(designers)
     end

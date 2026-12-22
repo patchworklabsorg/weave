@@ -11,6 +11,10 @@ module OauthApplicationGroupNames
   extend ActiveSupport::Concern
 
   included do
+    # Who changed what the app receives. The other settings have no history.
+    # A code reload in development includes this again.
+    has_paper_trail on: :update, only: [:uses_group_claim_names], skip: [:secret] unless respond_to?(:paper_trail_options)
+
     has_many :app_owners, foreign_key: :application_id, dependent: :destroy, inverse_of: :application
     has_many :owners, through: :app_owners, source: :user
     has_many :app_group_names, foreign_key: :application_id, dependent: :destroy, inverse_of: :application

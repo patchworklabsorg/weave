@@ -58,7 +58,9 @@ module GoogleWorkspaceApp
       application.save!
       RevokeLostAppAccessJob.perform_later(application_id: application.id) if !created && application.email_domains != domains_before
 
-      ApplicationAccessGrant.find_or_create_by!(application: application, grantee: group)
+      grant = ApplicationAccessGrant.find_or_initialize_by(application:, grantee: group)
+      needs_name = application.uses_group_claim_names && !application.app_group_names.exists?(group:)
+      AppGroupLinks.link!(grant, claim_name: needs_name ? GROUP_SLUG : nil) if grant.new_record?
       Result.new(application:, group:, created:)
     end
   end

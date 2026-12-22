@@ -329,7 +329,8 @@
                   { include_blank: "Choose a group" }, required: true, class: "field" %>
               <% if @application.uses_group_claim_names %>
                 <%= form.label :claim_name, "App's name for it", class: "field-label" %>
-                <%= form.text_field :claim_name, required: true, maxlength: 64, autocapitalize: "none", class: "field" %>
+                <%= form.text_field :claim_name, maxlength: 64, autocapitalize: "none", class: "field" %>
+                <p class="field-hint">Leave it empty for a group that a role links already.</p>
               <% end %>
               <p class="field-hint">Only access groups are in this list. A team can't be linked to an app.</p>
             </div>

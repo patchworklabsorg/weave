@@ -21,7 +21,7 @@ class AppGroupLinksController < ApplicationController
     group = AppAccess.linked_groups(@application).find_by!(slug: params[:id])
     authorize ApplicationAccessGrant.new(application: @application, grantee: group)
 
-    AppGroupLinks.name!(@application, group, params[:claim_name])
+    AppGroupLinks.rename!(@application, group, params[:claim_name])
     back(notice: "The name of #{group.name} was saved.")
   end
 
@@ -30,7 +30,11 @@ class AppGroupLinksController < ApplicationController
     authorize link
 
     link.destroy!
-    back(notice: "#{link.grantee.name} is no longer linked to #{@application.name}.")
+    if AppAccess.linked_groups(@application).exists?(id: link.grantee_id)
+      back(notice: "#{link.grantee.name} is still linked to #{@application.name} through a role. A superadmin can take the role away.")
+    else
+      back(notice: "#{link.grantee.name} is no longer linked to #{@application.name}.")
+    end
   end
 
   private
