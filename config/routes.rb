@@ -77,6 +77,7 @@
 #                             password_expired PATCH  /password/expired(.:format)                                                                       expired_passwords#update
 #                                      profile GET    /profile(.:format)                                                                                users#show
 #                                 edit_profile GET    /profile/edit(.:format)                                                                           users#edit
+#                                     activity GET    /activity(.:format)                                                                               activity#show
 #                             profile_sessions GET    /profile/sessions(.:format)                                                                       users#sessions
 #                         destroy_all_sessions DELETE /profile/sessions(.:format)                                                                       users#destroy_all_sessions
 #                                      session DELETE /profile/sessions/:id(.:format)                                                                   users#destroy_session
@@ -188,6 +189,7 @@
 #                     discard_identity_key_set PATCH  /identity/key_sets/:id/discard(.:format)                                                          identity/key_sets#discard
 #                                   admin_root GET    /admin(.:format)                                                                                  admin/dashboard#index
 #                                 admin_search GET    /admin/search(.:format)                                                                           admin/search#index {format: :json}
+#                              admin_audit_log GET    /admin/audit_log(.:format)                                                                        admin/audit_logs#show
 #                       impersonate_admin_user POST   /admin/users/:id/impersonate(.:format)                                                            admin/users#impersonate
 #                         regen_pid_admin_user PATCH  /admin/users/:id/regen_pid(.:format)                                                              admin/users#regen_pid
 #                   invite_to_slack_admin_user POST   /admin/users/:id/invite_to_slack(.:format)                                                        admin/users#invite_to_slack
@@ -614,6 +616,8 @@ Rails.application.routes.draw do
   # Profile management routes (requires authentication)
   get "/profile", to: "users#show", as: :profile
   get "/profile/edit", to: "users#edit", as: :edit_profile
+  # The history of the member's own account (see MemberActivity)
+  get "/activity", to: "activity#show", as: :activity
   get "/profile/sessions", to: "users#sessions", as: :profile_sessions
   delete "/profile/sessions", to: "users#destroy_all_sessions", as: :destroy_all_sessions
   delete "/profile/sessions/:id", to: "users#destroy_session", as: :session
@@ -803,6 +807,9 @@ Rails.application.routes.draw do
 
       # Live results for the ⌘K command bar
       get :search, to: "search#index", defaults: { format: :json }
+
+      # What admins did to user accounts, and why (see AdminActivity)
+      resource :audit_log, only: [:show]
 
       # Resources and sub-resources
       # No destroy: accounts are deleted only through a deletion request, which

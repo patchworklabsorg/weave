@@ -162,10 +162,10 @@ RSpec.describe "Admin OAuth application access", type: :request do
     it "lets a superadmin exempt a user and take the exemption away" do
       sign_in_via_magic_link(superadmin)
 
-      patch code_of_conduct_exemption_admin_user_path(member), params: { exempt: true }
+      patch code_of_conduct_exemption_admin_user_path(member), params: { exempt: true, reason: "Partner staff" }
       expect(member.reload.code_of_conduct_exempt).to be(true)
 
-      expect { patch code_of_conduct_exemption_admin_user_path(member), params: { exempt: false } }
+      expect { patch code_of_conduct_exemption_admin_user_path(member), params: { exempt: false, reason: "Left the partner" } }
         .to have_enqueued_job(RevokeLostAppAccessJob).with(user_id: member.id)
       expect(member.reload.code_of_conduct_exempt).to be(false)
     end
@@ -173,7 +173,7 @@ RSpec.describe "Admin OAuth application access", type: :request do
     it "does not let a plain admin change it" do
       sign_in_via_magic_link(admin)
 
-      patch code_of_conduct_exemption_admin_user_path(member), params: { exempt: true }
+      patch code_of_conduct_exemption_admin_user_path(member), params: { exempt: true, reason: "Partner staff" }
 
       expect(member.reload.code_of_conduct_exempt).to be(false)
     end

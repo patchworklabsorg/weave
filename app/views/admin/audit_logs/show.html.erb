@@ -1,0 +1,67 @@
+<% content_for :title, "Audit log" %>
+
+<%= page_header("Audit log", lede: "Admin edits to user accounts, and why. Role grants have their own log.") %>
+
+<div class="card card-flush">
+  <div class="card-header">
+    <h2 class="card-title">Account edits</h2>
+    <%= render "shared/search_form", url: admin_audit_log_path, frame: "audit_log_table", placeholder: "Search changes" %>
+  </div>
+
+  <%= turbo_frame_tag "audit_log_table", target: "_top" do %>
+    <% if @activities.any? %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Admin</th>
+              <th scope="col">Action</th>
+              <th scope="col">User</th>
+              <th scope="col">Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @activities.each do |activity| %>
+              <% fields = AdminActivity.field_labels(activity) %>
+              <tr>
+                <td class="whitespace-nowrap text-ink-soft"><%= time_label(activity.created_at, :datetime) %></td>
+                <td>
+                  <% if activity.owner %>
+                    <%= link_to_if activity.owner.is_viewable?(current_user), activity.owner.full_name, admin_user_path(activity.owner), class: "link-quiet" %>
+                  <% else %>
+                    <span class="text-ink-faint">Deleted admin</span>
+                  <% end %>
+                </td>
+                <td>
+                  <%= AdminActivity.label(activity) %>
+                  <% if fields.any? %>
+                    <span class="table-sub">Changed: <%= fields.to_sentence %></span>
+                  <% end %>
+                </td>
+                <td>
+                  <% if activity.trackable %>
+                    <%= link_to activity.trackable.full_name, admin_user_path(activity.trackable), class: "link-quiet font-medium" %>
+                    <span class="table-sub mono"><%= activity.trackable.p_id %></span>
+                  <% else %>
+                    <span class="text-ink-faint">Deleted user</span>
+                  <% end %>
+                </td>
+                <td class="min-w-56 break-words"><%= activity.parameters["reason"] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <% if @older_than %>
+        <p class="px-5 py-3 text-sm border-t border-hairline">
+          <%= link_to "Older changes", admin_audit_log_path(search: params[:search].presence, before: @older_than), class: "link" %>
+        </p>
+      <% end %>
+    <% elsif params[:search].present? %>
+      <%= empty_state("No changes match “#{params[:search]}”", body: "Search by the name, email or Weave ID of the user or the admin, or by the reason.", icon: :search) %>
+    <% else %>
+      <%= empty_state("No admin changes yet", body: "An edit to a user account shows here with its reason.", icon: :scroll_text) %>
+    <% end %>
+  <% end %>
+</div>

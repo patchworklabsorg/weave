@@ -65,6 +65,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "activities", force: :cascade do |t|
+    t.string "trackable_type"
+    t.bigint "trackable_id"
+    t.string "owner_type"
+    t.bigint "owner_id"
+    t.string "recipient_type"
+    t.bigint "recipient_id"
+    t.string "key", null: false
+    t.jsonb "parameters", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_type", "owner_id"], name: "index_activities_on_owner"
+    t.index ["trackable_type", "trackable_id"], name: "index_activities_on_trackable"
+  end
+
   create_table "addresses", force: :cascade do |t|
     t.string "type", default: "Address", null: false
     t.string "nickname"
@@ -1485,6 +1500,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.string "event", null: false
     t.text "object"
     t.bigint "impersonation_id"
+    t.string "ip"
+    t.string "user_agent"
     t.index ["impersonation_id"], name: "index_versions_on_impersonation_id"
     t.index ["item_type", "item_id"], name: "index_versions_on_item_type_and_item_id"
   end

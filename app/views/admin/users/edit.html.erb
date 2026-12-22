@@ -153,6 +153,17 @@
       </section>
     <% end %>
 
+    <section class="card">
+      <div class="card-body">
+        <div class="field-group">
+          <%= label_tag :reason, "Reason for this change", class: "field-label" %>
+          <%= text_area_tag :reason, params[:reason], rows: 2, required: true, maxlength: AdminActivity::REASON_MAX_LENGTH, class: "field",
+                aria: { describedby: "reason_hint" } %>
+          <p class="field-hint" id="reason_hint">Admins see it in the audit log. The user sees which fields changed, but not the reason. Do not write names or contact details: the reason stays after the account is deleted.</p>
+        </div>
+      </div>
+    </section>
+
     <div class="form-actions">
       <%= link_to "Cancel", admin_user_path(@user), class: "btn btn-secondary" %>
       <%= form.submit "Save changes", class: "btn btn-primary" %>

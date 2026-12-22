@@ -107,6 +107,13 @@ class User < ApplicationRecord
   has_paper_trail
   has_secure_password
 
+  # What admins did to this account, with the reason (see AdminActivity), and
+  # what this user did as an admin. The events are audit records: they stay
+  # when the account is deleted, without the link to the person.
+  include PublicActivity::Common
+  has_many :activities, class_name: "PublicActivity::Activity", as: :trackable, dependent: :nullify
+  has_many :owned_activities, class_name: "PublicActivity::Activity", as: :owner, dependent: :nullify
+
   has_many :visits, class_name: "Ahoy::Visit", dependent: :destroy
   has_many :user_sessions, class_name: "User::Session", dependent: :destroy
   has_many :magic_links, class_name: "User::MagicLink", dependent: :destroy
@@ -481,6 +488,14 @@ class User < ApplicationRecord
 
     # Cannot impersonate other admins or higher
     !admin?
+  end
+
+  # The users that is_viewable? allows, as a scope. Keep the two the same.
+  def self.viewable_by(viewer)
+    return all if viewer.owner?
+
+    below = User.roles.select { |_name, rank| viewer.admin? && rank < User.roles.fetch(viewer.role) }.keys
+    where(role: below).or(where(id: viewer.id))
   end
 
   def is_viewable?(viewer)

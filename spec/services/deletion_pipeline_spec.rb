@@ -117,11 +117,28 @@ RSpec.describe DeletionPipeline do
   end
 
   it "clears the user from PaperTrail rows they authored" do
-    PaperTrail.request(whodunnit: user.id.to_s) { create(:group).update!(name: "Renamed") }
+    PaperTrail.request(whodunnit: user.id.to_s, controller_info: { ip: "203.0.113.7", user_agent: "Firefox" }) do
+      create(:group).update!(name: "Renamed")
+    end
 
     described_class.run!(request)
 
     expect(PaperTrail::Version.where(whodunnit: user.id.to_s)).not_to exist
+    expect(PaperTrail::Version.where(ip: "203.0.113.7").or(PaperTrail::Version.where(user_agent: "Firefox"))).not_to exist
+  end
+
+  it "clears the request origin of a person without an account from the kept verification versions" do
+    verification = create(:verification, :verified, user:)
+    PaperTrail.request(whodunnit: nil, controller_info: { ip: "203.0.113.9", user_agent: "Guardian phone" }) do
+      verification.update!(updated_at: 1.minute.from_now)
+    end
+    versions = PaperTrail::Version.where(item_type: "Verification", item_id: verification.id)
+    expect(versions.where(ip: "203.0.113.9")).to exist
+
+    described_class.run!(request)
+
+    expect(versions).to exist
+    expect(versions.where.not(ip: nil).or(versions.where.not(user_agent: nil))).not_to exist
   end
 
   it "scrubs the PaperTrail rows of records the member deleted earlier" do
