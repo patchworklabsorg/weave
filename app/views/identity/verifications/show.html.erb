@@ -17,7 +17,7 @@
     <div class="page-lede flex flex-wrap items-center gap-1.5">
       <% if @user %>
         <span>
-          <% if current_user.admin? %><%= link_to @user.full_name, admin_user_path(@user), class: "link-quiet" %><% else %><%= @user.full_name %><% end %>
+          <% if admin_policy(@user).show? %><%= link_to @user.full_name, admin_user_path(@user), class: "link-quiet" %><% else %><%= @user.full_name %><% end %>
           (<span class="mono"><%= @user.p_id %></span>)
         </span>
         <%= badge(@user.minor? ? "under 18" : "18 or older", tone: @user.minor? ? :orchid : :neutral) %>
@@ -90,7 +90,7 @@
         <% end %>
         <%= dl_row "Document", @verification.document_type ? t("verification.page.document_types.#{@verification.document_type}", default: @verification.document_type.humanize) : "none" %>
         <%= dl_row "Image" do %><% if @verification.document_stored? %>stored, encrypted<% elsif @verification.document_purged_at %>purged <%= time_label(@verification.document_purged_at) %><% else %>none<% end %><% end %>
-        <% if @verification.knot && current_user.identity_team && current_user.admin? %>
+        <% if @verification.knot && admin_policy(@verification.knot).show? %>
           <%= dl_row("Knot") do %>
             <span class="flex flex-wrap items-center gap-2">
               <%= link_to @verification.knot.public_id, admin_knot_path(@verification.knot), class: "link mono" %>

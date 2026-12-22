@@ -1,7 +1,7 @@
 <% content_for :title, "Groups" %>
 
 <%= page_header("Groups", lede: "Sets of users. Groups will control who can use each OAuth app.") do %>
-  <% if current_user.superadmin? %>
+  <%= admin_tool Group, :create? do %>
     <%= link_to new_admin_group_path, class: "btn btn-primary" do %><%= icon(:plus) %>New group<% end %>
   <% end %>
 <% end %>
@@ -55,7 +55,7 @@
       <%= empty_state("No groups match “#{params[:search]}”", body: "Search by name, slug or description.", icon: :search) %>
     <% else %>
       <%= empty_state("No groups yet", body: "Create a group to give a set of users access to an app.", icon: :users) do %>
-        <% if current_user.superadmin? %>
+        <%= admin_tool Group, :create? do %>
           <%= link_to new_admin_group_path, class: "btn btn-secondary" do %><%= icon(:plus) %>New group<% end %>
         <% end %>
       <% end %>

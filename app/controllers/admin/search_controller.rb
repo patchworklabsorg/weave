@@ -10,6 +10,8 @@
 # For a Selvage moderator, each user found also gives an "Open in Selvage"
 # action (see SelvageLink).
 class Admin::SearchController < Admin::BaseController
+  before_action { authorize :page, :search? }
+
   LIMIT = 5
 
   def index
@@ -39,20 +41,17 @@ class Admin::SearchController < Admin::BaseController
   end
 
   def users(query)
-    Admin::UserPolicy::Scope.new(current_user, User).resolve.search(query)
-                            .order(:first_name, :last_name).limit(LIMIT).to_a
+    policy_scope(User).search(query).order(:first_name, :last_name).limit(LIMIT).to_a
   end
 
   def groups(term)
-    Admin::RecordPolicy::Scope.new(current_user, Group).resolve
-                              .where("name ILIKE :t OR slug ILIKE :t", t: term)
-                              .order(:name).limit(LIMIT).map { |group| group_result(group) }
+    policy_scope(Group).where("name ILIKE :t OR slug ILIKE :t", t: term)
+                       .order(:name).limit(LIMIT).map { |group| group_result(group) }
   end
 
   def applications(term)
-    Admin::RecordPolicy::Scope.new(current_user, Doorkeeper::Application).resolve
-                              .where("name ILIKE :t OR uid ILIKE :t", t: term)
-                              .order(:name).limit(LIMIT).map { |application| application_result(application) }
+    policy_scope(Doorkeeper::Application).where("name ILIKE :t OR uid ILIKE :t", t: term)
+                                         .order(:name).limit(LIMIT).map { |application| application_result(application) }
   end
 
   def user_result(user)

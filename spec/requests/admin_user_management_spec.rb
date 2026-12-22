@@ -3,7 +3,7 @@
 require "rails_helper"
 
 # What each admin tier may do to which users through /admin/users. Roles rank
-# user < admin < superadmin < owner; see UserAdminPermissions for the rules.
+# user < admin < superadmin < owner; see Admin::UserPolicy for the rules.
 #
 # Before these rules, any admin could edit anyone: change an owner's email to
 # an address they control, request a magic link for it, and sign in as the

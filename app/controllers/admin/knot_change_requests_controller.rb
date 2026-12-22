@@ -5,6 +5,7 @@
 # for a grant override, else an identity team member.
 class Admin::KnotChangeRequestsController < Admin::BaseController
   before_action :set_request
+  before_action { authorize @request }
 
   def sign_off
     result = KnotChanges.sign_off(@request, by: current_user)
@@ -28,6 +29,14 @@ class Admin::KnotChangeRequestsController < Admin::BaseController
 
   def set_request
     @request = KnotChangeRequest.find_by_public_param!(params[:id])
+  end
+
+  def refusal(query)
+    if query == :sign_off?
+      [admin_knots_path, "Not signed off: #{KnotChanges::SIGN_OFF_REFUSED}"]
+    else
+      [admin_knots_path, "Not declined: #{KnotChanges::DECLINE_REFUSED}"]
+    end
   end
 
 end

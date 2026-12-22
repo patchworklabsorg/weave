@@ -15,10 +15,10 @@ class Admin::PatchesController < Admin::BaseController
   keyboard_hint :list, only: :index
 
   before_action :set_patch, only: [:show, :edit, :update]
-  before_action :require_superadmin, except: [:index, :show]
+  before_action { authorize @patch || Patch }
 
   def index
-    @patches = Patch.order(:name)
+    @patches = policy_scope(Patch).order(:name)
     @application_counts = Doorkeeper::Application.where.not(patch_id: nil).group(:patch_id).count
   end
 
@@ -27,7 +27,7 @@ class Admin::PatchesController < Admin::BaseController
     @leads = RoleGrants.assignments("patch_lead").where(scope: @patch.slug).includes(:granted_by).to_a
     @roles = @patch.roles.includes(assignments: :assignee).order(:key)
     # Only a manual group can hold a patch role (see PatchRoleAssignment).
-    @groups = Group.manual.order(:name) if current_user.superadmin?
+    @groups = Group.manual.order(:name) if policy(@patch).manage_roles?
   end
 
   def new
@@ -65,10 +65,6 @@ class Admin::PatchesController < Admin::BaseController
     params.require(:patch).permit(:name, :slug, :description)
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_patches_path, alert: "Only a superadmin can change patches."
-  end
+  def refusal(_query) = [admin_patches_path, "Only a superadmin can change patches."]
 
 end

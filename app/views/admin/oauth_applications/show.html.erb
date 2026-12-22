@@ -23,7 +23,7 @@
       <% end %>
     </div>
   </div>
-  <% if current_user.superadmin? %>
+  <%= admin_tool @application, :update? do %>
     <div class="page-actions">
       <%= link_to edit_admin_oauth_application_path(@application), class: "btn btn-primary" do %><%= icon(:pencil) %>Edit<% end %>
     </div>
@@ -79,7 +79,7 @@
   <div class="card">
     <div class="card-header">
       <h2 class="card-title">Credentials</h2>
-      <% if current_user.superadmin? && @application.confidential? %>
+      <% if admin_policy(@application).regenerate_secret? && @application.confidential? %>
         <%= form_with url: regenerate_secret_admin_oauth_application_path(@application), method: :patch, local: true,
               data: { turbo: false, controller: "confirm-submit", action: "submit->confirm-submit#submit",
                       confirm_submit_message_value: "Regenerate the client secret? The old secret stops working at once, and the app cannot sign users in until it has the new one." },
@@ -139,7 +139,7 @@
           <p class="card-lede">Everyone who can sign in to Weave can use this app.</p>
         <% end %>
       </div>
-      <% if current_user.superadmin? %>
+      <%= admin_tool @application, :manage_access? do %>
         <% if AppAccess.restricted?(@application) %>
           <%= button_to "Open to everyone", access_policy_admin_oauth_application_path(@application),
               method: :patch, params: { access_policy: "everyone" }, class: "btn btn-secondary",
@@ -167,7 +167,7 @@
                   <span class="record-meta"><%= grant.grantee.email %></span>
                 <% end %>
               </div>
-              <% if current_user.superadmin? %>
+              <%= admin_tool @application, :manage_access? do %>
                 <div class="record-actions">
                   <%= button_to "Remove", admin_oauth_application_access_grant_path(@application, grant), method: :delete,
                       class: "btn btn-danger btn-sm",
@@ -190,7 +190,7 @@
               This app is opted out: users who have not accepted the Code of Conduct can use it.
             <% end %>
           </div>
-          <% if current_user.superadmin? %>
+          <%= admin_tool @application, :manage_access? do %>
             <div class="record-actions">
               <% if @application.requires_code_of_conduct %>
                 <%= button_to "Opt out of the Code of Conduct", code_of_conduct_admin_oauth_application_path(@application),
@@ -213,7 +213,7 @@
               This app is opted out: members under 18 can use it without a parent or guardian's consent.
             <% end %>
           </div>
-          <% if current_user.superadmin? %>
+          <%= admin_tool @application, :manage_access? do %>
             <div class="record-actions">
               <% if @application.requires_guardian_consent %>
                 <%= button_to "Opt out of guardian consent", guardian_consent_admin_oauth_application_path(@application),
@@ -236,7 +236,7 @@
               This app does not require identity verification. Require it only for apps that give program resources (compute, servers, grant money).
             <% end %>
           </div>
-          <% if current_user.superadmin? %>
+          <%= admin_tool @application, :manage_access? do %>
             <div class="record-actions">
               <% if @application.requires_verification %>
                 <%= button_to "Stop requiring verification", verification_admin_oauth_application_path(@application),
@@ -260,7 +260,7 @@
               Members can't ask for access. Choose a manual group that has access to the app to let members ask its managers.
             <% end %>
           </div>
-          <% if current_user.superadmin? %>
+          <%= admin_tool @application, :manage_access? do %>
             <div class="record-actions">
               <%= form_with url: access_request_group_admin_oauth_application_path(@application), method: :patch, local: true, class: "flex flex-wrap items-end gap-2" do |form| %>
                 <div class="field-group">
@@ -283,7 +283,7 @@
               The <code class="code-chip">email</code> claim is the user's primary address. Set email domains for an app such as Google Workspace, which must get the user's address on its own domains.
             <% end %>
           </div>
-          <% if current_user.superadmin? %>
+          <%= admin_tool @application, :manage_access? do %>
             <div class="record-actions">
               <%= form_with url: email_domains_admin_oauth_application_path(@application), method: :patch, local: true, class: "flex flex-wrap items-end gap-2" do |form| %>
                 <div class="field-group">
@@ -298,7 +298,7 @@
         </div>
       </div>
 
-      <% if current_user.superadmin? %>
+      <%= admin_tool @application, :manage_access? do %>
         <div class="well grid grid-cols-1 md:grid-cols-2 gap-4">
           <%= form_with scope: :access_grant, url: admin_oauth_application_access_grants_path(@application), local: true,
               class: "flex items-end gap-2" do |form| %>
@@ -345,7 +345,7 @@
                   <p class="mt-1 text-sm text-ink-soft"><%= role.description %></p>
                 <% end %>
               </div>
-              <% if current_user.superadmin? %>
+              <%= admin_tool @application, :manage_roles? do %>
                 <%= button_to "Delete role", admin_oauth_application_role_path(@application, role), method: :delete,
                     class: "btn btn-danger btn-sm",
                     data: { turbo_confirm: "Delete the #{role.name} role? Everyone loses it." } %>
@@ -366,7 +366,7 @@
                         <span class="record-meta"><%= assignment.assignee.email %></span>
                       <% end %>
                     </div>
-                    <% if current_user.superadmin? %>
+                    <%= admin_tool @application, :manage_roles? do %>
                       <div class="record-actions">
                         <%= button_to "Remove", admin_oauth_application_role_assignment_path(@application, role, assignment), method: :delete,
                             class: "btn btn-danger btn-sm",
@@ -380,7 +380,7 @@
               <p class="text-sm text-ink-faint">Nobody has this role.</p>
             <% end %>
 
-            <% if current_user.superadmin? %>
+            <%= admin_tool @application, :manage_roles? do %>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <%= form_with scope: :assignment, url: admin_oauth_application_role_assignments_path(@application, role), local: true,
                     class: "flex items-end gap-2" do |form| %>
@@ -407,7 +407,7 @@
         <p class="text-sm text-ink-faint">This app has no roles.</p>
       <% end %>
 
-      <% if current_user.superadmin? %>
+      <%= admin_tool @application, :manage_roles? do %>
         <div>
           <%= form_with scope: :role, url: admin_oauth_application_roles_path(@application), local: true,
               class: "flex flex-col md:flex-row md:items-end gap-3" do |form| %>
@@ -439,7 +439,7 @@
         <h2 class="card-title">Session revoker</h2>
         <p class="card-lede">Tells the app to end a member's session when the member loses access.</p>
       </div>
-      <%= link_to @revoker ? "Settings and call log" : "Set up", admin_oauth_application_revoker_path(@application), class: "btn btn-secondary btn-sm" if @revoker || current_user.superadmin? %>
+      <%= link_to @revoker ? "Settings and call log" : "Set up", admin_oauth_application_revoker_path(@application), class: "btn btn-secondary btn-sm" if @revoker || admin_policy(@application).manage_revoker? %>
     </div>
     <div class="card-body">
       <% if @revoker %>

@@ -3,6 +3,8 @@
 class Admin::DashboardController < Admin::BaseController
   keyboard_hint :list, only: :index
 
+  before_action { authorize :page, :dashboard? }
+
   def index
     # Admin dashboard stats
     @users_count = User.count
@@ -10,9 +12,6 @@ class Admin::DashboardController < Admin::BaseController
     @admin_count = User.admin.count
 
   end
-
-  private
-
 
 
 end

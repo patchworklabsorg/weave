@@ -9,15 +9,11 @@
 class Admin::KnotsController < Admin::BaseController
   keyboard_hint :list, only: :index
 
-  before_action :require_identity_team, except: :index
-  before_action :require_signer, only: :index
   before_action :set_knot, except: :index
+  before_action { authorize @knot || Knot }
 
   def index
-    requests = KnotChangeRequest.includes(:knot, :requested_by, :verification).order(:created_at)
-    @requests = requests.select do |request|
-      KnotChanges.can_sign_off?(request, current_user) || request.requested_by_id == current_user.id
-    end
+    @requests = policy_scope(KnotChangeRequest.includes(:knot, :requested_by, :verification).order(:created_at))
     @blacklisted_count = Knot.where(blacklisted: true).count if current_user.identity_team
     @knot_reviews = Verification.knot_review_open.includes(:user).order(:call_scheduled_for) if current_user.identity_team
   end
@@ -51,19 +47,6 @@ class Admin::KnotsController < Admin::BaseController
     @knot = Knot.find_by_public_param!(params[:id])
   end
 
-  def require_identity_team
-    return if current_user.identity_team
-
-    redirect_to admin_root_path, alert: "Only the identity team can open this page."
-  end
-
-  def require_signer
-    return if current_user.identity_team || current_user.is_board
-    return if KnotGrants.any_patch_lead?(current_user)
-
-    redirect_to admin_root_path, alert: "Only the identity team, the board and patch leads can open this page."
-  end
-
   def redirect_with(result, notice)
     if result.success?
       redirect_to admin_knot_path(@knot), notice:
@@ -73,5 +56,13 @@ class Admin::KnotsController < Admin::BaseController
   end
 
   def error_text(errors) = errors.map { |key, message| key == :base ? message : "#{key.to_s.humanize} #{message}" }.join(". ")
+
+  def refusal(query)
+    if query == :index?
+      [admin_root_path, "Only the identity team, the board and patch leads can open this page."]
+    else
+      [admin_root_path, "Only the identity team can open this page."]
+    end
+  end
 
 end

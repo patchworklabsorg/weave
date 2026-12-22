@@ -4,11 +4,10 @@
 # exists in plain text only in the response that creates it: `create` renders
 # it and never redirects.
 class Admin::ServiceKeysController < Admin::BaseController
-  include RequiresServiceSuperadmin
-
   before_action :set_service
   before_action :set_key, only: [:show, :edit, :update, :destroy, :revoke, :deprecate, :activate]
-  before_action :require_service_superadmin, except: [:index, :show]
+  before_action(only: [:index, :show]) { authorize @service, :show? }
+  before_action(except: [:index, :show]) { authorize @service, :manage? }
 
   # The keys are listed on the service page.
   def index
@@ -85,5 +84,7 @@ class Admin::ServiceKeysController < Admin::BaseController
     permitted[:expires_at] = form_time(permitted[:expires_at]) if permitted.key?(:expires_at)
     permitted
   end
+
+  def refusal(_query) = [admin_service_path(@service), "Only a superadmin can change services, API keys and webhooks."]
 
 end

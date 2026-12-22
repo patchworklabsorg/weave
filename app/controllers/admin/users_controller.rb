@@ -8,17 +8,17 @@ class Admin::UsersController < Admin::BaseController
   SENSITIVE_FIELDS = %i[legal_first_name legal_last_name phone_number birthday].freeze
 
   before_action :set_user, only: [:show, :edit, :update, :impersonate, :regen_pid, :invite_to_slack, :code_of_conduct_exemption]
-  before_action :ensure_can_view_user, only: [:show]
-  before_action :ensure_can_manage_user, only: [:edit, :update, :regen_pid]
-  before_action :ensure_can_impersonate, only: [:impersonate]
   before_action :ensure_not_already_impersonating, only: [:impersonate]
-  before_action :require_superadmin, only: [:regen_pid, :code_of_conduct_exemption]
+  before_action(except: [:stop_impersonating]) { authorize @user || User }
   before_action :require_reason, only: [:regen_pid, :code_of_conduct_exemption]
   skip_before_action :authenticate_user!, only: [:stop_impersonating]
   skip_before_action :require_admin, only: [:stop_impersonating]
-  helper_method :admin_permissions_for, :glass_broken?, :open_access
+  # The signed-in user is the impersonated member here, and anyone may stop.
+  skip_after_action :verify_authorized, only: [:stop_impersonating]
+  helper_method :glass_broken?, :open_access
 
   def index
+    # Everyone, also the users whose page this admin may not open.
     @users = User.all
 
     @users = @users.search(params[:search]) if params[:search].present?
@@ -77,26 +77,17 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def impersonate
-    Rails.logger.info "Attempting to impersonate user #{@user.id} as admin #{current_user.id}"
+    impersonation = Impersonation.start!(admin: current_user, user: @user, request: request)
+    session[:admin_id] = current_user.id
+    session[:user_id] = @user.id
+    session[:impersonation_id] = impersonation.id
+    Rails.logger.info "Admin #{session[:admin_id]} impersonates user #{session[:user_id]}"
 
-    if @user.is_impersonatable?(current_user)
-      Rails.logger.info "Impersonation allowed, setting session variables"
-      impersonation = Impersonation.start!(admin: current_user, user: @user, request: request)
-      session[:admin_id] = current_user.id
-      session[:user_id] = @user.id
-      session[:impersonation_id] = impersonation.id
-      Rails.logger.info "Session set: admin_id=#{session[:admin_id]}, user_id=#{session[:user_id]}"
+    # Clear the current_user cache to force reload
+    @current_user = nil
 
-      # Clear the current_user cache to force reload
-      @current_user = nil
-
-      flash[:notice] = "Now impersonating #{@user.full_name}"
-      redirect_to root_path
-    else
-      Rails.logger.warn "Impersonation denied for user #{@user.id} by admin #{current_user.id}"
-      Impersonation.start!(admin: current_user, user: @user, request: request, denied: true)
-      redirect_to admin_users_path, alert: "Cannot impersonate this user"
-    end
+    flash[:notice] = "Now impersonating #{@user.full_name}"
+    redirect_to root_path
   end
 
   def stop_impersonating
@@ -158,13 +149,6 @@ class Admin::UsersController < Admin::BaseController
 
   private
 
-  def ensure_can_impersonate
-    return if current_user.superadmin? && current_user.can_impersonate?
-
-    Impersonation.start!(admin: current_user, user: @user, request: request, denied: true)
-    redirect_to admin_users_path, alert: "You don't have permission to impersonate users"
-  end
-
   def ensure_not_already_impersonating
     return unless impersonating?
 
@@ -206,12 +190,6 @@ class Admin::UsersController < Admin::BaseController
     @user = User.find_by!(p_id: params[:id])
   end
 
-  def require_superadmin
-    return if current_user&.superadmin?
-
-    redirect_to admin_users_path, alert: "Only superadmins can perform this action"
-  end
-
   # The admin may see @user's sensitive details now: their own, or a member's
   # after a manual break-glass in the last day.
   def glass_broken? = @user == current_user || open_access.present?
@@ -235,22 +213,6 @@ class Admin::UsersController < Admin::BaseController
   # through with the field.
   def sensitive_field?(key) = SENSITIVE_FIELDS.include?(key.to_s[/\A[^(]*/].to_sym)
 
-  def admin_permissions_for(user)
-    UserAdminPermissions.new(current_user, user)
-  end
-
-  def ensure_can_view_user
-    return if admin_permissions_for(@user).view?
-
-    redirect_to admin_users_path, alert: "You don't have permission to view this user"
-  end
-
-  def ensure_can_manage_user
-    return if admin_permissions_for(@user).manage?
-
-    redirect_to admin_users_path, alert: "You can only manage users below your own access level"
-  end
-
   # Fields any admin who may manage the target can set. Role and password are
   # deliberately absent: see assign_privileged_attributes.
   def user_params
@@ -268,12 +230,12 @@ class Admin::UsersController < Admin::BaseController
   end
 
   # Role and password are read outside the permit list because what may be
-  # assigned depends on who is acting on whom (UserAdminPermissions). A request
+  # assigned depends on who is acting on whom (Admin::UserPolicy). A request
   # asking for more than that is rejected as a whole rather than partly applied.
   # Returns false, with errors on @user, when rejected.
   def assign_privileged_attributes
     submitted = params.require(:user)
-    permissions = admin_permissions_for(@user)
+    permissions = policy(@user)
     requested_role = submitted[:role]
 
     if submitted.key?(:role) && requested_role.to_s != @user.role
@@ -334,6 +296,29 @@ class Admin::UsersController < Admin::BaseController
     Rails.logger.warn "Admin #{current_user.id} was refused a #{attribute} change on user #{@user.id || 'new'}"
     @user.errors.add(attribute, message)
     false
+  end
+
+  # A refused impersonation is on the record too.
+  def user_not_authorized(error)
+    if error.query.to_sym == :impersonate?
+      Impersonation.start!(admin: current_user, user: @user, request: request, denied: true)
+    end
+    super
+  end
+
+  def refusal(query)
+    case query
+    when :show?
+      [admin_users_path, "You don't have permission to view this user"]
+    when :edit?, :update?
+      [admin_users_path, "You can only manage users below your own access level"]
+    when :impersonate?
+      [admin_users_path, policy(@user).may_impersonate? ? "Cannot impersonate this user" : "You don't have permission to impersonate users"]
+    when :regen_pid?
+      [admin_users_path, "Only an owner can replace a Weave ID, and only for users below their own access level"]
+    else
+      [admin_users_path, "Only superadmins can perform this action"]
+    end
   end
 
 end

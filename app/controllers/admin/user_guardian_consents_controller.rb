@@ -5,17 +5,13 @@
 # Recording and revoking decide who can use apps, so they are superadmin only.
 class Admin::UserGuardianConsentsController < Admin::BaseController
   before_action :set_user
-  before_action :ensure_can_manage_user
-  before_action :require_superadmin, only: [:create, :revoke, :verify]
+  before_action(only: :create) { authorize @user, :record_guardian_consent? }
+  before_action(only: :resend) { authorize @user, :resend_guardian_consent? }
+  before_action(only: [:revoke, :verify]) { authorize @user, :decide_guardian_consent? }
   before_action :set_consent, only: [:resend, :revoke, :verify]
 
   # Consent the guardian gave outside Weave, for example on a paper form.
   def create
-    if @user == current_user
-      redirect_to admin_user_path(@user), alert: "You can't record consent for your own account."
-      return
-    end
-
     result = GuardianConsentFlow.record_offline(
       @user,
       guardian_name: params[:guardian_name].to_s, guardian_email: params[:guardian_email].to_s,
@@ -69,16 +65,14 @@ class Admin::UserGuardianConsentsController < Admin::BaseController
     raise ActiveRecord::RecordNotFound unless @consent.user_id == @user.id
   end
 
-  def ensure_can_manage_user
-    return if UserAdminPermissions.new(current_user, @user).manage?
-
-    redirect_to admin_users_path, alert: "You can only manage users below your own access level"
-  end
-
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_user_path(@user), alert: "Only superadmins can perform this action"
+  def refusal(_query)
+    if !policy(@user).manage?
+      [admin_users_path, "You can only manage users below your own access level"]
+    elsif policy(@user).decide_guardian_consent?
+      [admin_user_path(@user), "You can't record consent for your own account."]
+    else
+      [admin_user_path(@user), "Only superadmins can perform this action"]
+    end
   end
 
 end

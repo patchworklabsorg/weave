@@ -6,6 +6,8 @@
 class Admin::FunderReportsController < Admin::BaseController
   keyboard_hint :list, only: :index
 
+  before_action { authorize :page, :funder_reports? }
+
   def index
     @profiles = FunderProfiles.all
   end

@@ -4,7 +4,7 @@
   <% end %>
 <% end %>
 <% content_for :title, "#{@application.name} session revoker" %>
-<% can_change = current_user.superadmin? %>
+<% can_change = admin_policy(@application).manage_revoker? %>
 <% saved = @revoker.persisted? %>
 
 <header class="page-header">

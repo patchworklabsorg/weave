@@ -56,9 +56,9 @@
             </div>
 
             <% identity_link = identity_home_link %>
-            <% if current_user.admin? || identity_link %>
+            <% if admin_policy(:page).dashboard? || identity_link %>
               <div class="menu-group">
-                <% if current_user.admin? %>
+                <%= admin_tool :page, :dashboard? do %>
                   <%= link_to admin_root_path, class: "menu-item", role: "menuitem" do %>
                     <%= icon(:layout_dashboard) %><span>Admin</span>
                   <% end %>

@@ -50,11 +50,11 @@ module RoleGrants
       return false if by.nil? || user.nil?
 
       case rule(key, action).rule
-      when "owner" then by.owner? && UserAdminPermissions.new(by, user).manage?
+      when "owner" then by.owner? && Admin::UserPolicy.new(by, user).manage?
       # The board role: any owner, for any person, other owners too. No peer
-      # rule (UserAdminPermissions#manage?).
+      # rule (Admin::UserPolicy#manage?).
       when "any_owner" then by.owner?
-      when "admin" then by.admin? && UserAdminPermissions.new(by, user).manage?
+      when "admin" then by.admin? && Admin::UserPolicy.new(by, user).manage?
       when "owner_or_identity_lead" then by.owner? || (by.identity_team && by.identity_lead)
       else false
       end

@@ -3,6 +3,8 @@
 # What admins did to user accounts, and why (see AdminActivity). An admin sees
 # only the events about users they may view.
 class Admin::AuditLogsController < Admin::BaseController
+  before_action { authorize :page, :audit_log? }
+
   PER_PAGE = 100
 
   def show

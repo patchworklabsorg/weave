@@ -44,9 +44,9 @@ module Weave
     config.credentials.content_path, config.credentials.key_path =
       CredentialsPaths.resolve(root: Rails.root, env: Rails.env, deployment: Weave.credentials_deployment)
 
-    config.mission_control.jobs.base_controller_class = "Admin::BaseController"
+    config.mission_control.jobs.base_controller_class = "Admin::EngineController"
     config.mission_control.jobs.http_basic_auth_enabled = false
-    config.audits1984.base_controller_class = "Admin::BaseController"
+    config.audits1984.base_controller_class = "Admin::EngineController"
     config.console1984.incinerate = false
     # Audit records write through their own connection pool. See
     # app/models/console_audit_record.rb.

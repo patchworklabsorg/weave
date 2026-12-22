@@ -90,13 +90,14 @@ module KnotGrants
       result.success? ? Result.new(grant: nil, errors: {}) : failure(result.errors)
     end
 
-    private
-
+    # The program's patch lead or an owner, never for themselves.
     def can_record?(by, program, user)
       return false if by.nil? || by == user
 
       by.owner? || patch_lead?(by, program)
     end
+
+    private
 
     def failure(errors) = Result.new(grant: nil, errors:)
 

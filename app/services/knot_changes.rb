@@ -24,6 +24,8 @@ module KnotChanges
   end
 
   NAME_CHANGE_EVIDENCE = %w[new_document change_of_name_record].freeze
+  SIGN_OFF_REFUSED = "A second, different person must sign off."
+  DECLINE_REFUSED = "Only the requester or a possible second signer can decline."
 
   class << self
     def request_blacklist(knot, by:, blacklisted:, reason:)
@@ -57,7 +59,7 @@ module KnotChanges
     end
 
     def sign_off(request, by:)
-      return failure(base: "A second, different person must sign off.") unless can_sign_off?(request, by)
+      return failure(base: SIGN_OFF_REFUSED) unless can_sign_off?(request, by)
 
       knot = request.knot
       errors = {}
@@ -87,7 +89,7 @@ module KnotChanges
     def decline(request, by:, reason:)
       reason = reason.to_s.strip
       unless can_sign_off?(request, by) || (by.present? && by.id == request.requested_by_id)
-        return failure(base: "Only the requester or a possible second signer can decline.")
+        return failure(base: DECLINE_REFUSED)
       end
       return failure(reason: "is required") if reason.blank?
 
