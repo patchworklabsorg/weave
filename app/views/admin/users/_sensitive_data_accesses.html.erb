@@ -1,0 +1,36 @@
+<%# Which staff saw this member's sensitive details (see SensitiveDataAccess). %>
+<section class="card card-flush" id="sensitive-data-accesses">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Access to sensitive details</h2>
+      <p class="card-lede">Staff who saw this member's sensitive details, and why. The latest 50.</p>
+    </div>
+  </div>
+  <% if accesses.any? %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Who</th>
+            <th>Reason</th>
+            <th>When</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% accesses.each do |access| %>
+            <tr>
+              <td><%= access.admin&.full_name || tag.span("A deleted user", class: "text-ink-faint") %></td>
+              <td class="break-words">
+                <%= access.reason %>
+                <% if access.automatic? %><%= badge "Automatic" %><% end %>
+              </td>
+              <td class="whitespace-nowrap text-ink-soft"><%= time_label(access.created_at, :datetime) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <%= empty_state "No staff member has seen this member's sensitive details.", icon: :eye_off %>
+  <% end %>
+</section>

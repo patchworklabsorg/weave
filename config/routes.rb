@@ -182,6 +182,7 @@
 #                   invite_to_slack_admin_user POST   /admin/users/:id/invite_to_slack(.:format)                                                        admin/users#invite_to_slack
 #         code_of_conduct_exemption_admin_user PATCH  /admin/users/:id/code_of_conduct_exemption(.:format)                                              admin/users#code_of_conduct_exemption
 #                     admin_user_impersonation GET    /admin/users/:user_id/impersonations/:id(.:format)                                                admin/user_impersonations#show
+#           admin_user_sensitive_data_accesses POST   /admin/users/:user_id/sensitive_data_accesses(.:format)                                           admin/user_sensitive_data_accesses#create
 #                admin_user_staging_test_state PATCH  /admin/users/:user_id/staging_test_state(.:format)                                                admin/staging_test_states#update
 #                                              PUT    /admin/users/:user_id/staging_test_state(.:format)                                                admin/staging_test_states#update
 #           resend_admin_user_guardian_consent POST   /admin/users/:user_id/guardian_consents/:id/resend(.:format)                                      admin/user_guardian_consents#resend
@@ -793,6 +794,8 @@ Rails.application.routes.draw do
           patch :code_of_conduct_exemption
         end
         resources :impersonations, controller: "user_impersonations", only: [:show]
+        # Break-glass for the sensitive details (see SensitiveDataAccess).
+        resources :sensitive_data_accesses, controller: "user_sensitive_data_accesses", only: [:create]
 
         # Staging only: set a test state (see StagingTestStates).
         resource :staging_test_state, only: [:update]

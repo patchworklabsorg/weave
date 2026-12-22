@@ -118,6 +118,7 @@ After migrations, always run: `bundle exec annotaterb models`
 ### Security Considerations
 - All user passwords use BCrypt hashing
 - Sensitive data encrypted with Lockbox
+- Admins see a member's legal name, birthday, phone number, guardian contact and session locations only after a break-glass with a reason (`SensitiveDataAccess`, `docs/SENSITIVE_DETAILS.md`). Gate a new sensitive field in the admin panel the same way
 - Rate limiting via Rack::Attack (configured in `config/initializers/rack_attack.rb`)
 - OAuth redirect URIs are strictly validated
 

@@ -1,7 +1,7 @@
 <% content_for :title, @user.full_name %>
 <% role_tone = @user.superadmin? ? :grape : (@user.admin? ? :violet : :neutral) %>
 
-<% if @user.birthday.present? && @user.birthday.month == Date.current.month && @user.birthday.day == Date.current.day %>
+<% if glass_broken? && @user.birthday.present? && @user.birthday.month == Date.current.month && @user.birthday.day == Date.current.day %>
   <div class="callout callout-grape mb-6">
     <%= icon(:cake, size: 18) %>
     <div class="callout-body">
@@ -45,6 +45,8 @@
 </header>
 
 <div class="space-y-6">
+  <%= render "sensitive_data_gate", user: @user, access: open_access %>
+
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
     <div class="card stat">
       <span class="stat-label">Total sessions</span>
@@ -68,14 +70,17 @@
       <div class="card-body">
         <dl class="dl">
           <%= dl_row "Preferred name", @user.full_name %>
-          <% if @user.legal_name? %>
+          <% if glass_broken? && @user.legal_name? %>
             <%= dl_row "Legal name", @user.legal_full_name %>
           <% end %>
           <%= dl_row "Email", @user.email %>
           <% if @user.pronouns.present? %>
             <%= dl_row "Pronouns", @user.pronouns %>
           <% end %>
-          <% if @user.birthday.present? %>
+          <% if glass_broken? && @user.phone_number.present? %>
+            <%= dl_row "Phone", @user.phone_number %>
+          <% end %>
+          <% if glass_broken? && @user.birthday.present? %>
             <%= dl_row "Birthday" do %><%= time_label(@user.birthday) %><% end %>
           <% end %>
           <% if @user.referral_source.present? || @user.referral_source_detail.present? %>
@@ -309,7 +314,7 @@
 
   <%= render "thread_count", user: @user %>
 
-  <% session_map_data = @user.user_sessions.filter_map(&:map_data) %>
+  <% session_map_data = glass_broken? ? @user.user_sessions.includes(:impersonated_by).filter_map(&:map_data) : [] %>
   <% if session_map_data.any? %>
     <section class="card">
       <div class="card-header">
@@ -334,13 +339,15 @@
 
   <%= render "admin/users/impersonations", impersonations: @impersonations, action_counts: @impersonation_action_counts %>
 
+  <%= render "sensitive_data_accesses", accesses: @sensitive_data_accesses %>
+
   <%= render "admin/users/shipping_address_reads", reads: @shipping_address_reads %>
 
   <section class="card card-flush">
     <div class="card-header">
       <div>
         <h2 class="card-title">Sessions</h2>
-        <p class="card-lede">Browser fingerprint and device information for this user's sessions</p>
+        <p class="card-lede">Device information for this user's sessions<%= ". The location and the browser fingerprint are hidden" unless glass_broken? %>.</p>
       </div>
     </div>
     <% if @user.user_sessions.any? %>
@@ -351,10 +358,10 @@
               <th>Status</th>
               <th>Device</th>
               <th>OS</th>
-              <th>Location</th>
+              <% if glass_broken? %><th>Location</th><% end %>
               <th>Created</th>
               <th>Last seen</th>
-              <th>Fingerprint</th>
+              <% if glass_broken? %><th>Fingerprint</th><% end %>
             </tr>
           </thead>
           <tbody>
@@ -372,26 +379,30 @@
                 </td>
                 <td><%= session.device_info || "Unknown" %></td>
                 <td class="text-ink-soft"><%= session.os_info || "Unknown" %></td>
-                <td class="text-ink-soft">
-                  <%= session.ip || "Unknown" %>
-                  <% if session.latitude.present? && session.longitude.present? %>
-                    <span class="table-sub"><%= session.location_name %></span>
-                  <% end %>
-                  <% if session.timezone.present? %>
-                    <span class="table-sub"><%= session.timezone %></span>
-                  <% end %>
-                </td>
+                <% if glass_broken? %>
+                  <td class="text-ink-soft">
+                    <%= session.ip || "Unknown" %>
+                    <% if session.latitude.present? && session.longitude.present? %>
+                      <span class="table-sub"><%= session.location_name %></span>
+                    <% end %>
+                    <% if session.timezone.present? %>
+                      <span class="table-sub"><%= session.timezone %></span>
+                    <% end %>
+                  </td>
+                <% end %>
                 <td class="whitespace-nowrap text-ink-soft"><%= time_label(session.created_at, :datetime) %></td>
                 <td class="whitespace-nowrap text-ink-soft">
                   <%= time_label(session.last_seen_at, :relative) || "Never" %>
                 </td>
-                <td>
-                  <% if session.fingerprint %>
-                    <span class="mono truncate block w-24 text-ink-soft" title="<%= session.fingerprint %>"><%= session.fingerprint %></span>
-                  <% else %>
-                    <span class="text-ink-faint">Unknown</span>
-                  <% end %>
-                </td>
+                <% if glass_broken? %>
+                  <td>
+                    <% if session.fingerprint %>
+                      <span class="mono truncate block w-24 text-ink-soft" title="<%= session.fingerprint %>"><%= session.fingerprint %></span>
+                    <% else %>
+                      <span class="text-ink-faint">Unknown</span>
+                    <% end %>
+                  </td>
+                <% end %>
               </tr>
             <% end %>
           </tbody>

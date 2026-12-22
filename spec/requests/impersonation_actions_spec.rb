@@ -59,14 +59,14 @@ RSpec.describe "Impersonation actions", type: :request do
       impersonation = impersonate
 
       patch update_profile_path, params: {
-        user: { first_name: "Grace", email: "new@example.com", password: "hunter2hunter2" },
+        user: { first_name: "Grace", email: "new@example.com", password: "hunter2hunter2", birthday: "1990-02-03", phone_number: "8025550123" },
         cropped_image_data: "data:image/png;base64,#{'A' * 5_000}",
         token: "secret-token",
         note: "B" * 1_000
       }
 
       stored = impersonation.actions.last.params.to_json
-      expect(stored).not_to include("new@example.com", "hunter2hunter2", "secret-token", "AAAA")
+      expect(stored).not_to include("new@example.com", "hunter2hunter2", "secret-token", "AAAA", "1990-02-03", "8025550123")
       expect(stored).to include("[FILTERED]", "Grace")
       expect(impersonation.actions.last.params["note"].length).to eq(RecordsImpersonationActions::MAX_VALUE_LENGTH)
     end

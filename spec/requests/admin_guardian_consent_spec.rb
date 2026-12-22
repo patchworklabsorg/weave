@@ -17,7 +17,7 @@ RSpec.describe "Admin guardian consent", type: :request do
 
     get admin_user_path(member)
 
-    expect(response.body).to include("Guardian consent", "grace@example.org", "Send the request again")
+    expect(response.body).to include("Guardian consent", "Requested from the guardian", "Send the request again")
     expect(response.body).not_to include("Record consent given offline")
   end
 

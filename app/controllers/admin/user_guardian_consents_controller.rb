@@ -30,7 +30,7 @@ class Admin::UserGuardianConsentsController < Admin::BaseController
 
   def resend
     if GuardianConsentFlow.resend(@consent)
-      redirect_to admin_user_path(@user), notice: "Sent the consent request to #{@consent.guardian_email} again."
+      redirect_to admin_user_path(@user), notice: "Sent the consent request to the guardian again."
     else
       redirect_to admin_user_path(@user), alert: "The request was sent a few minutes ago, or it is no longer pending."
     end

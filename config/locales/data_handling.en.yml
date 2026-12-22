@@ -11,6 +11,10 @@ en:
       intro: "You can get a copy of your data, or ask us to delete your account."
       export: "Get a copy of your data"
       delete: "Delete your account"
+    staff_access:
+      title: "Staff access to your details"
+      intro: "We record each time staff see your legal name, birthday, phone number, guardian contact, or session locations. This list has the latest 10."
+      none: "No staff member has seen these details since we started this record."
     takeout:
       title: "Get a copy of your data"
       intro: "We put your data in one JSON file. When it is ready, we send you an email. You sign in to download it."

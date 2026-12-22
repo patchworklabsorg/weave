@@ -25,7 +25,9 @@ module RecordsImpersonationActions
   MAX_VALUE_LENGTH = 200
   # The OAuth code and PKCE verifier are matched exactly: a plain :code would
   # also hide fields like accept_code_of_conduct.
-  EXTRA_FILTERS = [:cropped_image_data, :fingerprint, /\A(code|code_verifier)\z/].freeze
+  # The birthday, phone number and guardian name are sensitive details, which
+  # the admin panel shows only after a break-glass (see SensitiveDataAccess).
+  EXTRA_FILTERS = [:cropped_image_data, :fingerprint, :birthday, :phone_number, :guardian_name, /\A(code|code_verifier)\z/].freeze
   DROPPED_PARAMS = %w[controller action format authenticity_token].freeze
 
   included do

@@ -1,0 +1,30 @@
+<%# The break-glass form for a member's sensitive details, or until when this
+    admin can see them (see SensitiveDataAccess). Nothing on your own page. %>
+<% if access %>
+  <div class="callout callout-info" id="sensitive-details">
+    <%= icon(:eye, size: 18) %>
+    <div class="callout-body">
+      <p>You can see this member's sensitive details until <%= time_label(access.expires_at, :datetime) %>. This access is recorded.</p>
+    </div>
+  </div>
+<% elsif user != current_user %>
+  <section class="card" id="sensitive-details">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Sensitive details are hidden</h2>
+        <p class="card-lede">Legal name, birthday, phone number, guardian contact, and session locations. Give a reason to see them for 24 hours.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <%= form_with url: admin_user_sensitive_data_accesses_path(user), method: :post, class: "field-group" do |form| %>
+        <%= form.label :reason, "Why do you need to see them?", class: "field-label" %>
+        <%= form.text_area :reason, required: true, rows: 2, minlength: SensitiveDataAccess::REASON_LENGTH.min, maxlength: SensitiveDataAccess::REASON_LENGTH.max,
+              aria: { describedby: "sensitive_reason_hint" }, class: "field" %>
+        <p id="sensitive_reason_hint" class="field-hint">The member sees the time and this reason on their account page, but not your name. Admins see your name.</p>
+        <div>
+          <%= form.button type: :submit, class: "btn btn-secondary" do %><%= icon(:eye) %>Show sensitive details<% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+<% end %>

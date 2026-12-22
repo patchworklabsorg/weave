@@ -38,6 +38,9 @@ RSpec.feature "Admin birthday management", type: :feature do
   before do
     # Sign in as admin user
     sign_in admin_user
+    [user_with_birthday, user_without_birthday].each do |user|
+      SensitiveDataAccess.create!(user:, admin: admin_user, reason: "Check the birthday on file")
+    end
   end
 
   scenario "Admin views user birthday on user show page" do

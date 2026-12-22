@@ -264,6 +264,42 @@ RSpec.describe "Identity verification pages", type: :request do
     end
   end
 
+  describe "the record of who saw the member's details (SensitiveDataAccess)" do
+    def accesses = SensitiveDataAccess.pluck(:user_id, :admin_id, :automatic, :reason)
+
+    before { sign_in_via_magic_link(verifier) }
+
+    it "records the pre-reviewer, not a verifier who sees no details" do
+      verification = create(:verification, user: member)
+      get identity_verification_path(verification)
+      expect(accesses).to be_empty
+
+      VerificationFlow.start_pre_review(verification, by: verifier)
+      2.times { get identity_verification_path(verification) }
+
+      expect(accesses).to eq([[member.id, verifier.id, true, "Identity verification review"]])
+    end
+
+    it "records a page with the guardian's contact, and not one with only the member's email" do
+      get identity_verification_path(create(:verification, :awaiting_call, user: member))
+      expect(accesses).to be_empty
+
+      minor = create(:user, :verified, :minor)
+      create(:guardian_consent, :granted, user: minor)
+      get identity_verification_path(create(:verification, :awaiting_call, user: minor))
+
+      expect(accesses).to eq([[minor.id, verifier.id, true, "Identity verification review"]])
+    end
+
+    it "records the call page, and not a refused one" do
+      get call_identity_verification_path(create(:verification, :awaiting_call, user: member))
+      expect(accesses).to be_empty
+
+      get call_identity_verification_path(create(:verification, :call_scheduled, user: create(:user, :verified)))
+      expect(accesses.size).to eq(1)
+    end
+  end
+
   describe "arranging the call" do
     before { sign_in_via_magic_link(verifier) }
 

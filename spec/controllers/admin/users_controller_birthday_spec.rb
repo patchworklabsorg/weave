@@ -44,6 +44,8 @@ RSpec.describe Admin::UsersController, type: :controller do
 
   describe "PATCH #update" do
     context "when updating birthday as admin" do
+      before { SensitiveDataAccess.create!(user: regular_user, admin: admin_user, reason: "Correct the birthday") }
+
       let(:birthday_params) do
         {
           id: regular_user.to_param,
@@ -97,6 +99,8 @@ RSpec.describe Admin::UsersController, type: :controller do
             password_confirmation: "Password123!"
           )
         end
+
+        before { SensitiveDataAccess.create!(user: user_without_birthday, admin: admin_user, reason: "Correct the birthday") }
 
         it "returns found status" do
           birthday_params[:id] = user_without_birthday.to_param
