@@ -18,8 +18,11 @@ class Admin::GroupsController < Admin::BaseController
     if params[:search].present?
       term = "%#{Group.sanitize_sql_like(params[:search].to_s.strip)}%"
       @groups = @groups.where("name ILIKE :t OR slug ILIKE :t OR description ILIKE :t", t: term)
+    else
+      @sections = GroupSections.new(@groups).to_a
     end
-    @member_counts = Group::Membership.active.group(:group_id).count
+    # Members of the groups inside a group count too, as they do for app access.
+    @member_counts = EffectiveGroupMembership.for_readers.group(:group_id).count
   end
 
   def show
