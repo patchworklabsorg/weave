@@ -54,8 +54,10 @@ RSpec.describe AdminPublicIdLookup do
     patch_role = PatchRole.create!(patch: create(:patch), key: "app:reviewer", name: "Reviewer")
     patch_assignment = PatchRoleAssignment.create!(role: patch_role, assignee: member)
     membership = create(:group_membership)
+    call = RevokerCall.start_test(create(:application_revoker, application:), admin)
 
     expect(find(assignment)).to have_attributes(name: "Adagio", path: routes.admin_oauth_application_path(application))
+    expect(find(call)).to have_attributes(path: routes.admin_oauth_application_revoker_path(application))
     expect(find(patch_assignment)).to have_attributes(path: routes.admin_patch_path(patch_role.patch))
     expect(find(membership)).to have_attributes(path: routes.admin_group_path(membership.group))
     expect(find(create(:guardian_consent, user: member))).to have_attributes(noun: "Guardian consent", path: routes.admin_user_path(member))

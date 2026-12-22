@@ -31,7 +31,7 @@ module AdminNavHelper
     # refuses impersonation, so the links would only refuse.
     return [] if user.nil? || impersonating?
 
-    admin = user.admin?
+    page = admin_policy(:page, user:)
     groups = [
       NavGroup.new("Identity", [
                      (if user.identity_team
@@ -50,39 +50,39 @@ module AdminNavHelper
                         admin_nav_entry("Governance", identity_governance_path, :landmark, "identity team board proposals",
                                         %w[governance governance_proposals team_removals], :identity)
                       end),
-                     (if admin && knot_nav?(user)
+                     (if admin_policy(Knot, user:).index?
                         admin_nav_entry("Knot", admin_knots_path, :link, "knot hash program grants",
                                         %w[knots knot_change_requests], :admin)
                       end)
                    ]),
       NavGroup.new("People", [
-                     (admin_nav_entry("Users", admin_users_path, :users, "admin people members", %w[users user_*], :admin) if admin),
-                     (if admin
+                     (admin_nav_entry("Users", admin_users_path, :users, "admin people members", %w[users user_*], :admin) if admin_policy(User, user:).index?),
+                     (if page.role_assignments?
                         admin_nav_entry("Staff and contractors", admin_role_assignments_path, :briefcase, "admin roles staff contractors",
                                         %w[role_assignments], :admin)
                       end),
-                     (admin_nav_entry("Groups", admin_groups_path, :users_round, "admin teams", %w[groups group_memberships], :admin) if admin),
-                     (admin_nav_entry("Patches", admin_patches_path, :rocket, "admin grant programs ganymede quilt", %w[patches patch_roles patch_role_assignments], :admin) if admin),
-                     (if admin
+                     (admin_nav_entry("Groups", admin_groups_path, :users_round, "admin teams", %w[groups group_memberships], :admin) if admin_policy(Group, user:).index?),
+                     (admin_nav_entry("Patches", admin_patches_path, :rocket, "admin grant programs ganymede quilt", %w[patches patch_roles patch_role_assignments], :admin) if admin_policy(Patch, user:).index?),
+                     (if admin_policy(GuardianConsent, user:).index?
                         admin_nav_entry("Consents", admin_guardian_consents_path, :shield_check, "admin guardian minors review queue",
                                         %w[guardian_consents], :admin)
                       end)
                    ]),
       NavGroup.new("Data", [
-                     (if admin && user.identity_team
+                     (if admin_policy(DeletionRequest, user:).index?
                         admin_nav_entry("Deletion", admin_deletion_requests_path, :trash, "deletion requests takeout retention",
                                         %w[deletion_requests delete_time_aggregates], :admin)
                       end),
-                     (if admin
+                     (if page.demographics?
                         admin_nav_entry("Demographics", admin_demographics_path, :chart_pie, "demographics vault report",
                                         %w[demographics], :admin)
                       end),
-                     (if admin
+                     (if page.funder_reports?
                         admin_nav_entry("Funder reports", admin_funder_reports_path, :file_chart_column, "funder report aggregates",
                                         %w[funder_reports], :admin)
                       end)
                    ]),
-      NavGroup.new("System", admin ? system_links(user) : [])
+      NavGroup.new("System", page.dashboard? ? system_links(page) : [])
     ]
     groups.map { |group| group.with(links: group.links.compact) }.reject { |group| group.links.empty? }
   end
@@ -117,14 +117,14 @@ module AdminNavHelper
   # Where the wordmark and the first crumb of the admin and identity layout
   # go. A verifier who is not an admin can't open the admin dashboard.
   def admin_home_path(user = current_user)
-    return admin_root_path if user&.admin?
+    return admin_root_path if admin_policy(:page, user:).dashboard?
 
     identity_home_link(user)&.second || root_path
   end
 
   private
 
-  def system_links(user)
+  def system_links(page)
     [
       NavLink.new("Dashboard", admin_root_path, :layout_dashboard, "admin home", %w[admin/dashboard], false),
       admin_nav_entry("Audit log", admin_audit_log_path, :scroll_text, "admin activity reason changes who", %w[audit_logs], :admin),
@@ -135,11 +135,11 @@ module AdminNavHelper
                       %w[services service_keys service_webhooks], :admin),
       NavLink.new("Jobs", "/admin/jobs", :activity, "admin mission control queue", [], true),
       NavLink.new("Feature flags", "/admin/flipper", :flag, "admin flipper", [], true),
-      NavLink.new("Blazer", "/admin/blazer", :database, "admin sql queries reports", [], true),
+      (NavLink.new("Blazer", "/admin/blazer", :database, "admin sql queries reports", [], true) if page.blazer?),
       NavLink.new("Console audits", "/admin/console", :terminal, "admin audits1984", [], true),
       admin_nav_entry("Console sign-in", admin_console_access_path, :key_round, "admin production console dbconsole code",
                       %w[console_access], :admin),
-      (if StagingTools.allowed?(user)
+      (if page.staging_mail_allowlist?
          admin_nav_entry("Staging mail allowlist", admin_staging_mail_allowlist_entries_path, :mail_check,
                          "staging email allowlist whitelist testers", %w[staging_mail_allowlist_entries], :admin)
        end)
@@ -148,10 +148,5 @@ module AdminNavHelper
 
   def admin_nav_entry(label, path, icon, keywords, controllers, namespace)
     NavLink.new(label, path, icon, keywords, controllers.map { |name| "#{namespace}/#{name}" }, false)
-  end
-
-  # The Knot pages: the identity team, the board and the program patch leads.
-  def knot_nav?(user)
-    user.identity_team || user.is_board || KnotGrants.any_patch_lead?(user)
   end
 end

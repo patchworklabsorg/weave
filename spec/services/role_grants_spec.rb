@@ -56,7 +56,7 @@ RSpec.describe RoleGrants do
       expect(other_owner.reload.board?).to be(false)
 
       expect(described_class.grant(other_owner, "staff", by: owner)).not_to be_success
-      expect(UserAdminPermissions.new(owner, other_owner).change_board?).to be(true)
+      expect(Admin::UserPolicy.new(owner, other_owner).change_board?).to be(true)
     end
 
     it "lets an owner grant and revoke, with a governance event and an email to the board" do # rubocop:disable RSpec/MultipleExpectations

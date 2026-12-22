@@ -11,4 +11,9 @@ Rails.application.config.to_prepare do
   Doorkeeper::Application.include OauthApplicationLauncher
   # The patch the app belongs to (see OauthApplicationPatchLink).
   Doorkeeper::Application.include OauthApplicationPatchLink
+  # How Weave ends the app's own sessions (see docs/SESSION_REVOKERS.md). The
+  # database deletes it with the app.
+  Doorkeeper::Application.has_one :revoker, class_name: "ApplicationRevoker", dependent: nil, inverse_of: :application
+  # Pundit: Admin::OauthApplicationPolicy, not Admin::Doorkeeper::ApplicationPolicy.
+  Doorkeeper::Application.define_singleton_method(:policy_class) { "OauthApplicationPolicy" }
 end

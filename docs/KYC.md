@@ -529,7 +529,7 @@ Jasper locked this design on 2026-10-20. Staff and identity roles are rows in a 
 
 - Patches and their roles (added 2026-11-12): a patch (`Patch`, `/admin/patches`) is a grant program. Its slug is the program key in `config/kyc/knot.yml` and the patch slug in Quilt, and it never changes. `Patch.sync_programs!` makes a patch for each program key: the migration `CreatePatches`, `db/seeds.rb` and `bin/rails patches:sync` run it. The patch lead is scoped by program key (`knot_programs`), because the Knot records grants by program key and a program key is valid with no `patches` row. Apps get the patch lead as the key `lead` in the `patches` claim. The other patch roles are not in `config/roles.yml`: a superadmin defines them for each patch on the patch page (`PatchRole`, `PatchRoleAssignment`), and gives them to users or manual groups (see `docs/OAUTH.md` "Patch claims" and `PatchRoles`).
 - The identity lead and the key holder need the verifier role first (`requires`). A revoke of the verifier role also revokes them.
-- The rules `owner` and `admin` also need the actor to manage the person in the admin panel (`UserAdminPermissions#manage?`): an admin changes only people below them, or themselves. The board role uses `any_owner` instead (locked 2026-10-20): any owner changes the board role of any person, other owners too.
+- The rules `owner` and `admin` also need the actor to manage the person in the admin panel (`Admin::UserPolicy#manage?`): an admin changes only people below them, or themselves. The board role uses `any_owner` instead (locked 2026-10-20): any owner changes the board role of any person, other owners too.
 - A new identity lead, key holder or patch lead must be ID-verified by another verifier. Weave checks this at the proposal and again at the approval (`preconditions_at_proposal` and `preconditions_at_approval`).
 - A key holder change sends `key_holders_changed.identity` (see "The key holder hook"). A board change logs a governance event and emails the board (see "The board").
 
@@ -1151,7 +1151,7 @@ Lockbox is not used for the vault. Lockbox keys are symmetric, so the app that w
 - When there are fewer than `k` respondents in total, all counts are hidden.
 - A zero count is shown.
 
-The admin page shows only the latest report, because two reports side by side can show one member's answer by their difference. Earlier reports stay in `demographic_reports`, and admins can read them through Blazer. The rule lowers the risk on the admin page only.
+The admin page shows only the latest report, because two reports side by side can show one member's answer by their difference. Earlier reports stay in `demographic_reports`, and superadmins can read them through Blazer. The rule lowers the risk on the admin page only.
 
 ### Delete-time folding
 
@@ -1370,7 +1370,7 @@ The external signal weights (`github_student` 5, `other_program` 3) are still pl
 
 ### Known limits
 
-- Blazer (`/admin/blazer`) lets every admin run SQL on the whole database. An admin can read the kinds and the levels in `thread_count_entries` there. The reason and the evidence link are encrypted.
+- Blazer (`/admin/blazer`) lets every superadmin run SQL on the whole database. A superadmin can read the kinds and the levels in `thread_count_entries` there. The reason and the evidence link are encrypted.
 - The retention matrix in the proposal has no row for TC entries. Now they are deleted with the account.
 
 ## Data handling, takeout and deletion
@@ -1414,7 +1414,7 @@ stateDiagram-v2
 ```
 
 - The member asks on `/profile/delete`. The member ticks a box and types `DELETE`.
-- A human on the identity team reviews every request (`/admin/deletion_requests`). It is an authenticity check, not a judgment call. The reviewer must be on the identity team, have the admin role, not be the member, and outrank the member (`UserAdminPermissions#manage?`).
+- A human on the identity team reviews every request (`/admin/deletion_requests`). It is an authenticity check, not a judgment call. The reviewer must be on the identity team, have the admin role, not be the member, and outrank the member (`Admin::UserPolicy#manage?`).
 - The review is due `deletion.review_sla_days` (14) after the request. The deletion is complete by `deletion.complete_within_days` (30). The member page, the admin queue and the admin page show the dates. `DeletionReviewReminderJob` emails the identity team leads each day while a review is overdue.
 - After completion the `deletion_requests` row stays as the log of the deletion. It has no `user_id`, the receipt address is emptied after the receipt is sent, and the receipt lists categories, not values. No other row about the member stays: there is no return capsule, no recovery code and no archive row.
 

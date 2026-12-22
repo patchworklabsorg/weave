@@ -62,6 +62,12 @@ RSpec.describe "View conventions" do # rubocop:disable RSpec/DescribeClass
     expect(bad).to be_empty, "use a token utility (bg-paper, text-ink-soft, border-hairline) in:\n#{bad.join("\n")}"
   end
 
+  # A role test in a view drifts from the check in the controller.
+  it "asks a policy, not the role, before it shows an admin control" do
+    bad = offenders(views, root, strip_comments) { |line, _| line.match?(/current_user&?\.(admin|superadmin|owner)\?/) }
+    expect(bad).to be_empty, "use admin_tool or admin_policy (AdminPolicyHelper) in:\n#{bad.join("\n")}"
+  end
+
   it "has no inline style attributes" do
     bad = offenders(views, root, strip_comments) { |line, _| line.match?(/\sstyle="/) }
     expect(bad).to be_empty, "use a class, or the hidden attribute, in:\n#{bad.join("\n")}"

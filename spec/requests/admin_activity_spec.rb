@@ -202,14 +202,4 @@ RSpec.describe "Admin activity", type: :request do
       expect(response.body).not_to include("About a deleted user")
     end
   end
-
-  describe "User.viewable_by" do
-    it "matches is_viewable? for every pair of access levels" do
-      users = User.roles.keys.flat_map { |role| create_list(:user, 2, role:) }
-
-      users.each do |viewer|
-        expect(User.viewable_by(viewer).to_a).to match_array(User.all.select { |user| user.is_viewable?(viewer) })
-      end
-    end
-  end
 end

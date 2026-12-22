@@ -1,6 +1,6 @@
 <%# The member's Thread Count, the internal trust score (see ThreadCount).
     Staff only, and never on your own page: nobody sees their own score. %>
-<% if user != current_user %>
+<%= admin_tool user, :thread_count? do %>
   <section class="card">
     <div class="card-header">
       <div>

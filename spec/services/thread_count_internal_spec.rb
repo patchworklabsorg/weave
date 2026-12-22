@@ -13,6 +13,9 @@ RSpec.describe "Thread Count stays internal" do # rubocop:disable RSpec/Describe
     /\Aapp\/models\/thread_count\//,
     /\Aapp\/controllers\/admin\/user_thread_count(s|_entries)_controller\.rb\z/,
     /\Aapp\/views\/admin\//,
+    # Say which admin may open the page. They never read a score.
+    /\Aapp\/policies\/admin\/user_policy\.rb\z/,
+    /\Aapp\/services\/admin_public_id_lookup\.rb\z/,
     /\Aapp\/helpers\/thread_count_helper\.rb\z/,
     # Write only: a service reports a project outcome and gets a receipt.
     /\Aapp\/controllers\/api\/v1\/project_events_controller\.rb\z/,

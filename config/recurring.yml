@@ -38,6 +38,12 @@ expire_group_memberships:
   class: ExpireGroupMembershipsJob
   schedule: every 15 minutes
 
+# Tell apps to end the sessions of members who lost access, when no change
+# announced it (see SweepAppSignInsJob).
+sweep_app_sign_ins:
+  class: SweepAppSignInsJob
+  schedule: every 5 minutes
+
 # Send session.expired webhooks for sessions that ran out of time. A sign-out
 # sends the event at once (see User::Session).
 notify_expired_sessions:

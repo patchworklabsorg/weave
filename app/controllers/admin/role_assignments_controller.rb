@@ -7,12 +7,13 @@
 #
 # A role with a proposal rule (verifier, identity lead, key holder, a new
 # patch lead) goes through the identity governance page. RoleGrants refuses
-# it here.
+# it here. RoleGrants also decides who may grant which role to whom.
 class Admin::RoleAssignmentsController < Admin::BaseController
   keyboard_hint :list, only: :index
 
   PAGE_ROLES = %w[staff contractor].freeze
 
+  before_action { authorize :page, :role_assignments? }
   before_action :require_known_role, only: [:create, :revoke]
 
   def index

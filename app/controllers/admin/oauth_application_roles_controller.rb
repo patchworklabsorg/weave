@@ -4,7 +4,7 @@
 # Superadmin only: a role is sent to the app and gives access to it.
 class Admin::OauthApplicationRolesController < Admin::BaseController
   before_action :set_application
-  before_action :require_superadmin
+  before_action { authorize @application, :manage_roles? }
 
   def create
     role = ApplicationRole.new(role_params.merge(application: @application, created_by: current_user))
@@ -28,14 +28,10 @@ class Admin::OauthApplicationRolesController < Admin::BaseController
     @application = Doorkeeper::Application.find_by_public_param!(params[:oauth_application_id])
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_oauth_application_path(@application), alert: "Only a superadmin can change the roles of an app."
-  end
-
   def role_params
     params.require(:role).permit(:key, :name, :description)
   end
+
+  def refusal(_query) = [admin_oauth_application_path(@application), "Only a superadmin can change the roles of an app."]
 
 end

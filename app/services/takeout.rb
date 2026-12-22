@@ -128,6 +128,11 @@ module Takeout
 }
         end,
         "authorized_apps" => user.oauth_access_tokens.includes(:application).filter_map { |token| token.application&.name }.uniq,
+        "app_sign_ins"    => user.app_sign_ins.includes(:application).order(:first_signed_in_at).map do |sign_in|
+          { "app" => sign_in.application.name, "first_signed_in_at" => sign_in.first_signed_in_at.iso8601,
+            "last_signed_in_at" => sign_in.last_signed_in_at.iso8601
+}
+        end,
         "funder_consents" => user.funder_consents.order(:given_at).map do |consent|
           { "funder" => consent.profile&.name || consent.funder, "given_at" => consent.given_at.iso8601,
             "withdrawn_at" => consent.withdrawn_at&.iso8601

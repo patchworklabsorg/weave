@@ -8,6 +8,7 @@ class Admin::ConsoleAccessController < Admin::BaseController
   RECENT_LIMIT = 20
 
   before_action :refuse_impersonation
+  before_action { authorize :page, :console_access? }
   rate_limit to: 10, within: 1.minute, only: %i[lookup confirm],
              with: -> { redirect_to admin_console_access_path, alert: "Too many attempts. Wait a minute, then try again." }
 

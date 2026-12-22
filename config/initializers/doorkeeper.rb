@@ -530,6 +530,18 @@ Doorkeeper.configure do
     raise Doorkeeper::Errors::InvalidGrantReuse
   end
 
+  # Note which app the member signed in to (see AppSignIn). The member has a
+  # valid token at this point, so a failure here must not refuse it. The
+  # savepoint keeps a database error out of an outer transaction.
+  after_successful_strategy_response do |request, _response|
+    token = request.try(:access_token)
+    refresh = request.is_a?(Doorkeeper::OAuth::RefreshTokenRequest)
+    AppSignIn.transaction(requires_new: true) { AppSignIn.record!(token, refresh:) } if token
+  rescue => e
+    Rails.logger.error("Could not record an app sign-in: #{e.class} application_id=#{token&.application_id}")
+    Rails.error.report(e, handled: true)
+  end
+
   # Hook into Authorization flow in order to implement Single Sign Out
   # or add any other functionality. Inside the block you have an access
   # to `controller` (authorizations controller instance) and `context`

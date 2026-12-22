@@ -58,7 +58,7 @@
                 <p class="text-sm text-ink">
                   <strong><%= t("knot.changes.#{request.kind}") %></strong><%= " (#{KnotSettings.program(request.program)&.name})" if request.program %>
                   on
-                  <% if current_user.identity_team %>
+                  <% if admin_policy(request.knot).show? %>
                     <%= link_to request.knot.public_id, admin_knot_path(request.knot), class: "link mono", data: { row_link: true } %>
                   <% else %>
                     <span class="mono"><%= request.knot.public_id %></span>
@@ -69,7 +69,7 @@
                 <p class="record-meta">Reason in the audit record: <%= reason %></p>
               </div>
               <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                <% if KnotChanges.can_sign_off?(request, current_user) %>
+                <% if admin_policy(request).sign_off? %>
                   <%= button_to "Sign off", sign_off_admin_knot_change_request_path(request), method: :patch, class: "btn btn-secondary btn-sm",
                         data: { turbo_confirm: "Sign off this change?" } %>
                 <% end %>

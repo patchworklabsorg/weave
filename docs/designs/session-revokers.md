@@ -1,27 +1,29 @@
 # Session revokers: end an app's own session when a user loses access
 
 *   **Author:** Jasper Mayone
-*   **Status:** In Review (EGM review 2026-11-16: not ready, 4 blockers open)
+*   **Status:** Built. [docs/SESSION_REVOKERS.md](../SESSION_REVOKERS.md) describes what runs. This page keeps the reasons.
 *   **Date:** 2026-11-16
 *   **Issue:** #292
 
 --------------------------------------------------------------------------------
 
-## Review status
+## What changed when it was built
 
-An EGM review and an adversarial review on 2026-11-16 rated this design not ready. These findings are open. Resolve them before implementation:
+The review on 2026-11-16 left open findings. Each one, and what the code does:
 
-1.  **Account deletion sends no call.** At deletion time the user is still permitted, so `AppSessionCheck` creates nothing. "Skip on the unique index" inside the `DeletionPipeline` transaction aborts that transaction on Postgres. Use `ON CONFLICT DO NOTHING` or a savepoint.
-2.  **The discovery metadata has no hook.** The `doorkeeper-openid_connect` discovery controller builds a fixed hash. Name the override.
-3.  **The webhook secret lifecycle is not defined.** It does not say who sets the secret, how it is shown or how it is rotated.
-4.  **The implementation plan has no phases.**
-5.  **The re-check must use one predicate:** `user.can_authenticate? && AppAccess.permitted?`. `permitted?` alone passes for a locked user, so the CUJ 4 call is cancelled.
-6.  **The failure budget fails open.** A short outage can turn the revoker off, and the sweep then skips the app.
-7.  **`reason` leaks private state.** Raw `AppAccess::Decision` reasons include age, guardian consent and verification. Send a coarse reason or none.
-8.  **`end!` can close a sign-in that was just reopened.** A late 2xx arrives after the user signed in again. End the row only if `last_signed_in_at <= revoker_call.created_at`.
-9.  **The logout token `iss` must be `Doorkeeper::OpenidConnect.resolve_issuer`,** not `Weave.url`.
-10. **`belongs_to :app_sign_in` must be `optional: true`.** `OutboundPost` must keep the `DeliverWebhookJob` constants and the stored `body` key.
-11. **A simpler variant is undecided:** Back-Channel Logout only, the URL as a column on `oauth_applications`, and `app_sign_ins` as the outbox.
+1.  **Account deletion sent no call.** A `before_destroy` on `User` queues the calls while the account exists. A savepoint around the insert keeps the deletion transaction usable.
+2.  **The discovery metadata had no hook.** `BackchannelLogoutMetadata` is prepended to the gem's discovery controller.
+3.  **The webhook secret had no lifecycle.** Weave makes the secret, shows it once, and makes a new one for a new URL or on **Rotate**.
+4.  **The plan had no phases.** Three pull requests: sign-in records, the webhook adapter, Back-Channel Logout.
+5.  **The re-check must use one predicate.** `AppAccess.usable?`.
+6.  **The failure budget failed open.** There is no budget: a revoker never turns off. A failed call starts again after 6 hours.
+7.  **`reason` leaked private state.** The app gets `access_removed`, `account_inactive`, `account_deleted` or `test`.
+8.  **A late 2xx could end a new sign-in.** It ends only a sign-in that is older than the call.
+9.  **`iss`** comes from `Doorkeeper::OpenidConnect.resolve_issuer`.
+10. **A call can exist without a sign-in**, for a deleted account.
+11. **The simpler variant** (Back-Channel Logout only) was not used. The author's decision to have both adapters stands.
+
+Other differences from the plan below: `app_sign_ins` keeps the `sub` the app got and whether it got the email address. The payload names the app by its OAuth client ID. The settings are on their own page, linked from the app's page. There is no `enabled` switch: remove the revoker, or turn off the flag. Each attempt has its own `jti`. SAML apps are `oauth_applications` rows, so the plain foreign keys stay.
 
 ## Overview
 

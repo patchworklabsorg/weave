@@ -8,7 +8,7 @@
   <% else %>
     <%# Only the identity team sees the fraud flag. A patch lead or an owner
         learns it only through the grant eligibility text below. %>
-    <% if current_user.identity_team %>
+    <%= admin_tool knot, :show? do %>
       <p class="record-meta">
         Fraud flag: <%= knot.blacklisted ? "yes" : "no" %>.
         <%= link_to "Open the Knot", admin_knot_path(knot), class: "link" %>
@@ -19,7 +19,7 @@
         <% received = knot.grants_received(program.key) %>
         <div class="record flex-col items-stretch gap-2">
           <p class="record-title font-normal"><%= program.name %>: <%= received %> received<%= program.grant_cap ? " of #{program.grant_cap} allowed" : ", no cap" %>.</p>
-          <% if user != current_user && (current_user.owner? || KnotGrants.patch_lead?(current_user, program.key)) %>
+          <% if KnotGrants.can_record?(current_user, program.key, user) %>
             <% if KnotGrants.eligible?(user, program.key) %>
               <%= button_to "Record a grant", admin_user_program_grants_path(user, program: program.key), method: :post,
                     class: "btn btn-secondary btn-sm", data: { turbo_confirm: "Record a #{program.name} grant?" } %>

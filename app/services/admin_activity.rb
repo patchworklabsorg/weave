@@ -57,7 +57,7 @@ module AdminActivity
     # may see everyone, sees those.
     def visible_to(viewer)
       activities = PublicActivity::Activity.where(key: EVENTS.keys).order(id: :desc)
-      viewer.owner? ? activities : activities.where(trackable_type: "User", trackable_id: User.viewable_by(viewer).select(:id))
+      viewer.owner? ? activities : activities.where(trackable_type: "User", trackable_id: Admin::UserPolicy::Scope.new(viewer, User).resolve.select(:id))
     end
 
     # Events whose user, admin or reason matches the term.

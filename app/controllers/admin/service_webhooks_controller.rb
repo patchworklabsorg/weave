@@ -3,13 +3,12 @@
 # The webhooks of a service (see docs/WEBHOOKS.md). The page shows the
 # delivery log. Only a superadmin sees the signing secret.
 class Admin::ServiceWebhooksController < Admin::BaseController
-  include RequiresServiceSuperadmin
-
   DELIVERIES_SHOWN = 50
 
   before_action :set_service
   before_action :set_webhook, only: [:show, :edit, :update, :destroy, :activate, :deactivate, :test, :rotate_secret]
-  before_action :require_service_superadmin, except: [:index, :show]
+  before_action(only: [:index, :show]) { authorize @service, :show? }
+  before_action(except: [:index, :show]) { authorize @service, :manage? }
 
   # The webhooks are listed on the service page.
   def index
@@ -93,5 +92,7 @@ class Admin::ServiceWebhooksController < Admin::BaseController
   def webhook_params
     params.require(:service_webhook).permit(:url, :event_type)
   end
+
+  def refusal(_query) = [admin_service_path(@service), "Only a superadmin can change services, API keys and webhooks."]
 
 end

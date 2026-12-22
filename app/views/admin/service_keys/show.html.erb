@@ -4,7 +4,7 @@
   <% end %>
 <% end %>
 <% content_for :title, @key.name %>
-<% can_change = current_user.superadmin? %>
+<% can_change = admin_policy(@service).manage? %>
 
 <header class="page-header">
   <div>
