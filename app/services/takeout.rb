@@ -91,15 +91,15 @@ module Takeout
 
     def account_profile(user)
       {
-        "profile"         => user.slice(*PROFILE_FIELDS).transform_values { |value| value.respond_to?(:iso8601) ? value.iso8601 : value },
-        "email_addresses" => user.email_addresses.map { |address| { "email" => address.email, "primary" => address.is_primary, "confirmed_at" => address.confirmed_at&.iso8601 } },
-        "email_changes"   => user.email_change_requests.order(:created_at).map do |change|
+        "profile"            => user.slice(*PROFILE_FIELDS).transform_values { |value| value.respond_to?(:iso8601) ? value.iso8601 : value },
+        "email_addresses"    => user.email_addresses.map { |address| { "email" => address.email, "primary" => address.is_primary, "confirmed_at" => address.confirmed_at&.iso8601 } },
+        "email_changes"      => user.email_change_requests.order(:created_at).map do |change|
           { "from" => change.old_email, "to" => change.new_email, "requested_at" => change.created_at.iso8601,
             "completed_at" => change.completed_at&.iso8601
 }
         end,
-        "addresses"       => user.addresses.map { |address| address.slice(*ADDRESS_FIELDS) },
-        "sessions"        => user.user_sessions.order(:created_at).map do |session|
+        "addresses"          => user.addresses.map { |address| address.slice(*ADDRESS_FIELDS) },
+        "sessions"           => user.user_sessions.order(:created_at).map do |session|
           { "created_at" => session.created_at.iso8601, "last_seen_at" => session.try(:last_seen_at)&.iso8601 }
         end,
         # The name and dates of each passkey. Never the public key or the
