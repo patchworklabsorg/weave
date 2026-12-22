@@ -44,9 +44,6 @@ class Group::Membership < ApplicationRecord
 
   self.table_name = "group_memberships"
 
-  # GroupGrant replaced the manager role. A later migration drops the column.
-  self.ignored_columns += ["role"]
-
   has_paper_trail
 
   enum :source, { manual: "manual", system: "system" }, default: "manual", validate: true
