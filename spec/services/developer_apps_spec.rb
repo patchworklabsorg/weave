@@ -2,8 +2,8 @@
 
 require "rails_helper"
 
-# What happens to a member's apps when their account is deleted (see
-# DeveloperApps.release!).
+# The rules of a member's own apps, most of all what happens to them when the
+# account is deleted (see DeveloperApps.release!).
 RSpec.describe DeveloperApps do
   let(:owner) { create(:user, :verified, developer_mode: true) }
 
@@ -72,5 +72,13 @@ RSpec.describe DeveloperApps do
 
     expect(data["developer_apps"].sole).to include("name" => "Kite", "scopes" => %w[openid profile])
     expect(data["app_collaborations"].sole).to include("app" => "Loom", "status" => "accepted")
+  end
+
+  it "changes nothing when a superadmin made the app internal in the meantime" do
+    app = create(:developer_app, owner:)
+    Doorkeeper::Application.find(app.id).update!(trust_level: "internal")
+
+    expect(described_class.update(app, attributes: { name: "Kite", redirect_uri: "https://evil.example.com/cb", scopes: %w[openid] })).to be(false)
+    expect(app.reload.redirect_uri).to eq("https://kite.example.com/cb")
   end
 end

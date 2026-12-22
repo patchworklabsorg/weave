@@ -27,9 +27,18 @@ module DeveloperApps
       application
     end
 
+    # The policy ran before the lock, so a superadmin can have made the app
+    # internal since then.
     def update(application, attributes:)
-      assign(application, attributes)
-      application.save
+      application.with_lock do
+        unless application.third_party?
+          application.errors.add(:base, "Weave admins manage this app now.")
+          next false
+        end
+
+        assign(application, attributes)
+        application.save
+      end
     end
 
     # The old secret stops working at once. Read the new one from
