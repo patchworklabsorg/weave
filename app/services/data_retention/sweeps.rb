@@ -14,7 +14,8 @@ module DataRetention
           guardian_contacts_purged: purge_adult_guardian_contacts!,
           takeouts_expired: expire_takeouts!,
           webhook_deliveries_purged: purge_webhook_deliveries!,
-          revoker_calls_purged: RevokerCall.expired.in_batches.delete_all
+          revoker_calls_purged: RevokerCall.expired.in_batches.delete_all,
+          saml_sign_ins_purged: purge_saml_sign_ins!
         }
       end
 
@@ -109,6 +110,11 @@ module DataRetention
       # delivery holds no payload, only its status and the last response.
       def purge_webhook_deliveries!
         WebhookDelivery.expired.in_batches.delete_all
+      end
+
+      # The SAML sign-in log: removed after saml_sign_ins.keep_days.
+      def purge_saml_sign_ins!
+        SamlSignIn.where(created_at: ...DataRetention.saml_sign_in_window.ago).in_batches.delete_all
       end
 
       private

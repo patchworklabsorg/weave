@@ -47,9 +47,10 @@ class BirthdaysController < ApplicationController
     # The Slack invite waits for a birthday (see InviteToSlackJob).
     InviteToSlackJob.perform_later(current_user.id) unless current_user.in_slack_workspace?
 
-    # Sent here from an app's sign-in (see Oauth::AuthorizationsController).
+    # Sent here from an app's sign-in (see Oauth::AuthorizationsController and
+    # Saml::SsoController).
     return_to = session.delete(:birthday_return_to).to_s
-    if return_to.start_with?("/oauth/authorize")
+    if return_to.start_with?("/oauth/authorize", "/saml/sso/resume")
       redirect_to return_to
     else
       redirect_to slack_onboarding_path, notice: t("birthday.saved")

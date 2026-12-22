@@ -262,6 +262,7 @@ class Admin::OauthApplicationsController < Admin::BaseController
     @last_revoker_call = @revoker&.last_call
     @owners = @application.app_owners.includes(:user).order(:created_at)
     @pending_request_count = @application.access_requests.pending.count
+    @saml_sign_ins = @application.saml_service_provider.saml_sign_ins.includes(:user).order(created_at: :desc).limit(50) if @application.saml?
   end
 
   # Assigns the form. The editor changes only the scopes that

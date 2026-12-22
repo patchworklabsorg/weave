@@ -1248,6 +1248,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.index ["name", "interval", "time", "dimensions"], name: "index_rollups_on_name_and_interval_and_time_and_dimensions", unique: true
   end
 
+  create_table "saml_requests", force: :cascade do |t|
+    t.string "handle", null: false
+    t.bigint "saml_service_provider_id", null: false
+    t.string "request_id", null: false
+    t.string "relay_state"
+    t.boolean "force_authn", default: false, null: false
+    t.boolean "is_passive", default: false, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["expires_at"], name: "index_saml_requests_on_expires_at"
+    t.index ["handle"], name: "index_saml_requests_on_handle", unique: true
+    t.index ["saml_service_provider_id"], name: "index_saml_requests_on_saml_service_provider_id"
+  end
+
   create_table "saml_service_providers", force: :cascade do |t|
     t.bigint "oauth_application_id", null: false
     t.string "entity_id", null: false
@@ -1258,6 +1272,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.datetime "updated_at", null: false
     t.index ["entity_id"], name: "index_saml_service_providers_on_entity_id", unique: true
     t.index ["oauth_application_id"], name: "index_saml_service_providers_on_oauth_application_id", unique: true
+  end
+
+  create_table "saml_sign_ins", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "saml_service_provider_id", null: false
+    t.string "request_id", null: false
+    t.string "result", null: false
+    t.string "reason"
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_saml_sign_ins_on_created_at"
+    t.index ["saml_service_provider_id", "created_at"], name: "index_saml_sign_ins_on_saml_service_provider_id_and_created_at"
+    t.index ["user_id", "created_at"], name: "index_saml_sign_ins_on_user_id_and_created_at"
   end
 
   create_table "sealed_id_documents", force: :cascade do |t|
@@ -1834,7 +1860,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
   add_foreign_key "residency_checks", "verifications", on_delete: :nullify
   add_foreign_key "revoker_calls", "app_sign_ins", on_delete: :nullify
   add_foreign_key "revoker_calls", "application_revokers", on_delete: :cascade
+  add_foreign_key "saml_requests", "saml_service_providers", on_delete: :cascade
   add_foreign_key "saml_service_providers", "oauth_applications", on_delete: :cascade
+  add_foreign_key "saml_sign_ins", "saml_service_providers", on_delete: :cascade
+  add_foreign_key "saml_sign_ins", "users", on_delete: :cascade
   add_foreign_key "sealed_id_documents", "key_custody_key_sets", column: "key_set_id"
   add_foreign_key "sealed_id_documents", "verifications"
   add_foreign_key "sealed_residency_documents", "key_custody_key_sets", column: "key_set_id"

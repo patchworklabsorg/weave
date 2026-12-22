@@ -134,6 +134,16 @@ RSpec.describe DataRetention::Sweeps do
     expect(RevokerCall.all).to contain_exactly(recent)
   end
 
+  describe ".purge_saml_sign_ins!" do
+    it "removes the SAML sign-in log after 90 days" do
+      create(:saml_sign_in, created_at: 91.days.ago)
+      recent = create(:saml_sign_in, created_at: 89.days.ago)
+
+      expect(described_class.purge_saml_sign_ins!).to eq(1)
+      expect(SamlSignIn.all).to contain_exactly(recent)
+    end
+  end
+
   it "runs every sweep from the daily job" do
     expect(described_class).to receive(:run_all).and_call_original
 

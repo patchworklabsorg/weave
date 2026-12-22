@@ -28,5 +28,8 @@ Rails.application.config.filter_parameters += [
   # The Didit webhook body can carry the whole decision (the values read
   # from an ID and links to its images). Exact name only: "decision_reason"
   # and the like stay readable in the audit rows.
-  /\Adecision\z/
+  /\Adecision\z/,
+  # A SAML app's request and its opaque state. Exact names only: the admin
+  # form's saml_service_provider_attributes stay readable.
+  /\ASAMLRequest\z/, /\ARelayState\z/
 ]

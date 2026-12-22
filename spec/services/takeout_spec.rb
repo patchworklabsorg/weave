@@ -74,6 +74,15 @@ RSpec.describe Takeout do
     expect(data["app_sign_ins"]).to eq([{ "app" => "Wiki", "first_signed_in_at" => at.iso8601, "last_signed_in_at" => at.iso8601 }])
   end
 
+  it "lists the member's SAML sign-ins, without the reason" do
+    sign_in = create(:saml_sign_in, user:, result: "refused", reason: "no_grant")
+    create(:saml_sign_in)
+
+    data = described_class.build(user)["categories"]["account_profile"]["data"]
+
+    expect(data["saml_sign_ins"]).to eq([{ "app" => "Payroll", "result" => "refused", "time" => sign_in.created_at.iso8601 }])
+  end
+
   it "never holds demographics or Thread Count" do
     DemographicsVault.record(user, { "gender_identity" => "woman" })
     create(:thread_count_entry, user:, kind: "board_vouch", level: nil, reason: "SECRET-REASON")

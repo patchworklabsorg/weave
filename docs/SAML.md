@@ -42,6 +42,50 @@ The NameID is the Weave ID, the same value as the OIDC `sub`. It does not change
 
 The metadata answers 503 until a signing key is configured.
 
+## Sign-in
+
+A sign-in always starts at the app. The launcher tile opens the app's launch URL, and the app sends the member to Weave. The `saml_idp` flag must be on for the member; without it, the resume page answers 404 (a visitor who is not signed in can still sign in first) and the launcher hides SAML apps.
+
+```mermaid
+sequenceDiagram
+  participant A as SAML app
+  participant B as Browser
+  participant W as Weave
+  A->>B: AuthnRequest
+  B->>W: GET or POST /saml/sso (no session cookie)
+  W->>W: Check the request and store a SamlRequest
+  W-->>B: 303 to /saml/sso/resume
+  B->>W: GET /saml/sso/resume (with the session)
+  W->>W: Sign in, birthday if missing, AppAccess
+  W-->>B: Page with a signed SAMLResponse
+  B->>A: POST to the ACS URL that Weave stores
+```
+
+- A cross-site POST carries no Weave session cookie (`SameSite=Lax`). So `/saml/sso` only checks and stores the request, and never writes the session. The resume page is a same-site GET, which has the session.
+- A stored request lives for 35 minutes, which is longer than the slowest sign-in (a magic link, then a second factor), and gets one answer. `SamlRequestSweepJob` deletes the ones that nobody finished.
+- Weave does not check the signature of a request. It posts only to the stored ACS URL, so a forged request can only start a normal sign-in.
+- Weave refuses a request that is older than 5 minutes, that names a different ACS URL or Destination, or that has a `RelayState` of more than 80 bytes (the limit in the SAML specification). The member sees a Weave error page, and the app gets no answer.
+
+### Refused sign-ins
+
+When `AppAccess` refuses the member, the app gets a signed response with no assertion. The app shows its own error message, so tell the member to look at the app's tile in Weave, where they can ask for access.
+
+| Status | When |
+|---|---|
+| `RequestDenied` | `AppAccess` refused the member. |
+| `NoPassive` | The app sent `IsPassive`, and the member must first sign in, confirm their email address, set up two-factor sign-in or add a birthday. While the flag is not on for everyone, a visitor who is not signed in gets the 404 page. |
+| `RequestUnsupported` | The app sent `ForceAuthn`. SAML sign-in does not ask for fresh proof (step-up) yet. |
+
+The app's admin page shows the last 50 answers, with the `AppAccess` reason. Weave keeps this log (`SamlSignIn`) for the time in `config/kyc/data_retention.yml`.
+
+`AuthnInstant` is the time of the answer, not of the sign-in to Weave, so an app can't use it to limit the age of a sign-in.
+
+Weave can't end a session in a SAML app. A [session revoker](SESSION_REVOKERS.md) works only for OAuth apps, so its card is not on the page of a SAML app. A member who loses access can't sign in again, but stays signed in until the app's own session ends.
+
+A member must finish the sign-in in the browser where they started it. A magic link that opens in a different browser signs them in to Weave only.
+
+SAML has no token to revoke. When a member loses access, Weave refuses the next sign-in, but the session in the app stays until the app ends it.
+
 ## Attributes
 
 The app always gets the Weave ID as the NameID. It gets the attributes below only when they are selected, and never an attribute without a value. Apps store the names, so do not change a name.

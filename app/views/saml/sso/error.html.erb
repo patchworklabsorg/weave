@@ -1,0 +1,22 @@
+<% content_for :title, "Sign-in problem" %>
+
+<div class="min-h-full flex items-center justify-center p-6">
+  <div class="patch patch-bound patch-tilt-r w-full max-w-md">
+    <div class="quilt-binding"></div>
+    <div class="p-8 sm:p-9 space-y-6">
+      <div class="text-center space-y-2">
+        <%= render "shared/wordmark", size: :lg, href: nil %>
+        <h1 class="font-display text-2xl font-bold text-ink">Weave can't sign you in to this app</h1>
+      </div>
+
+      <div class="callout callout-danger" role="alert">
+        <%= icon(:circle_x, size: 18) %>
+        <div class="callout-body">
+          <p><%= @message %></p>
+        </div>
+      </div>
+
+      <%= link_to "Go to your Weave account", root_path, class: "btn btn-secondary btn-block" %>
+    </div>
+  </div>
+</div>

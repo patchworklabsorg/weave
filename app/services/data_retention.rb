@@ -24,6 +24,8 @@ module DataRetention
 
     def verification_audit_window = config.dig(:verification_audit, :keep_years_after_deletion).years
 
+    def saml_sign_in_window = Integer(config.dig(:saml_sign_ins, :keep_days)).days
+
     def guardian_contact_until_age = Integer(config.fetch(:guardian_contact_until_age))
 
     # The funder profiles (see FunderProfiles).

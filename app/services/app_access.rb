@@ -34,7 +34,9 @@
 # Every place that hands out or honors a user's token asks this module:
 # the authorize endpoint, the token endpoint (code exchange and refresh),
 # introspection, and userinfo. Checking at consent alone is not enough,
-# because a refresh token would keep working after access is removed.
+# because a refresh token would keep working after access is removed. A SAML
+# app gets one answer for each sign-in, from Saml::SsoController, which asks
+# this module too.
 module AppAccess
   Decision = Data.define(:permitted, :reason, :groups, :roles) do
     alias_method :permitted?, :permitted

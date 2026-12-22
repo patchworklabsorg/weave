@@ -477,7 +477,9 @@
     </div>
   </div>
 
-  <% unless @application.saml? %>
+  <% if @application.saml? %>
+    <%= render "saml_sign_ins", sign_ins: @saml_sign_ins %>
+  <% else %>
   <div id="revoker" class="card lg:col-span-2">
     <div class="card-header">
       <div>

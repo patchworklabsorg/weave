@@ -11,7 +11,7 @@ module AppLauncher
   end
 
   def self.for(user)
-    apps = Doorkeeper::Application.in_launcher.to_a
+    apps = Doorkeeper::Application.in_launcher.includes(:saml_service_provider).select { |application| can_sign_in?(user, application) }
     usable, others = apps.partition { |application| AppAccess.permitted?(user, application) }
 
     # A request for an app the member can already use is moot: show the app.
@@ -24,4 +24,13 @@ module AppLauncher
 
     Launcher.new(usable:, requestable:, pending:)
   end
+
+  # A SAML app whose sign-in is turned off gets no tile, because the tile
+  # would lead to an error.
+  def self.can_sign_in?(user, application)
+    return true unless application.saml?
+
+    application.saml_service_provider.enabled? && Flipper.enabled?(:saml_idp, user)
+  end
+  private_class_method :can_sign_in?
 end

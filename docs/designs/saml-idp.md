@@ -225,7 +225,7 @@ flowchart LR
 *   **`saml_requests`** (new). It holds one `AuthnRequest` between the SP's
     post and the response. Columns: a random `handle`, the SP, the SAML
     request ID, `relay_state`, `force_authn`, `is_passive` and `expires_at`
-    (10 minutes). Weave deletes the row when it answers the request, so each
+    (35 minutes). Weave deletes the row when it answers the request, so each
     request is used once: Weave answers only if its `DELETE` removed exactly
     one row. A job deletes expired rows.
 *   **`saml_sign_ins`** (new), the SAML sign-in log. One row for each
