@@ -12,6 +12,8 @@
 #  fingerprint              :string
 #  ip                       :string
 #  last_seen_at             :datetime
+#  last_step_up_action      :string
+#  last_step_up_at          :datetime
 #  latitude                 :float
 #  longitude                :float
 #  os_info                  :string
@@ -20,6 +22,9 @@
 #  session_token_bidx       :string
 #  session_token_ciphertext :string
 #  signed_out_at            :datetime
+#  step_up_code_attempts    :integer          default(0), not null
+#  step_up_code_digest      :string
+#  step_up_code_sent_at     :datetime
 #  string                   :string
 #  timezone                 :string
 #  created_at               :datetime         not null

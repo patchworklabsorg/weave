@@ -119,6 +119,11 @@ class Rack::Attack
     req.ip if req.path.match?(/\A\/+email_change\//)
   end
 
+  # Step-up codes and passkeys (docs/STEP_UP.md).
+  throttle("step_up/ip", limit: 20, period: 1.minute) do |req|
+    req.ip if req.post? && req.path.start_with?("/step_up")
+  end
+
   throttle("signups/ip", limit: 5, period: 1.hour) do |req|
     if req.path == "/signup" && req.post?
       req.ip

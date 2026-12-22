@@ -1,0 +1,12 @@
+Confirm it's you
+
+Hi <%= @user.first_name %>,
+
+Enter this code in Weave to <%= @purpose %>:
+
+<%= @code %>
+
+The code works once, for <%= @minutes %> minutes. Never give it to anyone.
+
+If you didn't ask for this code, someone else may be signed in to your account. Check your sessions and sign out the ones you don't know:
+<%= profile_sessions_url %>

@@ -43,11 +43,11 @@ application.register("menu", MenuController)
 import OnboardingStatusController from "./onboarding_status_controller"
 application.register("onboarding-status", OnboardingStatusController)
 
+import PasskeyConfirmController from "./passkey_confirm_controller"
+application.register("passkey-confirm", PasskeyConfirmController)
+
 import PasskeyRegisterController from "./passkey_register_controller"
 application.register("passkey-register", PasskeyRegisterController)
-
-import PasskeyStepUpController from "./passkey_step_up_controller"
-application.register("passkey-step-up", PasskeyStepUpController)
 
 import PasskeySignInController from "./passkey_sign_in_controller"
 application.register("passkey-sign-in", PasskeySignInController)

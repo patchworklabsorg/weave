@@ -1,15 +1,29 @@
 import { Controller } from "@hotwired/stimulus"
-import { errorMessage, fetchOptions, requestOptions, serializeAssertion } from "../lib/webauthn"
+import {
+  errorMessage,
+  fetchOptions,
+  passkeysSupported,
+  requestOptions,
+  serializeAssertion
+} from "../lib/webauthn"
 
-// Connects to data-controller="passkey-step-up"
+// Connects to data-controller="passkey-confirm"
 //
-// Asks for a passkey before a sensitive form goes out: gets a challenge from
-// the server, has the device sign it, and posts the result in the form.
+// Confirms who the signed-in person is with one of their passkeys, on
+// /step_up: gets a challenge, has the passkey sign it, and posts the form.
 export default class extends Controller {
-  static targets = ["credential", "button", "error"]
+  static targets = ["credential", "button", "error", "unsupported"]
   static values = { optionsUrl: String }
 
-  async confirm() {
+  connect() {
+    if (passkeysSupported()) return
+
+    this.buttonTarget.disabled = true
+    this.unsupportedTarget.hidden = false
+  }
+
+  async confirm(event) {
+    event.preventDefault()
     this.errorTarget.hidden = true
     this.setBusy(true)
 

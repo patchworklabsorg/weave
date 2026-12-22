@@ -39,10 +39,18 @@
             </div>
             <p class="field-hint span-2 -mt-2">Leave the legal name fields blank if they match the preferred name. The legal name is only used where it's legally required.</p>
           <% end %>
-          <div class="field-group">
-            <%= form.label :email, class: "field-label" %>
-            <%= form.email_field :email, class: "field" %>
-          </div>
+          <% if @user == current_user %>
+            <div class="field-group">
+              <span class="field-label">Email</span>
+              <span class="field-static"><%= @user.email %></span>
+              <p class="field-hint">Change your own email on <%= link_to "your profile", edit_profile_path, class: "link" %>.</p>
+            </div>
+          <% else %>
+            <div class="field-group">
+              <%= form.label :email, class: "field-label" %>
+              <%= form.email_field :email, class: "field" %>
+            </div>
+          <% end %>
           <div class="field-group">
             <%= form.label :pronouns, class: "field-label" %>
             <%= form.text_field :pronouns, placeholder: "e.g. they/them", maxlength: User::PRONOUNS_MAX_LENGTH, class: "field" %>

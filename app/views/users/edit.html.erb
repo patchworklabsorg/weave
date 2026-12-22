@@ -113,7 +113,6 @@
         <p class="card-lede">You can sign in with any confirmed email. Sign-in links and account notifications go to your primary email.</p>
       </div>
     </div>
-    <% can_change_primary = !impersonating? && @user.passkeys.active.any? %>
     <div class="card-body space-y-4">
       <% if (change = @user.email_change_requests.pending.last)&.pending? %>
         <div class="callout callout-grape">
@@ -145,15 +144,14 @@
               <% unless email_address.confirmed? %>
                 <%= button_to "Resend confirmation", resend_confirmation_email_address_path(email_address), method: :post, class: "btn btn-quiet btn-sm" %>
               <% end %>
-              <% if can_change_primary && email_address.confirmed? && !email_address.primary? %>
-                <%= form_with url: make_primary_email_address_path(email_address), method: :patch,
-                      data: { turbo: false, controller: "passkey-step-up", passkey_step_up_options_url_value: make_primary_options_email_addresses_path, action: "submit->passkey-step-up#confirm:prevent" } do %>
-                  <%= hidden_field_tag :credential, "", id: nil, data: { passkey_step_up_target: "credential" } %>
-                  <button type="submit" class="btn btn-quiet btn-sm" data-passkey-step-up-target="button">Make primary</button>
-                  <p class="field-error" role="alert" data-passkey-step-up-target="error" hidden></p>
+              <% if email_address.confirmed? && !email_address.primary? && !impersonating? %>
+                <% if step_up_required?(:email_change) %>
+                  <%= link_to "Make primary", step_up_path(action_type: :email_change, return_to: edit_profile_path), class: "btn btn-quiet btn-sm" %>
+                <% else %>
+                  <%= button_to "Make primary", make_primary_email_address_path(email_address), method: :patch, class: "btn btn-quiet btn-sm" %>
                 <% end %>
               <% end %>
-              <% unless email_address.primary? %>
+              <% unless email_address.primary? || impersonating? %>
                 <%= button_to "Remove", email_address_path(email_address), method: :delete,
                       data: { turbo_confirm: "Remove #{email_address.email} from your account?" },
                       class: "btn btn-danger btn-sm" %>
@@ -164,17 +162,17 @@
       </div>
 
       <p class="field-hint">
-        <% if @user.passkeys.active.any? %>
-          To change your primary email, you confirm with a passkey, then open a link in your current primary inbox and one in the new inbox.
-        <% else %>
-          To change your primary email, <%= link_to "add a passkey", passkeys_path, class: "link" %> first.
-        <% end %>
+        To change your primary email, you confirm it's you, then open a link in your current primary inbox and one in the new inbox.
       </p>
 
-      <%= form_with url: email_addresses_path, scope: :email_address, method: :post, class: "flex flex-wrap gap-2" do |email_form| %>
-        <%= email_form.label :email, "Add an email address", class: "sr-only" %>
-        <%= email_form.email_field :email, placeholder: "you@example.com", required: true, class: "field flex-1 min-w-0 basis-56" %>
-        <%= email_form.submit "Add email", class: "btn btn-secondary" %>
+      <% if step_up_required?(:email_change) && !impersonating? %>
+        <%= link_to "Confirm it's you to add an email", step_up_path(action_type: :email_change, return_to: edit_profile_path), class: "btn btn-secondary" %>
+      <% elsif !impersonating? %>
+        <%= form_with url: email_addresses_path, scope: :email_address, method: :post, class: "flex flex-wrap gap-2" do |email_form| %>
+          <%= email_form.label :email, "Add an email address", class: "sr-only" %>
+          <%= email_form.email_field :email, placeholder: "you@example.com", required: true, class: "field flex-1 min-w-0 basis-56" %>
+          <%= email_form.submit "Add email", class: "btn btn-secondary" %>
+        <% end %>
       <% end %>
     </div>
   </section>

@@ -11,7 +11,7 @@ module PasskeyChallenges
   extend ActiveSupport::Concern
 
   CHALLENGE_TTL = 5.minutes
-  PURPOSES = %i[registration sign_in email_change].freeze
+  PURPOSES = %i[registration sign_in step_up].freeze
 
   private
 

@@ -5,7 +5,7 @@
 # Magic links go to the primary email, so whoever controls it controls the
 # account. A signed-in browser alone must not be able to change it:
 #
-#   member asks, with a passkey (start!) -> old address approves
+#   member asks, after a step-up (start!) -> old address approves
 #   (verify_old_email!) -> new address confirms (verify_new_email!) -> done
 #
 # Each address gets its own link, and the new address gets its link only after

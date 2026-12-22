@@ -1,0 +1,12 @@
+<h2 style="margin: 0 0 16px 0; color: #2a2050; font-size: 20px; font-weight: 700;">Confirm it's you</h2>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">Hi <%= @user.first_name %>,</p>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">Enter this code in Weave to <%= @purpose %>:</p>
+
+<p style="margin: 24px 0; color: #2a2050; font-size: 28px; font-weight: 700; letter-spacing: 2px;"><%= @code %></p>
+
+<div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #ebe3f9; color: #5d5584; font-size: 13px; line-height: 1.6;">
+  <p style="margin: 0 0 4px 0;">The code works once, for <%= @minutes %> minutes. Never give it to anyone.</p>
+  <p style="margin: 0;">If you didn't ask for this code, someone else may be signed in to your account. <a href="<%= profile_sessions_url %>" style="color: #6c3ec1;">Check your sessions</a> and sign out the ones you don't know.</p>
+</div>

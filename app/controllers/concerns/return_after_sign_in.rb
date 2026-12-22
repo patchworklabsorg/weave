@@ -42,8 +42,12 @@ module ReturnAfterSignIn
   end
 
   def safe_return_path(value)
+    safe_local_path(value) if value.to_s.length <= MAX_LENGTH
+  end
+
+  # The value when it is a path on this site that is safe to redirect to.
+  def safe_local_path(value)
     path = value.to_s
-    return nil if path.empty? || path.length > MAX_LENGTH
     return nil unless path.start_with?("/")
     # Browsers read a backslash as a slash, so "/\evil.com" is "//evil.com".
     # Control characters (a tab or newline inside "//") are stripped by

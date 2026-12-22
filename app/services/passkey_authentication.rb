@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 # The two WebAuthn ceremonies behind passkeys: adding a passkey to a signed-in
-# account, and signing in with one. A signed-in member also uses the second one
-# to prove who they are before a sensitive action (the step_up methods).
+# account, and signing in with one.
 #
 # Each ceremony has two steps. The server makes a challenge (the *_options
 # methods), the browser has the authenticator sign it, and the server checks
@@ -74,16 +73,22 @@ class PasskeyAuthentication
       WebAuthn::Credential.options_for_get(user_verification: "required")
     end
 
+    # The same, for one signed-in member (see StepUpController): the browser
+    # offers only their passkeys.
+    def step_up_options(user)
+      WebAuthn::Credential.options_for_get(allow: user.passkeys.active.pluck(:external_id), user_verification: "required")
+    end
+
     # Returns the passkey that signed the challenge. Raises Failure when the
     # passkey is unknown, compromised, or does not verify, or when its owner
-    # cannot sign in.
-    def authenticate!(credential:, challenge:)
+    # cannot sign in. With user, only a passkey of that user counts.
+    def authenticate!(credential:, challenge:, user: nil)
       raise Failure, :expired if challenge.blank?
 
       webauthn_credential = parse(credential) { |data| WebAuthn::Credential.from_get(data) }
 
-      passkey = User::Passkey.includes(:user).find_by(external_id: webauthn_credential.id)
-      raise Failure, :unknown if passkey.nil?
+      passkey = User::Passkey.find_by(external_id: webauthn_credential.id)
+      raise Failure, :unknown if passkey.nil? || (user && passkey.user_id != user.id)
       raise Failure, :compromised if passkey.compromised?
 
       # The user handle the authenticator gives back must belong to the same
@@ -93,20 +98,6 @@ class PasskeyAuthentication
 
       verify_assertion!(passkey, webauthn_credential, challenge)
       raise Failure, :inactive unless passkey.user.can_authenticate?
-
-      passkey
-    end
-
-    # Options for a signed-in user to prove who they are again. Only their own
-    # passkeys count.
-    def step_up_options(user)
-      WebAuthn::Credential.options_for_get(allow: user.passkeys.active.pluck(:external_id), user_verification: "required")
-    end
-
-    # Raises Failure unless one of the user's own passkeys signed the challenge.
-    def step_up!(user, credential:, challenge:)
-      passkey = authenticate!(credential:, challenge:)
-      raise Failure, :unknown unless passkey.user_id == user.id
 
       passkey
     end

@@ -104,7 +104,8 @@ class UsersController < ApplicationController
         process_cropped_image(params[:user][:cropped_image_data])
       end
 
-      # The email changes only through EmailChangeRequest.
+      # The email changes only through EmailAddressesController (a step-up) and
+      # EmailChangeRequest (both addresses agree).
       sanitized = sanitized_user_params.except(:cropped_image_data, :email)
       if sanitized[:billing_same_as_shipping] == "1" && sanitized[:billing_address_attributes].blank?
         sanitized[:billing_address_attributes] = sanitized[:shipping_address_attributes].dup
@@ -127,17 +128,7 @@ class UsersController < ApplicationController
 
 
   def sanitized_user_params
-    # Non-admins cannot set passwords - they use magic links only
-    # Only permit password params for existing admin users updating their profile
-    # Users whose password lives in Active Directory change it at /password.
-    password_fields = if current_user&.admin? && !DirectoryPasswords.linked?(current_user)
-                        [:password, :password_confirmation]
-                      else
-                        []
-                      end
-
     permitted_params = params.require(:user).permit(:first_name, :last_name, :legal_first_name, :legal_last_name, :email, :pronouns, :phone_number, :birthday, :cropped_image_data, :billing_same_as_shipping,
-                                                    *password_fields,
                                                     shipping_address_attributes: Address::PARAMS + [:id],
                                                     billing_address_attributes: Address::PARAMS + [:id])
 

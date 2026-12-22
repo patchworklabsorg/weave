@@ -2,9 +2,9 @@
 
 # A member's passkeys, on /profile/passkeys: list them, add one, remove one.
 #
-# Adding a passkey gives a new way into the account, so it is refused while an
-# admin impersonates the member, and the member gets an email each time a
-# passkey is added or removed.
+# Adding a passkey gives a new way into the account, and removing one takes a
+# way away. Both need a step-up (docs/STEP_UP.md), both are refused while an
+# admin impersonates the member, and the member gets an email each time.
 class PasskeysController < ApplicationController
   include PasskeyChallenges
 
@@ -15,6 +15,8 @@ class PasskeysController < ApplicationController
   }.freeze
 
   before_action :refuse_while_impersonating, only: [:options, :create, :destroy]
+  before_action -> { require_step_up(:add_passkey, return_to: passkeys_path) }, only: [:options, :create]
+  before_action -> { require_step_up(:remove_passkey, return_to: passkeys_path) }, only: [:destroy]
 
   def index
     @passkeys = current_user.passkeys.order(created_at: :desc)
@@ -49,6 +51,7 @@ class PasskeysController < ApplicationController
     end
 
     passkey.destroy!
+    consume_step_up!
     UserMailer.passkey_removed(current_user, passkey.display_name).deliver_later
     redirect_to passkeys_path, notice: "Passkey removed."
   end

@@ -506,6 +506,10 @@ Doorkeeper.configure do
     token = request.try(:access_token)
     next if token.nil?
 
+    # The sign-in time of the session that authorized the app, for auth_time.
+    source = request.try(:grant) || request.try(:refresh_token)
+    token.update!(authenticated_at: source.authenticated_at) if source&.authenticated_at
+
     # An app scope needs an explicit allowance on the app (see docs/OAUTH.md).
     # Doorkeeper checks a requested scope against the app's scopes only when
     # the app has some: an app with an empty scopes field is checked against
@@ -547,6 +551,12 @@ Doorkeeper.configure do
   #   Rails.logger.info(context.auth.inspect)
   #   Rails.logger.info(context.issued_token)
   # end
+
+  after_successful_authorization do |controller, context|
+    # The token endpoint runs this hook too, without a grant or a session.
+    grant = context.auth.try(:auth)&.token
+    grant&.update!(authenticated_at: SessionAuthenticator.new(controller.session).authenticated_at)
+  end
 
   # Under some circumstances you might want to have applications auto-approved,
   # so that the user skips the authorization step.

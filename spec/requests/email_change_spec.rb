@@ -2,22 +2,18 @@
 
 require "rails_helper"
 
-# A primary email change needs a passkey, then the old address, then the new
+# A primary email change needs a step-up, then the old address, then the new
 # one (see EmailChangeRequest).
 RSpec.describe "Changing the primary email", type: :request do
   include ActiveJob::TestHelper
 
   let(:user) { create(:user, :verified, email: "old@example.com") }
   let(:address) { create(:email_address, :confirmed, user:, email: "new@example.com") }
-  let(:client) { fake_passkey_client }
 
-  def assertion(passkey_client: client, owner: user)
-    post make_primary_options_email_addresses_path, as: :json
-    passkey_assertion(passkey_client, response.parsed_body.fetch("challenge"), user: owner.reload)
-  end
-
-  def start_change(credential: assertion)
-    patch make_primary_email_address_path(address), params: { credential: }
+  # The step-up itself is in spec/requests/step_up_spec.rb.
+  def start_change(to: address)
+    step_up_session(user, :email_change)
+    patch make_primary_email_address_path(to)
   end
 
   # The path of the link in the newest email to an address.
@@ -30,8 +26,6 @@ RSpec.describe "Changing the primary email", type: :request do
     before { sign_in_via_magic_link(user) }
 
     it "starts with a link to the old address only" do
-      register_passkey(user, client:)
-
       perform_enqueued_jobs { start_change }
 
       expect(response).to redirect_to(edit_profile_path)
@@ -41,49 +35,25 @@ RSpec.describe "Changing the primary email", type: :request do
       expect(ActionMailer::Base.deliveries.map(&:to)).not_to include(["new@example.com"])
     end
 
-    it "sends a member with no passkey to add one" do
+    it "asks for a step-up first" do
       patch make_primary_email_address_path(address)
 
-      expect(response).to redirect_to(passkeys_path)
+      expect(response).to redirect_to(step_up_path(action_type: :email_change, return_to: edit_profile_path))
       expect(EmailChangeRequest.count).to eq(0)
     end
 
-    it "refuses a request with no passkey answer" do
-      register_passkey(user, client:)
+    it "uses the step-up once" do
+      start_change
 
-      start_change(credential: "")
-
-      expect(flash[:alert]).to match(/timed out/)
-      expect(EmailChangeRequest.count).to eq(0)
-    end
-
-    it "refuses the passkey of another account" do
-      register_passkey(user, client:)
-      other = create(:user, :verified)
-      other_client = fake_passkey_client
-      register_passkey(other, client: other_client)
-
-      start_change(credential: assertion(passkey_client: other_client, owner: other))
-
-      expect(flash[:alert]).to match(/belongs to this account/)
-      expect(EmailChangeRequest.count).to eq(0)
-    end
-
-    it "uses each passkey answer once" do
-      register_passkey(user, client:)
-      credential = assertion
-      start_change(credential:)
-
-      expect { start_change(credential:) }.not_to change(EmailChangeRequest, :count)
+      expect { patch make_primary_email_address_path(address) }.not_to change(EmailChangeRequest, :count)
     end
 
     it "refuses an unconfirmed address and the address of another member" do
-      register_passkey(user, client:)
       address.update!(confirmed_at: nil)
       start_change
       expect(flash[:alert]).to match(/Only a confirmed address/)
 
-      patch make_primary_email_address_path(create(:email_address, :confirmed)), params: { credential: assertion }
+      start_change(to: create(:email_address, :confirmed))
       expect(flash[:alert]).to eq("Email address not found.")
       expect(EmailChangeRequest.count).to eq(0)
     end
@@ -95,15 +65,15 @@ RSpec.describe "Changing the primary email", type: :request do
       expect(user.email).to eq("old@example.com")
     end
 
-    it "shows the passkey hint, then the button, then the open request" do
-      address
-      get edit_profile_path
-      expect(response.body).to include("add a passkey")
-      expect(response.body).not_to include("Make primary")
-
-      register_passkey(user, client:)
+    it "links to the step-up, then shows the button, then the open request" do
+      path = make_primary_email_address_path(address)
       get edit_profile_path
       expect(response.body).to include("Make primary")
+      expect(response.body).not_to include(path)
+
+      step_up_session(user, :email_change)
+      get edit_profile_path
+      expect(response.body).to include(path)
 
       EmailChangeRequest.start!(user, new_email: address.email)
       get edit_profile_path
@@ -215,12 +185,8 @@ RSpec.describe "Changing the primary email", type: :request do
   end
 
   it "refuses an admin who impersonates the member" do
-    register_passkey(user, client:)
     sign_in_via_magic_link(create(:user, :owner, :verified))
     post impersonate_admin_user_path(user)
-
-    post make_primary_options_email_addresses_path, as: :json
-    expect(response).to have_http_status(:forbidden)
 
     patch make_primary_email_address_path(address)
     expect(flash[:alert]).to match(/while impersonating/)
