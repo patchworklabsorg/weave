@@ -6,6 +6,30 @@
 #
 # Only a superadmin names owners. An owner can't change the access policy or
 # any other setting of the app.
+# == Schema Information
+#
+# Table name: app_owners
+# Database name: primary
+#
+#  id             :bigint           not null, primary key
+#  created_at     :datetime         not null
+#  updated_at     :datetime         not null
+#  application_id :bigint           not null
+#  created_by_id  :bigint
+#  user_id        :bigint           not null
+#
+# Indexes
+#
+#  index_app_owners_on_application_id_and_user_id  (application_id,user_id) UNIQUE
+#  index_app_owners_on_created_by_id               (created_by_id)
+#  index_app_owners_on_user_id                     (user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (application_id => oauth_applications.id) ON DELETE => cascade
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
+#
 class AppOwner < ApplicationRecord
   include EncodedIds::HashidIdentifiable
   set_public_id_prefix :aown

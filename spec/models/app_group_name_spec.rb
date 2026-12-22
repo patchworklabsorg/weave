@@ -2,6 +2,29 @@
 
 require "rails_helper"
 
+# == Schema Information
+#
+# Table name: app_group_names
+# Database name: primary
+#
+#  id             :bigint           not null, primary key
+#  claim_name     :string           not null
+#  created_at     :datetime         not null
+#  updated_at     :datetime         not null
+#  application_id :bigint           not null
+#  group_id       :bigint           not null
+#
+# Indexes
+#
+#  index_app_group_names_on_application_id_and_claim_name  (application_id,claim_name) UNIQUE
+#  index_app_group_names_on_application_id_and_group_id    (application_id,group_id) UNIQUE
+#  index_app_group_names_on_group_id                       (group_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (application_id => oauth_applications.id) ON DELETE => cascade
+#  fk_rails_...  (group_id => groups.id) ON DELETE => cascade
+#
 RSpec.describe AppGroupName do
   let(:application) { create(:oauth_application) }
   let(:group) { create(:group) }
