@@ -52,6 +52,63 @@ RSpec.describe "Directory API", type: :request do
       expect(directory_get(api_v1_directory_user_path(reviewer.p_id))).to include("patches" => { "ganymede" => ["viewer"] })
     end
 
+    context "with a user the app may not serve" do
+      let(:outsider) { create(:user, :verified, slack_id: "U0OUTSIDE") }
+
+      it "answers 404 without the slack_lookup scope" do
+        body = directory_get(api_v1_directory_user_path(outsider.p_id))
+
+        expect(response).to have_http_status(:not_found)
+        expect(body).to eq("error" => "not_found")
+      end
+
+      context "when the app is allowed the slack_lookup scope" do
+        before { application.update!(scopes: "openid profile groups roles directory slack_lookup") }
+
+        it "gives only the sub and the Slack ID" do
+          body = directory_get(api_v1_directory_user_path(outsider.p_id))
+
+          expect(response).to have_http_status(:ok)
+          expect(body).to eq("sub" => outsider.p_id, "slack_id" => "U0OUTSIDE")
+        end
+
+        it "also answers for a user under the minimum age" do
+          application.update!(access_policy: "everyone")
+          outsider.update_columns(birthday: 12.years.ago.to_date) # rubocop:disable Rails/SkipsModelValidations
+
+          expect(directory_get(api_v1_directory_user_path(outsider.p_id))).to eq("sub" => outsider.p_id, "slack_id" => "U0OUTSIDE")
+        end
+
+        it "answers 404 for a user with no Slack ID and for an unknown user" do
+          outsider.update!(slack_id: nil)
+
+          [outsider.p_id, "PWL000000000"].each do |sub|
+            directory_get(api_v1_directory_user_path(sub))
+            expect(response).to have_http_status(:not_found)
+          end
+        end
+
+        it "still gives every field for a user the app may serve" do
+          expect(directory_get(api_v1_directory_user_path(reviewer.p_id))).to include("active" => true, "email" => reviewer.email)
+        end
+
+        it "still leaves the user out of the lists" do
+          create(:group_membership, group: reviewers, user: outsider)
+          outsider.update_columns(birthday: 12.years.ago.to_date) # rubocop:disable Rails/SkipsModelValidations
+
+          body = directory_get(api_v1_directory_users_path, params: { group: reviewers.slug })
+          expect(body["users"].pluck("sub")).to eq([reviewer.p_id])
+        end
+
+        it "still needs the directory scope" do
+          application.update!(scopes: "openid profile slack_lookup")
+
+          directory_get(api_v1_directory_user_path(outsider.p_id))
+          expect(response).to have_http_status(:forbidden)
+        end
+      end
+    end
+
     it "says when a sponsored project's group waives Slack and the code of conduct" do
       sponsored = create(:group, waives_code_of_conduct: true, waives_slack: true)
       create(:group_membership, group: sponsored, user: reviewer)
