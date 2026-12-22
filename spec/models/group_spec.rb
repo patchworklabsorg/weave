@@ -10,6 +10,7 @@
 #  description            :text
 #  kind                   :string           default("manual"), not null
 #  name                   :string           not null
+#  purpose                :string           default("team"), not null
 #  slug                   :string           not null
 #  waives_code_of_conduct :boolean          default(FALSE), not null
 #  waives_slack           :boolean          default(FALSE), not null
@@ -31,6 +32,39 @@
 require "rails_helper"
 
 RSpec.describe Group do
+  describe "purpose" do
+    it "is a team unless someone says otherwise" do
+      expect(described_class.create!(name: "Design")).to be_purpose_team
+    end
+
+    it "is always access for a system group" do
+      group = described_class.create!(name: "Staff", slug: "staff", kind: "system", purpose: "team")
+
+      expect(group).to be_purpose_access
+    end
+
+    it "can't become a team while an app uses the group" do
+      granted = create(:group)
+      create(:application_access_grant, grantee: granted)
+      assigned = create(:group)
+      create(:application_role_assignment, assignee: assigned)
+
+      expect(granted.update(purpose: "team")).to be(false)
+      expect(granted.errors[:purpose]).to be_present
+      expect(assigned.update(purpose: "team")).to be(false)
+      expect(create(:group).update(purpose: "team")).to be(true)
+    end
+
+    it "keeps a team away from apps, and lets it hold a patch role" do
+      team = create(:group, :team)
+
+      expect(build(:application_access_grant, grantee: team)).not_to be_valid
+      expect(build(:application_role_assignment, assignee: team)).not_to be_valid
+      role = PatchRole.create!(patch: create(:patch), key: "viewer", name: "Viewer")
+      expect(PatchRoleAssignment.new(role:, assignee: team)).to be_valid
+    end
+  end
+
   describe "slug" do
     it "is made from the name when left empty" do
       group = create(:group, name: "Board Members")

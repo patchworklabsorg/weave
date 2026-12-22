@@ -27,6 +27,7 @@
               <th scope="col">Name</th>
               <th scope="col">Slug</th>
               <th scope="col">Type</th>
+              <th scope="col">Purpose</th>
               <th scope="col" class="num">Members</th>
               <th scope="col">Created</th>
             </tr>
@@ -42,6 +43,7 @@
                 </td>
                 <td class="mono"><%= group.slug %></td>
                 <td><%= render "kind_badge", group: group %></td>
+                <td><%= render "purpose_badge", group: group %></td>
                 <td class="num"><%= @member_counts.fetch(group.id, 0) %></td>
                 <td class="whitespace-nowrap text-ink-soft"><%= time_label(group.created_at, :relative) %></td>
               </tr>

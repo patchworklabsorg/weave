@@ -589,10 +589,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "updated_at", null: false
     t.boolean "waives_code_of_conduct", default: false, null: false
     t.boolean "waives_slack", default: false, null: false
+    t.string "purpose", default: "team", null: false
     t.index ["created_by_id"], name: "index_groups_on_created_by_id"
     t.index ["deleted_at"], name: "index_groups_on_deleted_at"
     t.index ["name"], name: "index_groups_on_name", unique: true, where: "(deleted_at IS NULL)"
     t.index ["slug"], name: "index_groups_on_slug", unique: true, where: "(deleted_at IS NULL)"
+    t.check_constraint "kind::text <> 'system'::text OR purpose::text = 'access'::text", name: "groups_system_is_access"
+    t.check_constraint "purpose::text = ANY (ARRAY['team'::character varying, 'access'::character varying]::text[])", name: "groups_purpose_known"
   end
 
   create_table "guardian_consents", force: :cascade do |t|

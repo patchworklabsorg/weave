@@ -41,10 +41,21 @@ class ApplicationRoleAssignment < ApplicationRecord
 
   validates :assignee_type, inclusion: { in: ASSIGNEE_TYPES }
   validates :assignee_id, uniqueness: { scope: [:role_id, :assignee_type], message: "already has this role" }
+  validate :group_is_for_access
 
   scope :for_application, ->(application) { joins(:role).where(application_roles: { application_id: application.id }) }
 
   # Losing a role can end access to a restricted app.
   after_destroy_commit -> { RevokeLostAppAccessJob.perform_later(application_id: role.application_id) }
+
+  private
+
+  # Apps link only to access groups, so a change to a team can't change what
+  # an app sees (see Group).
+  def group_is_for_access
+    return unless assignee.is_a?(Group) && !assignee.purpose_access?
+
+    errors.add(:base, "#{assignee.name} is a team. Apps use only access groups")
+  end
 
 end

@@ -57,6 +57,18 @@ RSpec.describe "Admin groups", type: :request do
   context "when signed in as a superadmin" do
     before { sign_in_via_magic_link(superadmin) }
 
+    it "sets the purpose of a group, and lists only access groups on an app page" do
+      post admin_groups_path, params: { group: { name: "Figma Users", purpose: "access" } }
+      expect(Group.find_by!(slug: "figma-users")).to be_purpose_access
+      post admin_groups_path, params: { group: { name: "Brand" } }
+      expect(Group.find_by!(slug: "brand")).to be_purpose_team
+
+      get admin_oauth_application_path(create(:oauth_application))
+
+      expect(response.body).to include(Group.find_by!(slug: "figma-users").public_id)
+      expect(response.body).not_to include(Group.find_by!(slug: "brand").public_id)
+    end
+
     it "creates a group and records who created it" do
       post admin_groups_path, params: { group: { name: "Design Team", description: "Designers" } }
 

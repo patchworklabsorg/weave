@@ -36,6 +36,7 @@ module GoogleWorkspaceApp
         new_group.name = NAME
         new_group.description = "People who sign in to Google Workspace through Weave."
         new_group.kind = "manual"
+        new_group.purpose = "access"
       end
 
       application = Doorkeeper::Application.find_or_initialize_by(name: NAME)
