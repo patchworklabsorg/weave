@@ -4,7 +4,7 @@
       lede: "Take an attempt for pre-review, check the document, then set the call. Nobody verifies their own account, " \
             "and nobody who failed a member can verify them again.") do %>
   <%= link_to identity_break_glass_records_path, class: "btn btn-secondary" do %><%= icon(:key_round) %>Break-glass<% end %>
-  <% if current_user.admin? %>
+  <%= admin_tool :page, :break_glass_report? do %>
     <%= link_to admin_break_glass_report_path, class: "btn btn-secondary" do %><%= icon(:file_text) %>Board report<% end %>
   <% end %>
 <% end %>

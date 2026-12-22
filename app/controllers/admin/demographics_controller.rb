@@ -7,6 +7,8 @@
 # Only the latest report is shown, because two reports side by side can show
 # one member's answer by their difference.
 class Admin::DemographicsController < Admin::BaseController
+  before_action { authorize :page, :demographics? }
+
   RUN_HISTORY = 10
 
   def show

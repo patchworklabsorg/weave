@@ -110,6 +110,9 @@ Admins manage services, API keys and webhooks at `/admin/services` (changes and 
 ### Groups
 A group is a `team` or an `access` group (apps link only to access groups), and groups can be inside groups. App access reads effective memberships (`user.effective_groups`); waivers and patch roles read direct ones (`user.groups`). `GroupGraph` keeps the derived tables right from model callbacks, so never use `update_all`, `delete_all` or `update_column` on group memberships or nestings. Details: `docs/GROUPS.md`.
 
+### Session Revokers
+When a member loses access to an OAuth app, `AppSessionCheck` finds the open `AppSignIn` and `CallRevokerJob` tells the app to end its own session. `RevokeLostAppAccessJob` runs the check after a change, so start that job from any new place that can take access away. Use `AppAccess.usable?` (not `permitted?` alone) to ask if a member may use an app now. Outbound requests to an admin-typed URL go through `OutboundPost`. Details: `docs/SESSION_REVOKERS.md`.
+
 ### Database Migrations
 Uses `strong_migrations` gem to catch dangerous migration patterns. If a migration is flagged:
 - Read the error message carefully
@@ -119,6 +122,13 @@ Uses `strong_migrations` gem to catch dangerous migration patterns. If a migrati
 After migrations, always run: `bundle exec annotaterb models`
 
 Two migrations with the same version or the same name stop the staging deploy. `bin/check-migration-versions` finds them, and CI runs it on the merge with `main`. If it fails, change the migration that is not on `main`: roll it back first if your database ran it, then merge `main`, rename the file and migrate.
+
+### Authorization
+Pundit policies decide who may do what, and every default is a refusal (`ApplicationPolicy`). The policy user is always a `User`. Capability rules that a service owns (`RoleGrants`, `KnotGrants`, `KnotChanges`, `DeletionReview`) stay there, and the policy asks the service.
+
+- Admin panel: policies live in `app/policies/admin/`. `Admin::BaseController` looks them up there (`authorize @group` asks `Admin::GroupPolicy`), and raises an error when an action did not authorize. Authorize in a `before_action`, after the record loads. A page with no record uses `authorize :page, :name?` (`Admin::PagePolicy`). Override `refusal` to say where a refused admin goes and why.
+- Views never test a role. Use `admin_tool record, :query? do` or `admin_policy(record).query?` (`AdminPolicyHelper`), so a button shows only when the action is allowed.
+- The identity area (`app/controllers/identity/`) still uses the rules in its services and concerns.
 
 ### Security Considerations
 - All user passwords use BCrypt hashing

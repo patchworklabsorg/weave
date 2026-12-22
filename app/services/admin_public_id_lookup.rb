@@ -39,6 +39,7 @@ class AdminPublicIdLookup
     "aras"    => ["ApplicationRoleAssignment", "App role assignment", :application, ->(assignment) { assignment.role&.application }],
     "aag"     => ["ApplicationAccessGrant", "App access grant", :application, :application],
     "areq"    => ["AccessRequest", "Access request", :application, :application],
+    "rvkcall" => ["RevokerCall", "Session revoker call", :session_revoker, :revoker],
     "ptch"    => ["Patch", "Patch", :patch, :itself],
     "prole"   => ["PatchRole", "Patch role", :patch, :patch],
     "pras"    => ["PatchRoleAssignment", "Patch role assignment", :patch, ->(assignment) { assignment.role&.patch }],
@@ -110,27 +111,32 @@ class AdminPublicIdLookup
 
   # Nobody sees their own Thread Count (Admin::UserThreadCountsController).
   def thread_count_page(user)
-    Page.new(view_user?(user) && user != @viewer, user.full_name, admin_user_thread_count_path(user))
+    Page.new(policy(user).thread_count?, user.full_name, admin_user_thread_count_path(user))
   end
 
   def group_page(group) = admin_page(group, group.name, admin_group_path(group))
 
   def application_page(application) = admin_page(application, application.name, admin_oauth_application_path(application))
 
+  def session_revoker_page(revoker)
+    application = revoker.application
+    admin_page(application, application.name, admin_oauth_application_revoker_path(application))
+  end
+
   def patch_page(patch) = admin_page(patch, patch.name, admin_patch_path(patch))
 
   def service_page(service) = admin_page(service, service.name, admin_service_path(service))
 
-  def service_key_page(key) = admin_page(key, key.name, admin_service_key_path(key.service, key))
+  def service_key_page(key) = admin_page(key.service, key.name, admin_service_key_path(key.service, key))
 
   def webhook_page(webhook)
-    admin_page(webhook, "#{webhook.service.name}, #{webhook.event_type}", admin_service_webhook_path(webhook.service, webhook))
+    admin_page(webhook.service, "#{webhook.service.name}, #{webhook.event_type}", admin_service_webhook_path(webhook.service, webhook))
   end
 
-  def knot_page(knot) = Page.new(@viewer.identity_team, member_name(knot.user), admin_knot_path(knot))
+  def knot_page(knot) = Page.new(policy(knot).show?, member_name(knot.user), admin_knot_path(knot))
 
   def deletion_request_page(request)
-    Page.new(@viewer.identity_team, member_name(request.user), admin_deletion_request_path(request))
+    Page.new(policy(request).show?, member_name(request.user), admin_deletion_request_path(request))
   end
 
   def verification_page(verification)
@@ -151,11 +157,13 @@ class AdminPublicIdLookup
 
   def key_custody_page(record) = identity_page(KeyCustody.can_view?(@viewer), record.public_id, identity_key_custody_path)
 
-  def admin_page(record, name, path) = Page.new(Admin::RecordPolicy.new(@viewer, record).show?, name, path)
+  def admin_page(record, name, path) = Page.new(policy(record).show?, name, path)
 
   def identity_page(allowed, name, path) = Page.new(allowed && !@impersonating, name, path)
 
-  def view_user?(user) = Admin::UserPolicy.new(@viewer, user).show?
+  def view_user?(user) = policy(user).show?
+
+  def policy(record) = Pundit.policy!(@viewer, [:admin, record])
 
   def member_name(user) = user&.full_name || DELETED_ACCOUNT
 

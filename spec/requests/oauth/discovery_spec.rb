@@ -69,6 +69,15 @@ RSpec.describe "OAuth/OIDC discovery", type: :request do
       expect(json["claims_supported"]).to match_array(%w[iss sub aud exp iat] | configured)
     end
 
+    it "advertises Back-Channel Logout only while session revokers are on" do
+      expect(json).to include("backchannel_logout_supported" => false, "backchannel_logout_session_supported" => false)
+
+      Flipper.enable(:session_revokers)
+      get "/.well-known/openid-configuration"
+
+      expect(response.parsed_body).to include("backchannel_logout_supported" => true, "backchannel_logout_session_supported" => false)
+    end
+
     it "points at a JWKS endpoint" do
       expect(json["jwks_uri"]).to end_with("/oauth/discovery/keys")
     end

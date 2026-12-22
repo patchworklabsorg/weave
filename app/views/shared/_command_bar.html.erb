@@ -16,20 +16,20 @@
   ]
   # The admin and identity pages this person can open (AdminNavHelper).
   admin_pages = admin_nav_groups.flat_map(&:links).map { |link| [link.label, link.path, link.icon, link.keywords] }
-  admin_actions = current_user.admin? ? [
-    ["New user", new_admin_user_path, :plus, "create add"],
-    ["New group", new_admin_group_path, :plus, "create add"],
-    ["New OAuth app", new_admin_oauth_application_path, :plus, "create add application"],
-    (["New service", new_admin_service_path, :plus, "create add api key webhook"] if current_user.superadmin?)
-  ].compact : []
+  admin_actions = [
+    (["New user", new_admin_user_path, :plus, "create add"] if admin_policy(User).create?),
+    (["New group", new_admin_group_path, :plus, "create add"] if admin_policy(Group).create?),
+    (["New OAuth app", new_admin_oauth_application_path, :plus, "create add application"] if admin_policy(Doorkeeper::Application).create?),
+    (["New service", new_admin_service_path, :plus, "create add api key webhook"] if admin_policy(Service).create?)
+  ].compact
 %>
 <div data-controller="command-bar"
      data-action="keydown@window->command-bar#keydown click@window->command-bar#trigger"
-     <% if current_user.admin? %>data-command-bar-search-url-value="<%= admin_search_path(format: :json) %>"<% end %>>
+     <% if admin_policy(:page).search? %>data-command-bar-search-url-value="<%= admin_search_path(format: :json) %>"<% end %>>
   <dialog class="cmdk" data-command-bar-target="dialog" data-action="click->command-bar#backdrop" aria-label="Search and commands">
     <div class="cmdk-input-row">
       <%= icon(:search, size: 18) %>
-      <input type="text" class="cmdk-input" placeholder="<%= current_user.admin? ? "Search, paste an ID or jump to…" : "Search or jump to…" %>" autocomplete="off" spellcheck="false"
+      <input type="text" class="cmdk-input" placeholder="<%= admin_policy(:page).search? ? "Search, paste an ID or jump to…" : "Search or jump to…" %>" autocomplete="off" spellcheck="false"
              id="command_bar_input" aria-label="Search or jump to"
              role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="command_bar_list"
              data-command-bar-target="input" data-action="input->command-bar#input keydown->command-bar#navigate">

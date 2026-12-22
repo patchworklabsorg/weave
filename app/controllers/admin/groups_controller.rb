@@ -10,11 +10,10 @@ class Admin::GroupsController < Admin::BaseController
   keyboard_hint :list, only: :index
 
   before_action :set_group, only: [:show, :edit, :update, :destroy]
-  before_action :require_superadmin, except: [:index, :show]
-  before_action :require_editable_group, only: [:edit, :update, :destroy]
+  before_action { authorize @group || Group }
 
   def index
-    @groups = Group.order(:name)
+    @groups = policy_scope(Group).order(:name)
     if params[:search].present?
       term = "%#{Group.sanitize_sql_like(params[:search].to_s.strip)}%"
       @groups = @groups.where("name ILIKE :t OR slug ILIKE :t OR description ILIKE :t", t: term)
@@ -69,16 +68,12 @@ class Admin::GroupsController < Admin::BaseController
     params.require(:group).permit(:name, :slug, :description, :purpose, :waives_code_of_conduct, :waives_slack)
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_groups_path, alert: "Only a superadmin can change groups."
-  end
-
-  def require_editable_group
-    return if @group.editable?
-
-    redirect_to admin_group_path(@group), alert: "System groups follow user attributes and can't be changed by hand."
+  def refusal(_query)
+    if policy(Group).create?
+      [admin_group_path(@group), "System groups follow user attributes and can't be changed by hand."]
+    else
+      [admin_groups_path, "Only a superadmin can change groups."]
+    end
   end
 
 end

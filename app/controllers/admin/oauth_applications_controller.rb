@@ -4,15 +4,12 @@ class Admin::OauthApplicationsController < Admin::BaseController
   keyboard_hint :list, only: :index
 
   before_action :set_application, only: [:show, :edit, :update, :destroy, :regenerate_secret, :access_policy, :code_of_conduct, :guardian_consent, :email_domains, :verification, :access_request_group, :trust_level]
-  before_action :require_superadmin, only: [:access_policy, :code_of_conduct, :guardian_consent, :email_domains, :verification, :access_request_group, :trust_level]
-  # The response holds a working client secret, which lets its holder act as
-  # the app (an `introspect` app included). Only a superadmin may get one.
-  before_action :require_superadmin_for_secret, only: [:regenerate_secret]
+  before_action { authorize @application || Doorkeeper::Application }
 
   helper_method :allowed_scopes
 
   def index
-    @applications = Doorkeeper::Application.order(created_at: :desc)
+    @applications = policy_scope(Doorkeeper::Application).order(created_at: :desc)
     return if params[:search].blank?
 
     term = "%#{Doorkeeper::Application.sanitize_sql_like(params[:search].to_s.strip)}%"
@@ -201,23 +198,13 @@ class Admin::OauthApplicationsController < Admin::BaseController
     @roles = ApplicationRole.for_application(@application).includes(assignments: :assignee).order(:key)
     @groups = Group.purpose_access.order(:name)
     @request_groups = AppAccess.linked_groups(@application).manual.where(waives_code_of_conduct: false, waives_slack: false).order(:name)
+    @revoker = @application.revoker
+    @last_revoker_call = @revoker&.last_call
     @pending_request_count = @application.access_requests.pending.count
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_oauth_application_path(@application), alert: "Only a superadmin can change who can use an app."
-  end
-
-  def require_superadmin_for_secret
-    return if current_user.superadmin?
-
-    redirect_to admin_oauth_application_path(@application), alert: "Only a superadmin can regenerate a client secret."
-  end
-
   # Assigns the form. The editor changes only the scopes that
-  # OauthApplicationPolicy#allowed_scopes gives them. The others are locked:
+  # Admin::OauthApplicationPolicy#allowed_scopes gives them. The others are locked:
   # one that the app has stays, and one that it does not have is not added.
   def assign_application_params
     attributes = application_params
@@ -233,7 +220,7 @@ class Admin::OauthApplicationsController < Admin::BaseController
     @application.assign_attributes(attributes)
   end
 
-  def allowed_scopes = OauthApplicationPolicy.new(current_user, @application).allowed_scopes
+  def allowed_scopes = policy(@application).allowed_scopes
 
   # Doorkeeper lets an app with an empty scopes field ask for every user scope.
   # So a form whose scopes are all refused is an error: to save it with none
@@ -266,8 +253,17 @@ class Admin::OauthApplicationsController < Admin::BaseController
   def application_params
     permitted = [:name, :redirect_uri, :scopes, :confidential,
                  :show_in_launcher, :launch_url, :launcher_icon_url, :launcher_description]
-    permitted << :patch_id if current_user.superadmin?
+    permitted << :patch_id if policy(@application || Doorkeeper::Application).link_patch?
     params.require(:doorkeeper_application).permit(*permitted)
+  end
+
+  def refusal(query)
+    message = case query
+              when :destroy? then "Only an owner can delete an app."
+              when :regenerate_secret? then "Only a superadmin can regenerate a client secret."
+              else "Only a superadmin can change who can use an app."
+              end
+    [admin_oauth_application_path(@application), message]
   end
 
 end

@@ -4,7 +4,7 @@
 # Superadmin only: a role is sent to the app and gives access to it.
 class Admin::OauthApplicationRoleAssignmentsController < Admin::BaseController
   before_action :set_role
-  before_action :require_superadmin
+  before_action { authorize @application, :manage_roles? }
 
   def create
     assignee = find_assignee
@@ -32,12 +32,6 @@ class Admin::OauthApplicationRoleAssignmentsController < Admin::BaseController
     @role = ApplicationRole.for_application(@application).find_by_public_param!(params[:role_id])
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_oauth_application_path(@application), alert: "Only a superadmin can change the roles of an app."
-  end
-
   def assignment_params
     params.require(:assignment).permit(:group_id, :email)
   end
@@ -61,5 +55,7 @@ class Admin::OauthApplicationRoleAssignmentsController < Admin::BaseController
   def redirect_back_to_roles(**flash)
     redirect_to admin_oauth_application_path(@application, anchor: "roles"), **flash
   end
+
+  def refusal(_query) = [admin_oauth_application_path(@application), "Only a superadmin can change the roles of an app."]
 
 end

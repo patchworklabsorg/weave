@@ -4,7 +4,7 @@
 # Superadmin only: a grant decides who can sign in to the app.
 class Admin::OauthApplicationAccessGrantsController < Admin::BaseController
   before_action :set_application
-  before_action :require_superadmin
+  before_action { authorize @application, :manage_access? }
 
   def create
     grantee = find_grantee
@@ -32,12 +32,6 @@ class Admin::OauthApplicationAccessGrantsController < Admin::BaseController
     @application = Doorkeeper::Application.find_by_public_param!(params[:oauth_application_id])
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_oauth_application_path(@application), alert: "Only a superadmin can change who can use an app."
-  end
-
   def grant_params
     params.require(:access_grant).permit(:group_id, :email)
   end
@@ -57,5 +51,7 @@ class Admin::OauthApplicationAccessGrantsController < Admin::BaseController
   def grantee_label(grantee)
     grantee.is_a?(Group) ? "The #{grantee.name} group" : grantee.full_name
   end
+
+  def refusal(_query) = [admin_oauth_application_path(@application), "Only a superadmin can change who can use an app."]
 
 end

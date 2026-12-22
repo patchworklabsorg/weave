@@ -5,7 +5,7 @@
 <% consents = user.guardian_consents.order(created_at: :desc).to_a %>
 <% if user.minor? || consents.any? %>
   <% current = consents.find { |consent| consent.pending? || consent.granted? } %>
-  <% can_manage = admin_permissions_for(user).manage? %>
+  <% policy = admin_policy(user) %>
   <div class="space-y-2">
     <h3 class="section-title">Guardian consent</h3>
     <p class="record-meta">
@@ -39,7 +39,7 @@
       <% elsif current.id_check_result.present? %>
         <p class="record-meta">Guardian ID check: not passed (<%= current.id_check_result.humanize(capitalize: false) %>).</p>
       <% end %>
-      <% if !current.verified? && !user.guardian_attended_standing_pass? && current_user.superadmin? && can_manage %>
+      <% if !current.verified? && !user.guardian_attended_standing_pass? && policy.decide_guardian_consent? %>
         <details>
           <summary class="link text-sm cursor-pointer">Record a verified guardian</summary>
           <%= form_with url: verify_admin_user_guardian_consent_path(user, current), method: :patch, class: "well mt-2 space-y-2" do |form| %>
@@ -70,13 +70,13 @@
       <% end %>
     <% end %>
 
-    <% if (current&.pending? && can_manage) || (current&.granted? && current_user.superadmin? && can_manage) %>
+    <% if (current&.pending? && policy.resend_guardian_consent?) || (current&.granted? && policy.decide_guardian_consent?) %>
       <div class="btn-row">
-        <% if current&.pending? && can_manage %>
+        <% if current&.pending? && policy.resend_guardian_consent? %>
           <%= button_to "Send the request again", resend_admin_user_guardian_consent_path(user, current),
                 class: "btn btn-secondary btn-sm" %>
         <% end %>
-        <% if current&.granted? && current_user.superadmin? && can_manage %>
+        <% if current&.granted? && policy.decide_guardian_consent? %>
           <%= button_to "Revoke consent", revoke_admin_user_guardian_consent_path(user, current), method: :patch,
                 class: "btn btn-danger btn-sm",
                 data: { turbo_confirm: "#{user.full_name} will lose access to apps that require guardian consent. Continue?" } %>
@@ -84,7 +84,7 @@
       </div>
     <% end %>
 
-    <% if user.guardian_consent_missing? && current_user.superadmin? && can_manage && user != current_user %>
+    <% if user.guardian_consent_missing? && policy.record_guardian_consent? %>
       <details>
         <summary class="link text-sm cursor-pointer">Record consent given offline</summary>
         <%= form_with url: admin_user_guardian_consents_path(user), method: :post, class: "well mt-2 space-y-2" do |form| %>

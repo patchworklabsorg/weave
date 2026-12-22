@@ -5,7 +5,7 @@ require "rails_helper"
 # The `introspect` scope lets an app read the app tokens of other apps, and
 # `slack_lookup` gives it the Slack ID of users who may not use it. Only a
 # superadmin may add or remove them. Any admin may change the other scopes (see
-# OauthApplicationPolicy).
+# Admin::OauthApplicationPolicy).
 RSpec.describe "Admin OAuth application scopes", type: :request do
   let(:admin) { create(:user, :admin, :verified) }
   let(:superadmin) { create(:user, :superadmin, :verified) }

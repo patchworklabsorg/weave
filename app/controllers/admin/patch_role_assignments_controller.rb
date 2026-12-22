@@ -5,7 +5,8 @@
 # themselves. Any admin takes one away, so access is quick to remove.
 class Admin::PatchRoleAssignmentsController < Admin::BaseController
   before_action :set_role
-  before_action :require_superadmin, only: [:create]
+  before_action(only: [:create]) { authorize @patch, :manage_roles? }
+  before_action(only: [:destroy]) { authorize @patch, :remove_role_assignment? }
 
   def create
     assignee = find_assignee
@@ -33,12 +34,6 @@ class Admin::PatchRoleAssignmentsController < Admin::BaseController
     @role = @patch.roles.find_by_public_param!(params[:role_id])
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_patch_path(@patch), alert: "Only a superadmin can change the roles of a patch."
-  end
-
   def assignment_params
     params.require(:assignment).permit(:group_id, :email)
   end
@@ -62,5 +57,7 @@ class Admin::PatchRoleAssignmentsController < Admin::BaseController
   def redirect_back_to_roles(**flash)
     redirect_to admin_patch_path(@patch, anchor: "roles"), **flash
   end
+
+  def refusal(_query) = [admin_patch_path(@patch), "Only a superadmin can change the roles of a patch."]
 
 end

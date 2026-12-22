@@ -11,6 +11,8 @@
 # - On approval, RunDeletionPipelineJob runs DeletionPipeline.
 # - A rejection needs a written reason: the authenticity check failed.
 module DeletionReview
+  REFUSED = "Only the identity team can review a deletion request, and never their own or a user at or above their access level."
+
   Result = Data.define(:request, :errors) do
     def success? = errors.empty?
   end
@@ -73,13 +75,13 @@ module DeletionReview
       return false unless by&.identity_team && by.admin?
       return false if request.user_id && by.id == request.user_id
 
-      request.user.nil? || UserAdminPermissions.new(by, request.user).manage?
+      request.user.nil? || Admin::UserPolicy.new(by, request.user).manage?
     end
 
     private
 
     def review_errors(request, by, note)
-      return { base: "Only the identity team can review a deletion request, and never their own or a user at or above their access level." } unless can_review?(by, request)
+      return { base: REFUSED } unless can_review?(by, request)
       return { review_note: "Say how you checked the request." } if note.to_s.strip.blank?
 
       {}

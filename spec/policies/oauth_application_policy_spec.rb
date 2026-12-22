@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe OauthApplicationPolicy do
+RSpec.describe Admin::OauthApplicationPolicy do
   def allowed(user) = described_class.new(user, Doorkeeper::Application.new).allowed_scopes
 
   let(:server_scopes) { Doorkeeper.config.scopes.to_a.map(&:to_s) }

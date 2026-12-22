@@ -3,9 +3,8 @@
 # Adds and removes members of a manual group. Superadmin only, for the reason
 # given in Admin::GroupsController.
 class Admin::GroupMembershipsController < Admin::BaseController
-  before_action :require_superadmin
   before_action :set_group
-  before_action :require_editable_group
+  before_action { authorize @group, :manage_members? }
 
   def create
     user = User.find_for_any_email(membership_params[:email])
@@ -29,7 +28,7 @@ class Admin::GroupMembershipsController < Admin::BaseController
   # Group::MembershipPolicy).
   def role
     membership = @group.memberships.find_by_public_param!(params[:id])
-    authorize membership, :update_role?
+    authorize membership, :update_role?, policy_class: Group::MembershipPolicy
 
     if membership.update(role: params.require(:role))
       label = membership.role_manager? ? "a manager" : "a member"
@@ -55,16 +54,12 @@ class Admin::GroupMembershipsController < Admin::BaseController
     params.require(:group_membership).permit(:email, :expires_at)
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_groups_path, alert: "Only a superadmin can change groups."
-  end
-
-  def require_editable_group
-    return if @group.editable?
-
-    redirect_to admin_group_path(@group), alert: "System groups follow user attributes and can't be changed by hand."
+  def refusal(_query)
+    if policy(Group).create?
+      [admin_group_path(@group), "System groups follow user attributes and can't be changed by hand."]
+    else
+      [admin_groups_path, "Only a superadmin can change groups."]
+    end
   end
 
 end

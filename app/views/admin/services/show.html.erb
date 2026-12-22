@@ -1,5 +1,5 @@
 <% content_for :title, @service.name %>
-<% can_change = current_user.superadmin? %>
+<% can_change = admin_policy(@service).manage? %>
 
 <header class="page-header">
   <div>

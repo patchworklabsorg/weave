@@ -1,5 +1,5 @@
 <%# The scopes that this editor can add to or remove from the app, from the
-    registry (lib/oauth_scope.rb) and OauthApplicationPolicy. %>
+    registry (lib/oauth_scope.rb) and Admin::OauthApplicationPolicy. %>
 <% available = @application.third_party? ? allowed_scopes & OauthAppScopes::THIRD_PARTY : allowed_scopes %>
 <p class="field-hint">
   Space-separated list of scopes.

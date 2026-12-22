@@ -134,3 +134,8 @@ Doorkeeper::OpenidConnect.configure do
     end
   end
 end
+
+# Back-Channel Logout in the discovery document (see docs/SESSION_REVOKERS.md).
+Rails.application.config.to_prepare do
+  Doorkeeper::OpenidConnect::DiscoveryController.prepend(BackchannelLogoutMetadata)
+end

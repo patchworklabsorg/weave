@@ -142,6 +142,9 @@ class User < ApplicationRecord
   has_many :login_attempts, dependent: :delete_all
   has_many :social_profiles, dependent: :destroy
 
+  # First, because it reads rows that the associations below delete.
+  before_destroy -> { AppSessionCheck.account_deleted(self) }
+
   # All email addresses belonging to this user. users.email stays the canonical
   # primary address and is mirrored into this table (is_primary flag).
   # delete_all so hard-deleting a user isn't blocked by the primary-address
@@ -156,6 +159,9 @@ class User < ApplicationRecord
   # Manager/Reports relationships (only for staff/contractors)
   belongs_to :manager, class_name: "User", optional: true
   has_many :reports, class_name: "User", foreign_key: "manager_id", dependent: :nullify
+
+  # The apps the user signed in to. The database deletes these with the account.
+  has_many :app_sign_ins, dependent: nil, inverse_of: :user
 
   # OAuth tokens/grants issued to this user as the resource owner.
   # Destroyed with the user so hard-deletes don't raise foreign key violations.
@@ -511,45 +517,6 @@ class User < ApplicationRecord
     "#{first_name&.[](0)}#{last_name&.[](0)}".upcase
   end
 
-  def is_impersonatable?(impersonator)
-    # Cannot impersonate yourself
-    return false if self == impersonator
-
-    # Only admins and above can impersonate
-    return false unless impersonator.admin?
-
-    # Cannot impersonate other admins or higher
-    !admin?
-  end
-
-  # The users that is_viewable? allows, as a scope. Keep the two the same.
-  def self.viewable_by(viewer)
-    return all if viewer.owner?
-
-    below = User.roles.select { |_name, rank| viewer.admin? && rank < User.roles.fetch(viewer.role) }.keys
-    where(role: below).or(where(id: viewer.id))
-  end
-
-  def is_viewable?(viewer)
-    # you can view yourself
-    return true if self == viewer
-
-    # Only admins and above can view other users
-    return false unless viewer.admin?
-
-    # Admins can view all non-admins
-    return true if viewer.admin? && !admin?
-
-    # Superadmins can view admins and below
-    return true if viewer.superadmin? && !superadmin? && !owner?
-
-    # Owners can view everyone
-    return true if viewer.owner?
-
-    false
-  end
-
-
   # Whether this account may sign in at all: unlocked and in the active status.
   # (User#active? is overloaded for "recently seen", so compare the status
   # column directly.)
@@ -567,20 +534,6 @@ class User < ApplicationRecord
   def ensure_webauthn_id!
     update_column(:webauthn_id, WebAuthn.generate_user_id) if webauthn_id.blank? # rubocop:disable Rails/SkipsModelValidations
     webauthn_id
-  end
-
-  def can_impersonate?
-    # Determines if THIS user can impersonate others
-    # Only active, non-pretending admins and above can impersonate
-    return false unless can_authenticate?
-
-    admin?
-  end
-
-  def impersonatable?
-    # This is a convenience method for views - checks if user is impersonatable by the current admin
-    # This should be overridden by passing current_user context, but provides basic check
-    !admin?
   end
 
   def last_seen_at
@@ -633,6 +586,8 @@ class User < ApplicationRecord
     now = Time.current
     oauth_access_tokens.where(revoked_at: nil).update_all(revoked_at: now) # rubocop:disable Rails/SkipsModelValidations
     oauth_access_grants.where(revoked_at: nil).update_all(revoked_at: now) # rubocop:disable Rails/SkipsModelValidations
+    # The apps' own sessions (see AppSessionCheck).
+    RevokeLostAppAccessJob.perform_later(user_id: id)
   end
 
   # Issues a fresh link and mails it. Existing unused links stay valid — see

@@ -5,7 +5,7 @@
 # so a role can open a patch's finance data.
 class Admin::PatchRolesController < Admin::BaseController
   before_action :set_patch
-  before_action :require_superadmin
+  before_action { authorize @patch, :manage_roles? }
   before_action :set_role, only: [:update, :destroy]
 
   def create
@@ -42,12 +42,6 @@ class Admin::PatchRolesController < Admin::BaseController
     @role = @patch.roles.find_by_public_param!(params[:id])
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_patch_path(@patch), alert: "Only a superadmin can change the roles of a patch."
-  end
-
   def role_params
     params.require(:role).permit(:key, :name, :description)
   end
@@ -55,5 +49,7 @@ class Admin::PatchRolesController < Admin::BaseController
   def redirect_back_to_roles(**flash)
     redirect_to admin_patch_path(@patch, anchor: "roles"), **flash
   end
+
+  def refusal(_query) = [admin_patch_path(@patch), "Only a superadmin can change the roles of a patch."]
 
 end

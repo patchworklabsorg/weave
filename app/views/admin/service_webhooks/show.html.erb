@@ -1,5 +1,5 @@
 <% content_for :title, "#{@webhook.event_type} webhook" %>
-<% can_change = current_user.superadmin? %>
+<% can_change = admin_policy(@service).manage? %>
 <% if can_change %>
   <%# The page holds the signing secret: keep it out of the Turbo cache. %>
   <% content_for :head do %>

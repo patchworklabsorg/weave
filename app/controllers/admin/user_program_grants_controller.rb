@@ -5,6 +5,7 @@
 # patch lead asks for an override over the cap.
 class Admin::UserProgramGrantsController < Admin::BaseController
   before_action :set_user
+  before_action { authorize @user, :program_grants? }
 
   def create
     result = KnotGrants.record(@user, program: params[:program].to_s, by: current_user)

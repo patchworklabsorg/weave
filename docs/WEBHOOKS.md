@@ -4,6 +4,8 @@ Weave sends events to the services that register a webhook for them. A service u
 
 A webhook belongs to one service and listens for one event type (`Service::Webhook::EVENT_TYPES`). To get more than one event, register one webhook for each event.
 
+An OAuth app that keeps its own sessions can also get an `app_access.revoked` call when a member loses access to it. That is a setting of the app, not a service webhook: see [SESSION_REVOKERS.md](SESSION_REVOKERS.md).
+
 ## Set up a webhook
 
 Any admin can see services, API keys, webhooks and delivery logs at **Admin > Services** (`/admin/services`). Only a superadmin can change them or see a signing secret, because a webhook sends user data out of Weave.

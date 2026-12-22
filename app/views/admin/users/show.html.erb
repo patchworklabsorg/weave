@@ -30,12 +30,12 @@
         <%= icon(:external_link) %>Open in Selvage
       <% end %>
     <% end %>
-    <% if admin_permissions_for(@user).manage? %>
+    <%= admin_tool @user, :update? do %>
       <%= link_to edit_admin_user_path(@user), class: "btn btn-primary" do %>
         <%= icon(:pencil) %>Edit user
       <% end %>
     <% end %>
-    <% if @user.is_impersonatable?(current_user) && !impersonating? %>
+    <% if admin_policy(@user).impersonate? && !impersonating? %>
       <%# Turbo is off on this form (the sign-in swap must be a real
           navigation), so the confirm goes through confirm-submit. %>
       <%= button_to impersonate_admin_user_path(@user), method: :post,
@@ -93,7 +93,7 @@
           <% end %>
           <%= dl_row("Weave ID") do %>
             <span class="mono"><%= @user.p_id %></span>
-            <% if current_user.owner? %>
+            <%= admin_tool @user, :regen_pid? do %>
               <%= form_with url: regen_pid_admin_user_path(@user), method: :patch, class: "mt-2 flex flex-col gap-2" do |form| %>
                 <%= form.text_field :reason, id: "regen_pid_reason", required: true, maxlength: AdminActivity::REASON_MAX_LENGTH, placeholder: "Reason, no personal details",
                       aria: { label: "Reason to regenerate the Weave ID" }, class: "field field-sm" %>
@@ -129,7 +129,7 @@
               Not accepted. This user can only use apps that are opted out of the Code of Conduct.
             <% end %>
           </p>
-          <% if current_user.superadmin? && @user.slack_coc_accepted_at.nil? %>
+          <% if admin_policy(@user).code_of_conduct_exemption? && @user.slack_coc_accepted_at.nil? %>
             <%= form_with url: code_of_conduct_exemption_admin_user_path(@user), method: :patch, class: "mt-2 flex flex-col sm:flex-row gap-2" do |form| %>
               <%= form.hidden_field :exempt, value: !@user.code_of_conduct_exempt %>
               <%= form.text_field :reason, id: "coc_exemption_reason", required: true, maxlength: AdminActivity::REASON_MAX_LENGTH, placeholder: "Reason, no personal details",
@@ -143,7 +143,7 @@
         <%= render "guardian_consent", user: @user %>
         <%= render "verification", user: @user %>
         <%= render "knot", user: @user %>
-        <%= render "staging_test_states", user: @user if StagingTestStates.allowed?(current_user) %>
+        <%= render "staging_test_states", user: @user if admin_policy(@user).set_staging_test_state? %>
 
         <div>
           <h3 class="section-title">App access</h3>
@@ -216,13 +216,13 @@
             </span>
           <% end %>
           <% if @user.manager.present? %>
-            <%= dl_row("Manager") { link_to_if admin_permissions_for(@user.manager).view?, @user.manager.full_name, admin_user_path(@user.manager), class: "link" } %>
+            <%= dl_row("Manager") { link_to_if admin_policy(@user.manager).show?, @user.manager.full_name, admin_user_path(@user.manager), class: "link" } %>
           <% end %>
           <% if @user.reports.any? %>
             <%= dl_row("Direct reports") do %>
               <span class="flex flex-wrap gap-x-3 gap-y-1">
                 <% @user.reports.each do |report| %>
-                  <%= link_to_if admin_permissions_for(report).view?, report.full_name, admin_user_path(report), class: "link" %>
+                  <%= link_to_if admin_policy(report).show?, report.full_name, admin_user_path(report), class: "link" %>
                 <% end %>
               </span>
             <% end %>

@@ -1,7 +1,7 @@
 <% content_for :title, "Patches" %>
 
 <%= page_header("Patches", lede: "The grant programs. Each patch has its own leads and viewers, and the apps that belong to it.") do %>
-  <% if current_user.superadmin? %>
+  <%= admin_tool Patch, :create? do %>
     <%= link_to new_admin_patch_path, class: "btn btn-primary" do %><%= icon(:plus) %>New patch<% end %>
   <% end %>
 <% end %>

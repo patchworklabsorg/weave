@@ -149,11 +149,15 @@ module AppAccess
       return true if token.resource_owner_id.nil?
 
       user = User.find_by(id: token.resource_owner_id)
-      return false unless user&.can_authenticate?
+      return false if user.nil?
 
       application = token.application
-      application.nil? || permitted?(user, application)
+      application.nil? ? user.can_authenticate? : usable?(user, application)
     end
+
+    # Whether the user can sign in at all and may use the app. `permitted?`
+    # alone is true for a locked account on an app that is open to everyone.
+    def usable?(user, application) = user.can_authenticate? && permitted?(user, application)
 
     private
 

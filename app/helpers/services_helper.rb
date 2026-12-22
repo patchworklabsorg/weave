@@ -17,6 +17,12 @@ module ServicesHelper
   KEY_STATUS_TONES = { "active" => :success, "deprecated" => :warning, "revoked" => :danger }.freeze
   DELIVERY_STATUS_TONES = { "pending" => :info, "delivered" => :success, "failed" => :danger, "cancelled" => :neutral }.freeze
 
+  REVOKER_ADAPTER_NAMES = { "backchannel_logout" => "Back-Channel Logout (OpenID Connect)", "webhook" => "Signed webhook" }.freeze
+
+  def revoker_adapter_options = REVOKER_ADAPTER_NAMES.map { |adapter, name| [name, adapter] }
+
+  def revoker_adapter_name(revoker) = REVOKER_ADAPTER_NAMES.fetch(revoker.adapter)
+
   def webhook_event_description(event) = WEBHOOK_EVENT_DESCRIPTIONS.fetch(event, event)
 
   # [label, value] pairs for the event select, with the description.

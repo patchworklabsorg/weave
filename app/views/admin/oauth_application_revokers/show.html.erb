@@ -1,0 +1,153 @@
+<% if @plaintext_secret.present? %>
+  <% content_for :head do %>
+    <meta name="turbo-cache-control" content="no-cache">
+  <% end %>
+<% end %>
+<% content_for :title, "#{@application.name} session revoker" %>
+<% can_change = admin_policy(@application).manage_revoker? %>
+<% saved = @revoker.persisted? %>
+
+<header class="page-header">
+  <div>
+    <p class="text-sm"><%= link_to @application.name, admin_oauth_application_path(@application, anchor: "revoker"), class: "link-quiet text-ink-soft" %></p>
+    <h1 class="page-title">Session revoker</h1>
+    <p class="page-lede">When a member loses access to <%= @application.name %>, Weave tells the app to end that member's session.</p>
+  </div>
+  <% if can_change && saved %>
+    <div class="page-actions">
+      <% if AppSessionCheck.enabled? %>
+        <%= button_to test_admin_oauth_application_revoker_path(@application), method: :post, class: "btn btn-secondary",
+            data: { turbo_confirm: "Send a test call for your own account? It signs you out of #{@application.name}." } do %>
+          <%= icon(:send) %>Send test
+        <% end %>
+      <% end %>
+      <%= button_to admin_oauth_application_revoker_path(@application), method: :delete, class: "btn btn-danger",
+          data: { turbo_confirm: "Remove the session revoker and its call log? Queued calls are not sent, and members who lose access stay signed in to #{@application.name}." } do %>
+        <%= icon(:trash_2) %>Remove
+      <% end %>
+    </div>
+  <% end %>
+</header>
+
+<% unless AppSessionCheck.enabled? %>
+  <div class="card mb-6">
+    <div class="card-body text-sm text-ink-soft">
+      Session revokers are off for all apps, so Weave sends no calls. The <code class="code-chip">session_revokers</code> flag turns them on.
+    </div>
+  </div>
+<% end %>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Settings</h2>
+    </div>
+    <div class="card-body space-y-5">
+      <% if can_change %>
+        <%# Turbo is off because the answer to this form can show the secret. %>
+        <%= form_with model: @revoker, scope: :revoker, url: admin_oauth_application_revoker_path(@application), method: :patch,
+              local: true, data: { turbo: false }, class: "space-y-5" do |form| %>
+          <%= form_errors(@revoker) %>
+          <div class="field-group">
+            <%= form.label :adapter, "Type", class: "field-label" %>
+            <%= form.select :adapter, revoker_adapter_options, { include_blank: "Choose a type" }, required: true, class: "field" %>
+            <p class="field-hint">Use Back-Channel Logout when the app's OpenID library supports it. It needs no shared secret.</p>
+          </div>
+          <div class="field-group">
+            <%= form.label :url, "URL", class: "field-label" %>
+            <%= form.url_field :url, required: true, class: "field", placeholder: "https://example.com/weave/revoke" %>
+            <p class="field-hint">Weave sends a signed POST here. The URL must use https and a public address. For a webhook, a new URL gets a new signing secret.</p>
+          </div>
+          <div class="form-actions">
+            <%= form.submit saved ? "Save" : "Add session revoker", class: "btn btn-primary" %>
+          </div>
+        <% end %>
+      <% elsif saved %>
+        <dl class="dl dl-stack">
+          <%= dl_row "Type", revoker_adapter_name(@revoker) %>
+          <%= dl_row("URL") { tag.span(@revoker.url, class: "mono break-all") } %>
+        </dl>
+      <% else %>
+        <p class="text-sm text-ink-soft">This app has no session revoker. A superadmin can add one.</p>
+      <% end %>
+    </div>
+  </div>
+
+  <% if saved && @revoker.secret_ciphertext.present? %>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Signing secret</h2>
+        <% if can_change %>
+          <%= form_with url: rotate_secret_admin_oauth_application_revoker_path(@application), method: :patch, local: true,
+                data: { turbo: false, controller: "confirm-submit", action: "submit->confirm-submit#submit",
+                        confirm_submit_message_value: "Rotate the signing secret? The app must use the new secret at once, or it will refuse the next call." },
+                class: "inline" do |form| %>
+            <%= form.submit "Rotate", class: "btn btn-danger btn-sm" %>
+          <% end %>
+        <% end %>
+      </div>
+      <div class="card-body space-y-2">
+        <% if @plaintext_secret.present? %>
+          <%= copy_button(@plaintext_secret, label: "Copy signing secret") %>
+          <p class="text-sm text-ink-soft">Copy it now and give it to the app. This page can't show it again.</p>
+        <% else %>
+          <p class="text-sm text-ink-soft">Set, and not shown again. If the app lost it, rotate it.</p>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if saved %>
+    <div class="card card-flush lg:col-span-2">
+      <div class="card-header">
+        <h2 class="card-title">Call log</h2>
+        <p class="text-sm text-ink-faint">Last <%= Admin::OauthApplicationRevokersController::CALLS_SHOWN %>, kept for 30 days</p>
+      </div>
+      <% if @calls.any? %>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="num">Attempts</th>
+                <th scope="col">Last result</th>
+                <th scope="col">Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @calls.each do |call| %>
+                <tr>
+                  <td>
+                    <% if call.app_sign_in %>
+                      <%= link_to call.app_sign_in.user.full_name, admin_user_path(call.app_sign_in.user), class: "link-quiet" %>
+                    <% else %>
+                      <span class="text-ink-soft"><%= call.reason == "test" ? "Test" : "Deleted account" %></span>
+                    <% end %>
+                    <span class="table-sub mono"><%= call.reason %></span>
+                  </td>
+                  <td><%= webhook_delivery_status_badge(call) %></td>
+                  <td class="num"><%= call.attempts %></td>
+                  <td class="max-w-80">
+                    <span class="break-all"><%= webhook_delivery_result(call) %></span>
+                    <% if call.response["body"].present? %>
+                      <span class="table-sub mono truncate" title="<%= call.response["body"] %>"><%= call.response["body"].truncate(80) %></span>
+                    <% end %>
+                  </td>
+                  <td class="whitespace-nowrap text-ink-soft">
+                    <%= time_label(call.created_at, :relative) %>
+                    <% if call.last_attempt_at %>
+                      <span class="table-sub">tried <%= time_label(call.last_attempt_at, :relative) %></span>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <%= empty_state("No calls yet", body: "Each call Weave makes to end a session shows here, with the app's answer.", icon: :webhook) %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
