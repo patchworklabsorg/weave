@@ -11,6 +11,9 @@
 # app loses a grant or becomes restricted. The job checks access again for
 # every user and app pair that still has live tokens, so it revokes only what
 # the user really lost, and a second run does nothing.
+#
+# Then it tells the apps that have a session revoker to end their own sessions
+# (see AppSessionCheck).
 class RevokeLostAppAccessJob < ApplicationJob
   queue_as :default
 
@@ -25,6 +28,8 @@ class RevokeLostAppAccessJob < ApplicationJob
 
       revoke(owner_id, app_id)
     end
+
+    AppSessionCheck.run(AppSignIn.where({ user_id:, application_id: }.compact))
   end
 
   private

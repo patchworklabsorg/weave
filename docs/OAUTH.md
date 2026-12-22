@@ -335,6 +335,7 @@ Locking, suspending or deactivating a user ends their access everywhere, not jus
 - `/oauth/authorize` treats them as signed out, the same as every other Weave page. A browser session also has to be live (not signed out or expired) to count.
 - All their access tokens (and with them, refresh tokens) and unredeemed authorization codes are revoked, for every client.
 - As a backstop for changes that skip model callbacks, `/oauth/token` refuses to issue tokens for them (`invalid_grant`) and `/oauth/userinfo` answers `401` with `WWW-Authenticate: Bearer error="invalid_token"`.
+- An app with a session revoker is told to end its own session too (see [SESSION_REVOKERS.md](SESSION_REVOKERS.md)).
 
 Unlocking or reactivating the account doesn't bring old tokens back; the user signs in to each client again.
 
@@ -362,6 +363,7 @@ flowchart TD
 - `client_credentials` tokens have no user, so the policy does not apply to them.
 - The admin user page shows, for each restricted app, whether the user has access and why.
 - When a user loses access (a membership is removed or expires, a grant, role or role assignment is removed, or an app becomes restricted), `RevokeLostAppAccessJob` revokes their tokens and unredeemed codes for that app. The endpoints above refuse those tokens before the job runs, so the job is cleanup.
+- Most apps keep their own session after sign-in, and revoked tokens do not end it. To end it, give the app a session revoker: see [SESSION_REVOKERS.md](SESSION_REVOKERS.md).
 
 ### Access requests
 

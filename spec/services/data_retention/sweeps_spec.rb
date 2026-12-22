@@ -124,6 +124,16 @@ RSpec.describe DataRetention::Sweeps do
     end
   end
 
+  it "removes session revoker calls older than the window" do
+    revoker = create(:application_revoker)
+    user = create(:user)
+    travel_to(31.days.ago) { RevokerCall.start_test(revoker, user) }
+    recent = RevokerCall.start_test(revoker, user)
+
+    expect(described_class.run_all[:revoker_calls_purged]).to eq(1)
+    expect(RevokerCall.all).to contain_exactly(recent)
+  end
+
   it "runs every sweep from the daily job" do
     expect(described_class).to receive(:run_all).and_call_original
 

@@ -39,6 +39,7 @@ class AdminPublicIdLookup
     "aras"    => ["ApplicationRoleAssignment", "App role assignment", :application, ->(assignment) { assignment.role&.application }],
     "aag"     => ["ApplicationAccessGrant", "App access grant", :application, :application],
     "areq"    => ["AccessRequest", "Access request", :application, :application],
+    "rvkcall" => ["RevokerCall", "Session revoker call", :session_revoker, :revoker],
     "ptch"    => ["Patch", "Patch", :patch, :itself],
     "prole"   => ["PatchRole", "Patch role", :patch, :patch],
     "pras"    => ["PatchRoleAssignment", "Patch role assignment", :patch, ->(assignment) { assignment.role&.patch }],
@@ -116,6 +117,11 @@ class AdminPublicIdLookup
   def group_page(group) = admin_page(group, group.name, admin_group_path(group))
 
   def application_page(application) = admin_page(application, application.name, admin_oauth_application_path(application))
+
+  def session_revoker_page(revoker)
+    application = revoker.application
+    admin_page(application, application.name, admin_oauth_application_revoker_path(application))
+  end
 
   def patch_page(patch) = admin_page(patch, patch.name, admin_patch_path(patch))
 

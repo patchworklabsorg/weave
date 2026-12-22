@@ -133,7 +133,7 @@ RSpec.describe DeliverWebhookJob do
     described_class.perform_now(delivery)
 
     expect(delivery.reload).to be_delivered
-    expect(delivery.response["body"].length).to be <= DeliverWebhookJob::BODY_LIMIT
+    expect(delivery.response["body"].length).to be <= OutboundPost::BODY_LIMIT
   end
 
   it "counts any other error in the request as a failed attempt" do
@@ -143,6 +143,15 @@ RSpec.describe DeliverWebhookJob do
 
     expect(delivery.reload).to be_pending
     expect(delivery.response["error"]).to include("Zlib::DataError")
+  end
+
+  it "counts a request that it can't sign as a failed attempt" do
+    allow(WebhookDispatcher).to receive(:signature).and_raise(Lockbox::DecryptionError)
+
+    expect { described_class.perform_now(delivery) }.to have_enqueued_job(described_class)
+
+    expect(delivery.reload.response["error"]).to include("Lockbox::DecryptionError")
+    expect(webhook.reload.failure_count).to eq(1)
   end
 
   it "turns off a webhook saved before the https and event checks" do

@@ -172,6 +172,8 @@ class Admin::OauthApplicationsController < Admin::BaseController
     @roles = ApplicationRole.for_application(@application).includes(assignments: :assignee).order(:key)
     @groups = Group.purpose_access.order(:name)
     @request_groups = AppAccess.linked_groups(@application).manual.where(waives_code_of_conduct: false, waives_slack: false).order(:name)
+    @revoker = @application.revoker
+    @last_revoker_call = @revoker&.last_call
     @pending_request_count = @application.access_requests.pending.count
   end
 
