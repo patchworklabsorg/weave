@@ -65,7 +65,7 @@ RSpec.describe GroupPermissions do
 
     heads = create(:group, :team)
     GroupNesting.create!(child_group: heads, parent_group: leads)
-    membership = create(:group_membership, group: heads, user:)
+    membership = create(:group_membership, group: heads, user:, added_by: create(:user, :superadmin))
     expect(permitted?(:manage_members, design)).to be(true)
 
     membership.destroy!

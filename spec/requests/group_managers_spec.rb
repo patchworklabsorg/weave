@@ -109,7 +109,7 @@ RSpec.describe "Group managers", type: :request do
     expect(response.body).not_to include("Add a member", "Remove", "Access requests", "sponsored project")
 
     post group_members_path(group), params: { group_membership: { email: viewer.email } }
-    delete group_member_path(group, Group::Membership.sole)
+    delete group_member_path(group, group.memberships.sole)
     expect(group.users).to contain_exactly(member)
   end
 

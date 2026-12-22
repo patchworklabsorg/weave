@@ -93,6 +93,7 @@ RSpec.describe "App launcher", type: :request do
 
   it "does not ask a manager to review their own request" do
     create(:group_grant, group:, grantee: member)
+    create(:group_membership, group:, user: member)
     application = launcher_app("Krater", access_policy: "restricted")
     ApplicationAccessGrant.create!(application:, grantee: group)
     application.update!(access_request_group: group)

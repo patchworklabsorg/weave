@@ -52,7 +52,7 @@ class GroupRemovalImpact
   def app_visible?(application)
     @app_visible.fetch(application.id) do |id|
       @app_visible[id] = @viewer.admin? ||
-                         GroupPermissions.can?(@viewer, :manage_members, application.access_request_group) ||
+                         managed_ids.include?(application.access_request_group_id) ||
                          AppAccess.permitted?(@viewer, application)
     end
   end
@@ -85,6 +85,9 @@ class GroupRemovalImpact
       code_of_conduct_waiver: waiver_lost_ids.include?(user_id)
     )
   end
+
+  # The groups whose access requests the viewer decides.
+  def managed_ids = @managed_ids ||= GroupPermissions.groups(@viewer, :manage_members).pluck(:id).to_set
 
   # The group and the groups above it: what gives its members apps.
   def giving_ids = @giving_ids ||= GroupClosure.where(descendant_id: @group.id).pluck(:ancestor_id)
