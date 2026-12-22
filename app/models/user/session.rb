@@ -57,7 +57,12 @@ class User
     scope :recently_expired_within, ->(date) { expired.where("expiration_at >= ?", date) }
 
     extend Geocoder::Model::ActiveRecord
-    geocoded_by :ip
+    geocoded_by :ip do |session, results|
+      if (result = results.first)
+        session.latitude, session.longitude = result.coordinates
+        session.approximate_location = [result.city, result.state, result.country].compact_blank.uniq.join(", ")
+      end
+    end
     after_validation :geocode, if: ->(session){ session.ip.present? and session.ip_changed? }
 
     # Webhook events for services (docs/WEBHOOKS.md). A session ends when the
@@ -72,6 +77,15 @@ class User
     # The sessions that ran out of time and did not send session.expired.
     # Only the last day: older sessions ended before Weave sent the event.
     scope :expiry_not_notified, -> { where(expiry_notified_at: nil, expiration_at: 1.day.ago..Time.zone.now) }
+
+    # A fingerprint seen within this time is a device the user knows.
+    KNOWN_DEVICE_WINDOW = 6.months
+
+    after_create_commit :email_new_device_sign_in, if: :new_device?
+
+    # The place name of the IP address, for the new-device email. Only set
+    # right after the lookup: the table keeps the coordinates, not the name.
+    attr_accessor :approximate_location
 
     # Location display helper
     def location_name
@@ -111,6 +125,22 @@ class User
     LAST_SEEN_AT_COOLDOWN = 5.minutes
 
     private
+
+    # The first session of an account is the sign-up, not news. A session with
+    # no fingerprint (the script was blocked) counts as a new device: if it did
+    # not, leaving the field out would be a way to sign in without an email.
+    def new_device?
+      earlier = user.user_sessions.where.not(id:)
+      return false if earlier.none?
+      return true if fingerprint.blank?
+
+      seen_after = KNOWN_DEVICE_WINDOW.ago
+      earlier.where(fingerprint:).where("COALESCE(last_seen_at, created_at) >= ?", seen_after).none?
+    end
+
+    def email_new_device_sign_in
+      UserMailer.new_device_sign_in(self, approximate_location).deliver_later
+    end
 
     def ended_by_this_save?
       expiry_notified_at.nil? && will_save_change_to_expiration_at? && expiration_at <= Time.zone.now

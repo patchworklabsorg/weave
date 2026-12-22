@@ -1,0 +1,36 @@
+<h2 style="margin: 0 0 16px 0; color: #2a2050; font-size: 20px; font-weight: 700;">New sign-in to your account 🧵</h2>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">Hi <%= @user.first_name %>,</p>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">Someone signed in to your Patchwork Labs account on a device that we did not recognize.</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 16px 0; color: #2a2050;">
+  <tr>
+    <td style="padding: 4px 16px 4px 0; color: #5d5584;">Device</td>
+    <td style="padding: 4px 0; font-weight: 700;"><%= @device %></td>
+  </tr>
+  <tr>
+    <td style="padding: 4px 16px 4px 0; color: #5d5584;">Approximate location</td>
+    <td style="padding: 4px 0; font-weight: 700;"><%= @location %></td>
+  </tr>
+  <tr>
+    <td style="padding: 4px 16px 4px 0; color: #5d5584;">Time</td>
+    <td style="padding: 4px 0; font-weight: 700;"><%= TimeHelper.time_text(@signed_in_at) %></td>
+  </tr>
+</table>
+
+<p style="margin: 0 0 16px 0; color: #2a2050;">If this was you, you don't need to do anything.</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 8px 0 24px 0;">
+  <tr>
+    <td style="border-radius: 8px; background-color: #6c3ec1;">
+      <a href="<%= @sessions_url %>" style="display: inline-block; padding: 12px 28px; background-color: #6c3ec1; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 15px; font-family: 'Geist', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+        Review your sessions
+      </a>
+    </td>
+  </tr>
+</table>
+
+<div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #ebe3f9; color: #5d5584; font-size: 13px; line-height: 1.6;">
+  <p style="margin: 0;">If this wasn't you, revoke the session from your sessions page and contact an administrator.</p>
+</div>
