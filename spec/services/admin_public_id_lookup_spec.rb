@@ -70,6 +70,11 @@ RSpec.describe AdminPublicIdLookup do
     expect(find(grant)).to have_attributes(path: routes.admin_group_path(grant.group))
   end
 
+  it "leads from an app owner to the app" do
+    application = Doorkeeper::Application.create!(name: "Adagio", redirect_uri: "https://adagio.example.com/cb", scopes: "profile")
+    expect(find(AppOwner.create!(application:, user: member))).to have_attributes(path: routes.admin_oauth_application_path(application))
+  end
+
   it "follows the user page rule for a user and everything on their page" do
     peer = create(:user, :admin, :verified)
     impersonation = Impersonation.create!(admin: create(:user, :owner), user: peer, started_at: Time.current)
