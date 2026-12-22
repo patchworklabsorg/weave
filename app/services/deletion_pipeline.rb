@@ -155,6 +155,11 @@ module DeletionPipeline
       # told, and a key holder starts a key rotation.
       IdentityGovernance.account_deleted!(user)
 
+      # Retained records can hold a request by a person with no account: a
+      # guardian who asks for the call. Nothing else finds those versions.
+      clear_anonymous_origin!("Verification", Verification.where(user_id: user.id).ids)
+      clear_anonymous_origin!("ResidencyCheck", ResidencyCheck.where(user_id: user.id).ids)
+
       PaperTrail.request(enabled: false) { user.destroy! }
       scrub_versions!(versions, user.id)
 
@@ -238,6 +243,10 @@ module DeletionPipeline
         "AccessRequest"             => user.access_requests.ids,
         "GuardianConsent"           => GuardianConsent.where(user_id: user.id).ids
       }
+    end
+
+    def clear_anonymous_origin!(item_type, ids)
+      PaperTrail::Version.where(item_type:, item_id: ids, whodunnit: nil).update_all(ip: nil, user_agent: nil) # rubocop:disable Rails/SkipsModelValidations
     end
 
     def scrub_versions!(items, user_id)

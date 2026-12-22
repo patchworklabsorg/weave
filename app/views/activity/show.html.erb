@@ -2,7 +2,7 @@
 <% icons = { "sign_in" => :log_in, "session_ended" => :log_out, "admin_change" => :pencil, "break_glass" => :id_card } %>
 
 <div class="page space-y-6">
-  <%= page_header("Activity", lede: "The latest events on your account: sign-ins, sessions that ended, and changes by an admin.") %>
+  <%= page_header("Activity", lede: "The latest events on your account: sign-ins, sessions that ended, and edits by an admin.") %>
 
   <section class="card">
     <% if @entries.any? %>
@@ -30,6 +30,6 @@
   </section>
 
   <p class="text-sm text-ink-soft">
-    You do not recognize something? <%= link_to "Check your sessions", profile_sessions_path, class: "link" %> and write to <%= mail_to Weave.mail_address, nil, class: "link" %>.
+    Don't recognize something? <%= link_to "Check your sessions", profile_sessions_path, class: "link" %> and write to <%= mail_to Weave.mail_address, nil, class: "link" %>.
   </p>
 </div>

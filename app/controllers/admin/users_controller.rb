@@ -151,7 +151,7 @@ class Admin::UsersController < Admin::BaseController
     action = exempt ? :admin_grant_code_of_conduct_exemption : :admin_remove_code_of_conduct_exemption
     User.transaction do
       @user.update!(code_of_conduct_exempt: exempt)
-      AdminActivity.record!(@user, action, by: current_user, reason: change_reason)
+      AdminActivity.record!(@user, action, by: current_user, reason: change_reason) if @user.saved_change_to_code_of_conduct_exempt?
     end
     RevokeLostAppAccessJob.perform_later(user_id: @user.id) unless exempt
     redirect_to admin_user_path(@user),
@@ -196,7 +196,8 @@ class Admin::UsersController < Admin::BaseController
     User.transaction do
       next false unless @user.save
 
-      fields = @user.saved_changes.keys - AdminActivity::IGNORED_FIELDS
+      # The form posts "" for each empty field, so nil to "" is not a change.
+      fields = @user.saved_changes.reject { |_name, values| values.all?(&:blank?) }.keys - AdminActivity::IGNORED_FIELDS
       fields << "password" if @directory_password_reset
       AdminActivity.record!(@user, :admin_update, by: current_user, reason: change_reason, changed_fields: fields) if fields.any?
       true

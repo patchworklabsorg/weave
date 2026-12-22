@@ -63,9 +63,33 @@ RSpec.describe "Admin activity", type: :request do
       expect(response).to redirect_to(admin_user_path(member))
     end
 
+    it "leaves out the empty fields that the form posts" do
+      sign_in_via_magic_link(admin)
+      get edit_admin_user_path(member)
+      fields = Nokogiri::HTML(response.body).css('form [name^="user["]').to_h do |field|
+        value = field.name == "select" ? field.at_css("option[selected]")&.[]("value") : field["value"]
+        [field["name"][/\Auser\[(\w+)\]/, 1], value.to_s]
+      end
+      expect(fields).to include("phone_number" => "", "slack_title" => "")
+
+      patch admin_user_path(member), params: { user: fields, reason: "No change" }
+      expect(PublicActivity::Activity.count).to eq(0)
+
+      patch admin_user_path(member), params: { user: fields.merge("first_name" => "Augusta"), reason: "Typo" }
+      expect(PublicActivity::Activity.sole.parameters["changed_fields"]).to eq(["first_name"])
+    end
+
+    it "is not written when the exemption is already set" do
+      member.update!(code_of_conduct_exempt: true)
+      sign_in_via_magic_link(owner)
+
+      expect { patch code_of_conduct_exemption_admin_user_path(member), params: { exempt: true, reason: "Again" } }
+        .not_to change(PublicActivity::Activity, :count)
+    end
+
     it "undoes the edit when the event can't be written" do
       sign_in_via_magic_link(admin)
-      allow(AdminActivity).to receive(:record!).and_raise(ActiveRecord::StatementInvalid)
+      expect(AdminActivity).to receive(:record!).and_raise(ActiveRecord::StatementInvalid)
 
       begin
         patch admin_user_path(member), params: { user: { first_name: "Changed" }, reason: "Asked by email" }
@@ -73,7 +97,6 @@ RSpec.describe "Admin activity", type: :request do
         nil
       end
 
-      expect(AdminActivity).to have_received(:record!)
       expect(member.reload.first_name).to eq("Ada")
     end
 
@@ -102,7 +125,7 @@ RSpec.describe "Admin activity", type: :request do
       get admin_audit_log_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Grace Admin", "Ada Member", "Changed: title and manager", "Asked by email", "Linus", "Typo in the name")
+      expect(response.body).to include("Grace Admin", "Ada Member", "Changed: job title and manager", "Asked by email", "Linus", "Typo in the name")
     end
 
     it "hides events about users the admin may not view" do

@@ -34,7 +34,8 @@ module AdminActivity
     "p_id"            => "Weave ID",
     "password_digest" => "password",
     "role"            => "access level",
-    "manager_id"      => "manager"
+    "manager_id"      => "manager",
+    "slack_title"     => "job title"
   }.freeze
 
   class << self

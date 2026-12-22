@@ -111,7 +111,7 @@ module Takeout
             "linked_at" => profile.created_at.iso8601
 }
         end,
-        "activity"        => MemberActivity.for(user).map do |entry|
+        "activity"        => MemberActivity.for(user, limit: nil).map do |entry|
           { "event" => entry.title, "detail" => entry.detail, "at" => entry.at.iso8601 }
         end,
         "groups"          => user.groups.map(&:name),

@@ -1,11 +1,11 @@
 <% content_for :title, "Audit log" %>
 
-<%= page_header("Audit log", lede: "What admins changed on user accounts, and why.") %>
+<%= page_header("Audit log", lede: "Admin edits to user accounts, and why. Role changes are on the governance page.") %>
 
 <div class="card card-flush">
   <div class="card-header">
-    <h2 class="card-title">Admin changes</h2>
-    <%= render "shared/search_form", url: admin_audit_log_path, frame: "audit_log_table", placeholder: "Search by person or reason" %>
+    <h2 class="card-title">Account edits</h2>
+    <%= render "shared/search_form", url: admin_audit_log_path, frame: "audit_log_table", placeholder: "Search changes" %>
   </div>
 
   <%= turbo_frame_tag "audit_log_table", target: "_top" do %>

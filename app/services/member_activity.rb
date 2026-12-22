@@ -18,10 +18,11 @@ module MemberActivity
   Entry = Data.define(:kind, :title, :detail, :at)
 
   class << self
-    # The newest entries first, at most limit.
+    # The newest entries first, at most limit (nil for all).
     def for(user, limit: LIMIT)
-      [sign_ins(user, limit), ended_sessions(user, limit), admin_changes(user, limit), break_glass_opens(user, limit)]
-        .flatten.sort_by(&:at).reverse.first(limit)
+      entries = [sign_ins(user, limit), ended_sessions(user, limit), admin_changes(user, limit), break_glass_opens(user, limit)]
+                .flatten.sort_by(&:at).reverse
+      limit ? entries.first(limit) : entries
     end
 
     private

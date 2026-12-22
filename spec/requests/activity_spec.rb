@@ -76,10 +76,13 @@ RSpec.describe "Account activity", type: :request do
   end
 
   it "is in the takeout file" do
+    stub_const("MemberActivity::LIMIT", 1)
     AdminActivity.record!(member, :admin_update, by: admin, reason: "Private note", changed_fields: %w[email])
+    add_session(created_at: 1.minute.from_now)
 
     activity = Takeout.build(member)["categories"]["account_profile"]["data"]["activity"]
 
-    expect(activity.sole).to include("event" => "An admin changed your account", "detail" => "Changed: email")
+    expect(activity.pluck("event")).to eq(["Signed in", "An admin changed your account"])
+    expect(activity.last).to include("event" => "An admin changed your account", "detail" => "Changed: email")
   end
 end
