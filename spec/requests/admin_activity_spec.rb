@@ -146,7 +146,7 @@ RSpec.describe "Admin activity", type: :request do
       record!(other, by: admin, reason: "Typo in the name")
       sign_in_via_magic_link(owner)
 
-      { "Ada Member" => "Asked by email", "Grace" => "Typo in the name", "typo" => "Typo in the name" }.each do |term, reason|
+      { "Ada Member" => "Asked by email", member.email.upcase => "Asked by email", "Grace" => "Typo in the name", "typo" => "Typo in the name" }.each do |term, reason|
         get admin_audit_log_path(search: term)
         expect(["Asked by email", "Typo in the name"].select { |text| response.body.include?(text) }).to eq([reason])
       end

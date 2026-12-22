@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require Rails.root.join("db/migrate/20261222030100_encrypt_user_pii")
+require Rails.root.join("db/migrate/20261222050500_encrypt_user_pii")
 
 # The data migration: each plain-text value is copied into its Lockbox column,
 # and User and EmailAddress read it with their own keys.

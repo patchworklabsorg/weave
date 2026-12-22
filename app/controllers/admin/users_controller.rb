@@ -190,7 +190,7 @@ class Admin::UsersController < Admin::BaseController
       next false unless @user.save
 
       # The form posts "" for each empty field, so nil to "" is not a change.
-      fields = @user.saved_changes.reject { |_name, values| values.all?(&:blank?) }.keys - AdminActivity::IGNORED_FIELDS
+      fields = AdminActivity.loggable_fields(@user.saved_changes.reject { |_name, values| values.all?(&:blank?) }.keys)
       fields << "password" if @directory_password_reset
       AdminActivity.record!(@user, :admin_update, by: current_user, reason: change_reason, changed_fields: fields) if fields.any?
       true
