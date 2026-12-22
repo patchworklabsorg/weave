@@ -29,7 +29,7 @@
           <% @knot_reviews.each do |verification| %>
             <div class="record">
               <div class="record-main text-sm text-ink">
-                <%= link_to verification.public_id, identity_verification_path(verification), class: "link mono" %>:
+                <%= link_to verification.public_id, identity_verification_path(verification), class: "link mono", data: { row_link: true } %>:
                 <%= t("knot.review_reasons.#{verification.knot_review_reason}") %>
               </div>
             </div>
@@ -59,7 +59,7 @@
                   <strong><%= t("knot.changes.#{request.kind}") %></strong><%= " (#{KnotSettings.program(request.program)&.name})" if request.program %>
                   on
                   <% if current_user.identity_team %>
-                    <%= link_to request.knot.public_id, admin_knot_path(request.knot), class: "link mono" %>
+                    <%= link_to request.knot.public_id, admin_knot_path(request.knot), class: "link mono", data: { row_link: true } %>
                   <% else %>
                     <span class="mono"><%= request.knot.public_id %></span>
                   <% end %>,

@@ -48,6 +48,61 @@ RSpec.describe "Admin search", type: :request do
       expect(results).to include(a_hash_including("type" => "user", "label" => "Ada Lovelace"))
     end
 
+    it "gives a pasted public id its own result, and only that one" do
+      get admin_search_path(q: member.public_id, format: :json)
+      expect(results).to eq([{ "type" => "user", "label" => "Ada Lovelace", "hint" => "ada@example.com · #{member.p_id}",
+                               "path" => admin_user_path(member)
+}])
+
+      get admin_search_path(q: group.public_id, format: :json)
+      expect(results).to contain_exactly(a_hash_including("type" => "group", "path" => admin_group_path(group)))
+
+      get admin_search_path(q: application.public_id, format: :json)
+      expect(results).to contain_exactly(a_hash_including("type" => "application", "path" => admin_oauth_application_path(application)))
+    end
+
+    it "opens the page of every kind of record it finds" do
+      service = create(:service)
+      webhook = create(:service_webhook, service:)
+      impersonation = Impersonation.create!(admin: create(:user, :owner), user: member, started_at: Time.current)
+      records = [service, create(:service_key, service:), webhook, create(:patch), impersonation, create(:thread_count_entry, user: member)]
+
+      records.each do |record|
+        get admin_search_path(q: record.public_id, format: :json)
+        expect(results).to contain_exactly(a_hash_including("type" => "record", "hint" => record.public_id)), record.public_id
+
+        get results.first["path"]
+        expect(response).to have_http_status(:ok), record.public_id
+      end
+    end
+
+    it "finds users past the ones this admin may not open" do
+      16.times { |n| create(:user, :superadmin, first_name: "Aaa#{n}", last_name: "Shared") }
+      create(:user, :verified, first_name: "Zoe", last_name: "Shared")
+
+      get admin_search_path(q: "shared", format: :json)
+
+      expect(results.pluck("label")).to eq(["Zoe Shared"])
+    end
+
+    it "gives identity records to the identity team only" do
+      ids = [create(:verification, user: member), create(:knot), create(:deletion_request)].map(&:public_id)
+
+      ids.each do |id|
+        get admin_search_path(q: id, format: :json)
+        expect(results).to eq([]), id
+      end
+
+      delete logout_path
+      sign_in_via_magic_link(create(:user, :identity_team, :verified))
+      ids.each do |id|
+        get admin_search_path(q: id, format: :json)
+        expect(results.pluck("hint")).to eq([id])
+        get results.first["path"]
+        expect(response).to have_http_status(:ok), id
+      end
+    end
+
     it "returns nothing for a query under two characters" do
       get admin_search_path(q: "a", format: :json)
 

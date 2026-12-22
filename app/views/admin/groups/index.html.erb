@@ -36,7 +36,7 @@
             <% @groups.each do |group| %>
               <tr>
                 <td>
-                  <%= link_to group.name, admin_group_path(group), class: "link-quiet font-medium" %>
+                  <%= link_to group.name, admin_group_path(group), class: "link-quiet font-medium", data: { row_link: true } %>
                   <% if group.description.present? %>
                     <span class="table-sub"><%= group.description %></span>
                   <% end %>

@@ -34,7 +34,7 @@
             <% @applications.each do |application| %>
               <tr>
                 <td class="font-medium">
-                  <%= link_to application.name, admin_oauth_application_path(application), class: "link-quiet" %>
+                  <%= link_to application.name, admin_oauth_application_path(application), class: "link-quiet", data: { row_link: true } %>
                 </td>
                 <td>
                   <span class="mono block max-w-48 truncate" title="<%= application.uid %>"><%= application.uid %></span>

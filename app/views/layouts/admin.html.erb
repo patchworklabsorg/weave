@@ -18,7 +18,9 @@
       <div class="sidebar-scrim" data-drawer-target="scrim" data-action="click->drawer#close" aria-hidden="true"></div>
 
       <%# data-drawer-target="content" goes inert while the drawer is open. %>
-      <div class="admin-main" data-drawer-target="content">
+      <div class="admin-main" data-drawer-target="content"
+           data-controller="keynav" data-keynav-back-value="<%= keyboard_back_path %>"
+           data-action="keydown@window->keynav#key input->keynav#edited">
         <%= render "shared/impersonation_banner" %>
 
         <header class="admin-topbar">
@@ -51,6 +53,7 @@
 
           <%= yield %>
         </main>
+        <%= render "shared/keyboard_hints" %>
         <%= render "shared/data_footer" %>
       </div>
     </div>

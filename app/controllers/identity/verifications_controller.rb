@@ -5,6 +5,8 @@
 class Identity::VerificationsController < Identity::BaseController
   include SecureImageResponse
 
+  keyboard_hint :list, only: :index
+
   RECENT_LIMIT = 20
 
   before_action :set_verification, except: :index
@@ -32,6 +34,7 @@ class Identity::VerificationsController < Identity::BaseController
   # account values to check and the outcome form, step by step.
   def call
     load_page
+    set_keyboard_shortcut(:back, identity_verification_path(@verification))
     if can_run_call?
       record_details_access
       return load_digital_id_reading
