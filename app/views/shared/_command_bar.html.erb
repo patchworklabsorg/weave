@@ -29,7 +29,7 @@
   <dialog class="cmdk" data-command-bar-target="dialog" data-action="click->command-bar#backdrop" aria-label="Search and commands">
     <div class="cmdk-input-row">
       <%= icon(:search, size: 18) %>
-      <input type="text" class="cmdk-input" placeholder="<%= current_user.admin? ? "Search, paste an ID or jump to…" : "Search or jump to…" %>" autocomplete="off" spellcheck="false"
+      <input type="text" class="cmdk-input" placeholder="<%= admin_policy(:page).search? ? "Search, paste an ID or jump to…" : "Search or jump to…" %>" autocomplete="off" spellcheck="false"
              id="command_bar_input" aria-label="Search or jump to"
              role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="command_bar_list"
              data-command-bar-target="input" data-action="input->command-bar#input keydown->command-bar#navigate">
