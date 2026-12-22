@@ -9,8 +9,8 @@
 # Params: kind, reference, subject, blocks (see ReportContent), and `sub` (the
 # Weave ID) or, for a partner, `to` and optionally `pdf` ({ name, data }).
 #
-# The answer never has an address. For a guardian it does not say why there is
-# nobody to send to, because that would tell the app about the family.
+# The answer never has an address. For a guardian's report it is always the same,
+# because how many emails go out would tell the app about the family.
 module Api
   module V1
     class MonthlyReportsController < Directory::BaseController
@@ -25,6 +25,7 @@ module Api
         result = ::MonthlyReports.request(application: current_application, kind:, reference: params[:reference], content:, user: @user, to: @to)
         return invalid(result.errors) unless result.success?
 
+        result = ::MonthlyReports::Result.new if kind == "guardian"
         render json: { queued: result.queued, sent: result.sent, skipped: result.skipped }, status: :accepted
       end
 

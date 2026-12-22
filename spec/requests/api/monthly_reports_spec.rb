@@ -116,16 +116,29 @@ RSpec.describe "Monthly reports API", type: :request do
       expect(response.body).not_to include("@")
     end
 
+    it "gives the app the same answer whether nobody, one or two guardians get it" do
+      same = { "queued" => 0, "sent" => 0, "skipped" => nil }
+      expect(send_report(guardian_report)).to eq(same)
+
+      2.times do |n|
+        create(:guardian_contact, :wants_reports, user: member)
+        expect(send_report(guardian_report.merge(reference: "2027-0#{n + 2}/guardian/1"))).to eq(same)
+      end
+      expect(ReportEmail.count).to eq(3)
+      expect(send_report(guardian_report.merge(sub: "PWLNOBODY"))).to eq(same)
+    end
+
     it "sends nothing without a yes, a standing consent, or a member under 18" do
       contact = create(:guardian_contact, :confirmed, user: member)
-      expect(send_report(guardian_report)["skipped"]).to eq("no_recipients")
+      send_report(guardian_report)
 
       contact.update!(monthly_reports: true)
       member.guardian_consents.sole.record_revoke!
-      expect(send_report(guardian_report)["skipped"]).to eq("no_recipients")
+      send_report(guardian_report)
 
       member.update_columns(birthday_ciphertext: User.generate_birthday_ciphertext(20.years.ago.to_date)) # rubocop:disable Rails/SkipsModelValidations
-      expect(send_report(guardian_report)["skipped"]).to eq("no_recipients")
+      send_report(guardian_report)
+      expect(response).to have_http_status(:accepted)
       expect(ReportEmail.count).to eq(0)
     end
 

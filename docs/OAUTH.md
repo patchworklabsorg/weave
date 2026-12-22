@@ -778,7 +778,7 @@ Rules:
 | `to`, `pdf` | Only for a partner: the address, and optionally `{ "name": "x.pdf", "data": "<base64>" }`, up to 2 MB |
 | `subject`, `blocks` | The words, as plain text blocks (see `ReportContent`). A link can go only to the origin of the app's redirect URIs. |
 
-The answer is `202` with `queued`, `sent` and `skipped` (`opted_out` or `no_recipients`). To ask again with the same reference is safe, and starts a report whose job was lost. Weave checks who may get a report when the app asks and again when the email goes out. The content is encrypted, and deleted when the email is sent.
+The answer is `202` with `queued`, `sent` and `skipped` (`opted_out` or `no_recipients`). For a `guardian` report it is always the same, with both counts at 0, so the app does not learn whether a guardian gets it. To ask again with the same reference is safe, and starts a report whose job was lost. Weave checks who may get a report when the app asks and again when the email goes out. The content is encrypted, and deleted when the email is sent.
 
 ### Resource servers
 
