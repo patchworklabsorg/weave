@@ -39,6 +39,15 @@
         </div>
       <% end %>
 
+      <% if @pre_auth.client.application.third_party? %>
+        <div id="third-party-notice" class="callout callout-warning">
+          <%= icon(:triangle_alert, size: 18) %>
+          <div class="callout-body">
+            <p><%= t(".third_party", client_name: @pre_auth.client.name) %></p>
+          </div>
+        </div>
+      <% end %>
+
       <%# turbo: false on both forms. Either one answers with a redirect to the
           client's redirect_uri, which is cross-origin by definition, and Turbo
           submits forms as fetch() — so it follows that redirect as a CORS

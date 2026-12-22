@@ -45,7 +45,17 @@ class Admin::OauthApplicationPolicy < Admin::BasePolicy
   # trust it to tell which patch calls.
   def link_patch? = superadmin?
 
-  # The scopes that only a superadmin gives an app (see OauthScope#superadmin?).
-  def change_superadmin_scopes? = superadmin?
+  # Whether the app is an internal or a third-party one (see OauthAppScopes).
+  def trust_level? = superadmin?
+
+  # The scopes that this person may add to or remove from an app. Some are for
+  # a superadmin (see OauthScope#superadmin?). The trust level of the app
+  # limits the result too, for everyone (see OauthApplicationTrust).
+  def allowed_scopes
+    return [] unless admin?
+    return OauthAppScopes.assignable if superadmin?
+
+    OauthAppScopes.assignable - OauthScope.superadmin_scopes.map { |scope| scope.name.to_s }
+  end
 
 end

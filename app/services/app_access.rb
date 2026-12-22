@@ -141,8 +141,11 @@ module AppAccess
 
     # Whether a token may still be used: its user can sign in and may use the
     # app it was issued to. A token with no user (client_credentials) involves
-    # no user access, so it passes.
+    # no user access, so it passes. A third-party app never uses a token with a
+    # scope it may not have, such as one issued while the app became
+    # third-party (see OauthApplicationTrust).
     def token_usable?(token)
+      return false if token.application&.third_party? && OauthAppScopes.refused_for_third_party(token.scopes.to_a).any?
       return true if token.resource_owner_id.nil?
 
       user = User.find_by(id: token.resource_owner_id)

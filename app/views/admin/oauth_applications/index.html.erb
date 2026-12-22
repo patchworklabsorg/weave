@@ -42,6 +42,7 @@
                 <td>
                   <div class="flex flex-wrap gap-1">
                     <%= badge(application.confidential? ? "Confidential" : "Public", tone: application.confidential? ? :info : :neutral) %>
+                    <%= badge("Third-party", tone: :warning) if application.third_party? %>
                     <% if AppAccess.restricted?(application) %>
                       <%= badge "Restricted", tone: :orchid %>
                     <% end %>
@@ -61,7 +62,7 @@
                       <% end %>
                     </ul>
                   <% else %>
-                    <span class="text-ink-faint">Default</span>
+                    <span class="text-ink-faint">Every user scope</span>
                   <% end %>
                 </td>
                 <td class="whitespace-nowrap text-ink-soft">

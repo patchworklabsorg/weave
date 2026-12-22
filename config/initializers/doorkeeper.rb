@@ -335,6 +335,10 @@ Doorkeeper.configure do
   # force_ssl_in_redirect_uri !Rails.env.development?
   #
   # force_ssl_in_redirect_uri { |uri| uri.host != 'localhost' }
+  #
+  # A developer runs an app on their own machine first, so http on loopback is
+  # allowed.
+  force_ssl_in_redirect_uri { |uri| !Rails.env.development? && !OauthApplicationTrust.loopback?(uri) }
 
   # Specify what redirect URI's you want to block during Application creation.
   # Any redirect URI is allowed by default.

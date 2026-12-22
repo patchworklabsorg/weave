@@ -12,6 +12,7 @@
     <div class="page-lede flex flex-wrap items-center gap-1.5">
       <span>OAuth application</span>
       <%= badge(@application.confidential? ? "Confidential" : "Public", tone: @application.confidential? ? :info : :neutral) %>
+      <%= badge("Third-party", tone: :warning) if @application.third_party? %>
       <% if AppAccess.restricted?(@application) %>
         <%= badge "Restricted", tone: :orchid %>
       <% end %>
@@ -49,7 +50,27 @@
               <% end %>
             </span>
           <% else %>
-            <span class="text-ink-faint">Using default scopes: profile</span>
+            <span class="text-ink-faint">None listed: the app can ask for every user scope</span>
+          <% end %>
+        <% end %>
+        <%= dl_row("Made by") do %>
+          <% if @application.third_party? %>
+            A member. It can have only these scopes: <%= OauthAppScopes::THIRD_PARTY.to_sentence %>.
+          <% else %>
+            A Weave admin
+          <% end %>
+          <%= admin_tool(@application, :trust_level?) do %>
+            <div class="mt-2">
+              <% if @application.third_party? %>
+                <%= button_to "Make internal", trust_level_admin_oauth_application_path(@application),
+                    method: :patch, params: { trust_level: "internal" }, class: "btn btn-secondary btn-sm",
+                    data: { turbo_confirm: "Make #{@application.name} an internal app? Admins can then give it any scope, and the consent page stops saying that a member made it." } %>
+              <% else %>
+                <%= button_to "Make third-party", trust_level_admin_oauth_application_path(@application),
+                    method: :patch, params: { trust_level: "third_party" }, class: "btn btn-secondary btn-sm",
+                    data: { turbo_confirm: "Limit the scopes of #{@application.name}? This revokes every token, so members must authorize it again." } %>
+              <% end %>
+            </div>
           <% end %>
         <% end %>
         <%= dl_row("Patch") do %>

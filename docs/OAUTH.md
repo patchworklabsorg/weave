@@ -95,6 +95,40 @@ an app. Only a superadmin can add or remove `introspect` and `slack_lookup`. An 
 scope only when its scopes field lists it: an empty scopes field allows the
 user scopes, not the app scopes.
 
+### Trust levels
+
+Each app has a trust level (`trust_level`):
+
+- `internal`: an admin made it. Its scopes are up to the admin.
+- `third_party`: a member made it. It can have only `openid`, `profile`,
+  `email`, `basic_info`, `slack`, `groups` and `roles`. The model refuses every other scope
+  and an empty scopes field, on every path that saves the app. Its redirect
+  URIs must use https, http on `localhost`, or a scheme such as
+  `com.example.app`. The consent page says that a member made the app.
+
+The lists are in `app/services/oauth_app_scopes.rb`. A new scope is closed to
+third-party apps until someone adds it there. Only a superadmin can change the
+trust level of an app. A change to `third_party` revokes every token of the
+app, because a token keeps the scopes it was issued with. Weave also refuses a
+token of a third-party app that holds any other scope. An internal app can use
+http on `localhost` too.
+
+### Who can change which scopes
+
+`Admin::OauthApplicationPolicy#allowed_scopes` gives the scopes that an editor can add
+or remove: every scope for a superadmin, and every scope but `introspect` and
+`slack_lookup` for an admin (`superadmin: true` in `lib/oauth_scope.rb`). The other scopes are locked. Each edit saves:
+
+```
+final = (submitted ∩ allowed) ∪ (existing − allowed)
+```
+
+So an editor can't add a locked scope, and can't remove one that the app has.
+Weave saves the rest of the form and names the locked scopes in the notice. If
+every submitted scope is refused, Weave does not save the form, because an
+empty scopes field allows every user scope. A scope in
+`OauthAppScopes::CONSOLE_ONLY` is valid, but no form can add or remove it.
+
 The `profile` scope also includes `pronouns`, a non-standard claim (a free-text
 string such as `they/them`). It is in the ID token and the userinfo response.
 It is omitted when the user has not set pronouns.
