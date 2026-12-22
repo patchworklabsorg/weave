@@ -106,6 +106,16 @@ RSpec.describe "New-device sign-in email", type: :request do
       end
     end
 
+    it "keeps the coordinates of a session when the lookup has none" do
+      no_place = Geocoder::Result::IpinfoIo.new("ip" => "203.0.113.77", "bogon" => true)
+      allow(Geocoder).to receive(:search).and_return([no_place])
+
+      kept = user.user_sessions.create!(session_token: SecureRandom.hex, ip: "203.0.113.77", latitude: 44.4759,
+                                        longitude: -73.2121, expiration_at: 1.day.from_now)
+
+      expect(kept).to have_attributes(latitude: 44.4759, longitude: -73.2121)
+    end
+
     it "keeps the text of an unknown user agent out of the email" do
       earlier_session
 
