@@ -69,7 +69,7 @@ module Api
 
         # Only a group linked to the calling app. Any other group is not found.
         def users_in_group
-          group = AppAccess.linked_groups(current_application).find_by(slug: params[:group])
+          group = AppAccess.linked_group(current_application, params[:group])
           return render_not_found unless group
 
           group.effective_users.to_a

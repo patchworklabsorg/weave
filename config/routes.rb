@@ -695,6 +695,12 @@ Rails.application.routes.draw do
     resources :nestings, controller: "group_nestings", only: [:create, :update, :destroy]
   end
 
+  # The groups that open an app, for the owners of the app (see AppOwner).
+  resources :apps, only: [] do
+    resource :access, only: [:show, :update], controller: "app_access"
+    resources :group_links, controller: "app_group_links", only: [:create, :update, :destroy]
+  end
+
   # Email confirmation routes
   get "/email_confirmation", to: "email_confirmations#show", as: :email_confirmation
   get "/confirm_email/:token", to: "email_confirmations#confirm", as: :confirm_email
@@ -1029,6 +1035,7 @@ Rails.application.routes.draw do
           patch :trust_level
         end
 
+        resources :owners, controller: "oauth_application_owners", only: [:create, :destroy]
         resources :access_grants, controller: "oauth_application_access_grants", only: [:create, :destroy]
         resource :revoker, controller: "oauth_application_revokers", only: [:show, :update, :destroy] do
           post :test

@@ -1,0 +1,25 @@
+# frozen_string_literal: true
+
+# Links a group to an app together with the name the app sees for it (see
+# AppGroupName). Raises ActiveRecord::RecordInvalid with the reason.
+module AppGroupLinks
+  module_function
+
+  # `link` is a new ApplicationAccessGrant or ApplicationRoleAssignment.
+  def link!(link, claim_name: nil)
+    ApplicationRecord.transaction do
+      name!(link.linked_application, link.linked_group, claim_name) if link.linked_group && claim_name.present?
+      link.save!
+    end
+  end
+
+  # An empty name takes the name away, while the app still gets slugs.
+  def name!(application, group, claim_name)
+    application.with_lock do
+      name = application.app_group_names.find_or_initialize_by(group:)
+      next name.destroy! if claim_name.blank? && !application.uses_group_claim_names
+
+      name.update!(claim_name: claim_name.to_s.strip)
+    end
+  end
+end

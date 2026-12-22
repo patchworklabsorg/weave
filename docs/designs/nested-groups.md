@@ -1,7 +1,7 @@
 # Nested groups and access sets
 
 *   **Author:** Jasper Mayone
-*   **Status:** Proposed
+*   **Status:** Built (2026-12), in PRs from #317. [GROUPS.md](../GROUPS.md) describes how groups work now.
 *   **Date:** 2026-11-16
 *   **Issue:** #294
 
@@ -696,4 +696,3 @@ one before it merges.
 *   **UI**: every changed page at 1280 and 390 wide, light and dark, with
     keyboard, screenshots in each PR.
 
-*Drafted with EGM*

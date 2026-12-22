@@ -13,6 +13,7 @@ class GroupsController < ApplicationController
 
   def index
     @groups = policy_scope(Group).order(:name)
+    @owned_apps = current_user.owned_apps.order(:name)
     requests = policy_scope(AccessRequest).pending
     @pending_counts = requests.where(group_id: @groups.select(:id)).group(:group_id).count
   end
