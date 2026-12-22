@@ -46,6 +46,9 @@ application.register("onboarding-status", OnboardingStatusController)
 import PasskeyRegisterController from "./passkey_register_controller"
 application.register("passkey-register", PasskeyRegisterController)
 
+import PasskeyStepUpController from "./passkey_step_up_controller"
+application.register("passkey-step-up", PasskeyStepUpController)
+
 import PasskeySignInController from "./passkey_sign_in_controller"
 application.register("passkey-sign-in", PasskeySignInController)
 

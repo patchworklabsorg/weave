@@ -22,7 +22,7 @@ Weave is the reference implementation of the Patchwork design system. The guide 
 |---|---|---|
 | `Admin::*` | `admin` | sidebar + top bar, content in `.page.page-wide` |
 | `UsersController` (except `new`), `PasskeysController`, `TwoFactorController`, `TotpsController`, `BackupCodesController`, `PasswordsController`, `AuthController#me` | `application` | top bar, the view adds `<div class="page">` |
-| `HomeController`, `AuthController` sign-in actions, `LoginAttemptsController`, `UsersController#new`, `EmailConfirmationsController#show`, `ExpiredPasswordsController`, `SlackOnboardingController`, `BirthdaysController`, `GuardianConsent*Controller` | `sessions` | one `.patch` on the quilt lattice |
+| `HomeController`, `AuthController` sign-in actions, `LoginAttemptsController`, `UsersController#new`, `EmailConfirmationsController#show`, `ExpiredPasswordsController`, `SlackOnboardingController`, `BirthdaysController`, `GuardianConsent*Controller`, `EmailChangesController` | `sessions` | one `.patch` on the quilt lattice |
 | Doorkeeper | `doorkeeper/application` | same as `sessions` |
 
 ## Adding a page

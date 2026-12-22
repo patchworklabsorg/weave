@@ -64,6 +64,7 @@ class EmailAddress < ApplicationRecord
   # Promote this address to the user's primary email. Only confirmed addresses
   # can become primary — the users.email column stays the canonical login
   # identifier, and User#sync_primary_email_address flips the is_primary flags.
+  # A member's own change goes through EmailChangeRequest, which calls this last.
   def make_primary!
     unless confirmed?
       errors.add(:base, "Email address must be confirmed before it can be made primary.")

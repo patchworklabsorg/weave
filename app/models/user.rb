@@ -129,6 +129,7 @@ class User < ApplicationRecord
   # delete_all so hard-deleting a user isn't blocked by the primary-address
   # destroy guard on EmailAddress.
   has_many :email_addresses, dependent: :delete_all
+  has_many :email_change_requests, dependent: :delete_all
 
   # Address associations
   has_many :addresses, as: :addressable, dependent: :destroy, class_name: "UserAddress", inverse_of: :addressable

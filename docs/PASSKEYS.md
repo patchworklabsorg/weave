@@ -38,6 +38,7 @@ A passkey sign-in ends in the same `complete_login` as a magic link: the session
 - A challenge is good for one check and for 5 minutes (`PasskeyChallenges`).
 - The relying party id is `Weave.host`. A passkey made on staging does not work on production, and the reverse. Development and test use `localhost`. Test uses port 3000. Development uses `PORT` (foreman's `bin/dev` sets 5000), or port 3000 when `PORT` is unset. Set `WEBAUTHN_ORIGIN` to override it (`Weave.webauthn_origin`). Key custody (`KeyCustody.relying_party`) uses the same relying party.
 - If the sign count of a passkey goes back, Weave marks the passkey compromised, and it cannot sign in. The member must remove it and add a new one.
+- A member needs a passkey to change their primary email (`PasskeyAuthentication.step_up!`). Only their own passkeys count.
 - A locked, suspended or deactivated account cannot sign in with a passkey.
 - An admin cannot add or remove passkeys while impersonating a member.
 - The member gets an email when a passkey is added or removed.
@@ -57,4 +58,4 @@ A passkey sign-in ends in the same `complete_login` as a magic link: the session
 
 ## Later work
 
-TOTP, backup codes and the login-attempt factor model are in [TWO_FACTOR.md](TWO_FACTOR.md). Issue #87 covers step-up re-authentication. Adding a passkey does not ask for a step-up yet. The email to the member is the control until #87 lands.
+TOTP, backup codes and the login-attempt factor model are in [TWO_FACTOR.md](TWO_FACTOR.md). Issue #87 covers step-up re-authentication for sensitive actions. Changing the primary email already asks for a passkey (see [EMAIL_CHANGE.md](EMAIL_CHANGE.md)). Adding a passkey does not ask for a step-up yet. The email to the member is the control until #87 lands.

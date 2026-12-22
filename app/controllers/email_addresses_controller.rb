@@ -1,7 +1,16 @@
 # frozen_string_literal: true
 
 class EmailAddressesController < ApplicationController
+  include PasskeyChallenges
+
+  STEP_UP_ERRORS = {
+    expired: "The passkey request timed out. Try again.",
+    unknown: "Use a passkey that belongs to this account.",
+    compromised: "That passkey is turned off because it may have been copied. Remove it and add a new one."
+  }.freeze
+
   skip_before_action :authenticate_user!, only: [:confirm]
+  before_action :refuse_primary_change_while_impersonating, only: [:make_primary_options, :make_primary]
 
   def create
     @email_address = current_user.email_addresses.new(email_address_params)
@@ -30,6 +39,16 @@ class EmailAddressesController < ApplicationController
     end
   end
 
+  # The passkey challenge for #make_primary.
+  def make_primary_options
+    options = PasskeyAuthentication.step_up_options(current_user)
+    store_passkey_challenge(:email_change, options.challenge)
+    render json: options
+  end
+
+  # Starts a primary email change. It needs a passkey: an email link must not
+  # be enough to move the address that email links go to. The change is done
+  # after both addresses agree (see EmailChangeRequest).
   def make_primary
     email_address = find_email_address
     if email_address.nil?
@@ -37,11 +56,20 @@ class EmailAddressesController < ApplicationController
       return
     end
 
-    if email_address.make_primary!
-      redirect_to edit_profile_path, notice: "#{email_address.email} is now your primary email address."
-    else
-      redirect_to edit_profile_path, alert: email_address.errors.full_messages.to_sentence
+    if email_address.primary? || !email_address.confirmed?
+      redirect_to edit_profile_path, alert: "Only a confirmed address that isn't primary yet can become your primary email."
+      return
     end
+    if current_user.passkeys.active.none?
+      redirect_to passkeys_path, alert: "Add a passkey first. You need one to change your primary email."
+      return
+    end
+
+    PasskeyAuthentication.step_up!(current_user, credential: params[:credential].to_s, challenge: take_passkey_challenge(:email_change))
+    change = EmailChangeRequest.start!(current_user, new_email: email_address.email, requested_from_ip: request.remote_ip)
+    redirect_to edit_profile_path, notice: "Check #{change.old_email} for a link to approve the change."
+  rescue PasskeyAuthentication::Failure => e
+    redirect_to edit_profile_path, alert: STEP_UP_ERRORS.fetch(e.reason, "We couldn't verify that passkey. Try again.")
   end
 
   def resend_confirmation
@@ -78,6 +106,16 @@ class EmailAddressesController < ApplicationController
   end
 
   private
+
+  def refuse_primary_change_while_impersonating
+    return unless impersonating?
+
+    message = "You can't change the primary email while impersonating a user."
+    respond_to do |format|
+      format.html { redirect_to edit_profile_path, alert: message }
+      format.json { render json: { error: message }, status: :forbidden }
+    end
+  end
 
   # Email addresses are addressed by their encoded public id in URLs. Resolve
   # that back to the primary key so we can scope to the current user.

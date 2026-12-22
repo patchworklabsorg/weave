@@ -61,12 +61,14 @@ RSpec.describe DeletionPipeline, "retention matrix" do # rubocop:disable RSpec/S
   it "account and profile: deleted for real, with its PaperTrail rows" do
     user.update!(pronouns: "she/her")
     address_id = user.email_addresses.first.id
+    create(:email_change_request, user:)
     expect(PaperTrail::Version.where(item_type: "User", item_id: user.id)).to exist
 
     run!
 
     expect(User.exists?(user.id)).to be(false)
     expect(EmailAddress.exists?(address_id)).to be(false)
+    expect(EmailChangeRequest.count).to eq(0)
     expect(PaperTrail::Version.where(item_type: "User", item_id: user.id)).not_to exist
     expect(PaperTrail::Version.where(item_type: "EmailAddress", item_id: address_id)).not_to exist
     expect(PaperTrail::Version.where(event: "destroy", item_type: "User")).not_to exist

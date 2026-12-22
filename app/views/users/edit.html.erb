@@ -110,10 +110,23 @@
     <div class="card-header">
       <div>
         <h2 class="card-title">Email addresses</h2>
-        <p class="card-lede">You can sign in with any confirmed email. Your primary email is where we send account notifications.</p>
+        <p class="card-lede">You can sign in with any confirmed email. Sign-in links and account notifications go to your primary email.</p>
       </div>
     </div>
+    <% can_change_primary = !impersonating? && @user.passkeys.active.any? %>
     <div class="card-body space-y-4">
+      <% if (change = @user.email_change_requests.pending.last)&.pending? %>
+        <div class="callout callout-grape">
+          <%= icon(:info, size: 18) %>
+          <div class="callout-body">
+            <p>
+              Your primary email changes to <strong class="break-all"><%= change.new_email %></strong> after you open the link we sent to
+              <strong class="break-all"><%= change.old_email_verified? ? change.new_email : change.old_email %></strong>.
+              That email also has a link to cancel the change.
+            </p>
+          </div>
+        </div>
+      <% end %>
       <div class="record-list">
         <% @user.email_addresses.order(is_primary: :desc, created_at: :asc).each do |email_address| %>
           <div class="record flex-wrap">
@@ -132,8 +145,13 @@
               <% unless email_address.confirmed? %>
                 <%= button_to "Resend confirmation", resend_confirmation_email_address_path(email_address), method: :post, class: "btn btn-quiet btn-sm" %>
               <% end %>
-              <% if email_address.confirmed? && !email_address.primary? %>
-                <%= button_to "Make primary", make_primary_email_address_path(email_address), method: :patch, class: "btn btn-quiet btn-sm" %>
+              <% if can_change_primary && email_address.confirmed? && !email_address.primary? %>
+                <%= form_with url: make_primary_email_address_path(email_address), method: :patch,
+                      data: { turbo: false, controller: "passkey-step-up", passkey_step_up_options_url_value: make_primary_options_email_addresses_path, action: "submit->passkey-step-up#confirm:prevent" } do %>
+                  <%= hidden_field_tag :credential, "", id: nil, data: { passkey_step_up_target: "credential" } %>
+                  <button type="submit" class="btn btn-quiet btn-sm" data-passkey-step-up-target="button">Make primary</button>
+                  <p class="field-error" role="alert" data-passkey-step-up-target="error" hidden></p>
+                <% end %>
               <% end %>
               <% unless email_address.primary? %>
                 <%= button_to "Remove", email_address_path(email_address), method: :delete,
@@ -144,6 +162,14 @@
           </div>
         <% end %>
       </div>
+
+      <p class="field-hint">
+        <% if @user.passkeys.active.any? %>
+          To change your primary email, you confirm with a passkey, then open a link in your current primary inbox and one in the new inbox.
+        <% else %>
+          To change your primary email, <%= link_to "add a passkey", passkeys_path, class: "link" %> first.
+        <% end %>
+      </p>
 
       <%= form_with url: email_addresses_path, scope: :email_address, method: :post, class: "flex flex-wrap gap-2" do |email_form| %>
         <%= email_form.label :email, "Add an email address", class: "sr-only" %>

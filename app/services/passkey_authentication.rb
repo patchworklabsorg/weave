@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # The two WebAuthn ceremonies behind passkeys: adding a passkey to a signed-in
-# account, and signing in with one.
+# account, and signing in with one. A signed-in member also uses the second one
+# to prove who they are before a sensitive action (the step_up methods).
 #
 # Each ceremony has two steps. The server makes a challenge (the *_options
 # methods), the browser has the authenticator sign it, and the server checks
@@ -92,6 +93,20 @@ class PasskeyAuthentication
 
       verify_assertion!(passkey, webauthn_credential, challenge)
       raise Failure, :inactive unless passkey.user.can_authenticate?
+
+      passkey
+    end
+
+    # Options for a signed-in user to prove who they are again. Only their own
+    # passkeys count.
+    def step_up_options(user)
+      WebAuthn::Credential.options_for_get(allow: user.passkeys.active.pluck(:external_id), user_verification: "required")
+    end
+
+    # Raises Failure unless one of the user's own passkeys signed the challenge.
+    def step_up!(user, credential:, challenge:)
+      passkey = authenticate!(credential:, challenge:)
+      raise Failure, :unknown unless passkey.user_id == user.id
 
       passkey
     end

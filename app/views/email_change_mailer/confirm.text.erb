@@ -1,0 +1,11 @@
+Confirm your new primary email
+
+Hi <%= @request.user.first_name %>,
+
+The change of your Patchwork Labs primary email to <%= @request.new_email %>
+was approved from your old address. Confirm it to finish.
+The link works until <%= TimeHelper.time_text(@request.expires_at) %>.
+
+Review the change: <%= @url %>
+
+If you didn't ask for this, cancel the change: <%= @url %>
