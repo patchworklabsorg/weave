@@ -36,7 +36,7 @@ RSpec.describe "Admin session revoker", type: :request do
     before { sign_in_via_magic_link(superadmin) }
 
     it "adds a revoker and shows its secret once" do
-      patch page, params: { revoker: { url: } }
+      patch page, params: { revoker: { adapter: "webhook", url: } }
 
       secret = application.reload.revoker.secret
       expect(response.body).to include(secret)
@@ -48,15 +48,34 @@ RSpec.describe "Admin session revoker", type: :request do
 
     it "shows a new secret for a new URL, and none when nothing changed" do
       revoker = create(:application_revoker, application:)
-      patch page, params: { revoker: { url: } }
+      patch page, params: { revoker: { adapter: "webhook", url: } }
       expect(response).to redirect_to(page)
 
       patch page, params: { revoker: { url: "https://wiki.example.com/new" } }
       expect(response.body).to include(revoker.reload.secret)
     end
 
+    it "adds a Back-Channel Logout revoker, which has no secret" do
+      patch page, params: { revoker: { adapter: "backchannel_logout", url: } }
+      expect(response).to redirect_to(page)
+      patch rotate_secret_admin_oauth_application_revoker_path(application)
+
+      expect(ApplicationRevoker.sole).to have_attributes(adapter: "backchannel_logout", secret: nil)
+      get page
+      expect(response.body).not_to include("Signing secret")
+    end
+
+    it "keeps the form when the type is missing or unknown" do
+      ["", "carrier_pigeon"].each do |adapter|
+        patch page, params: { revoker: { adapter:, url: } }
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+      expect(ApplicationRevoker.count).to eq(0)
+    end
+
     it "keeps the form when the URL is wrong" do
-      patch page, params: { revoker: { url: "nope" } }
+      patch page, params: { revoker: { adapter: "webhook", url: "nope" } }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(ApplicationRevoker.count).to eq(0)

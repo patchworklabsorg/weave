@@ -4,9 +4,10 @@
 # docs/SESSION_REVOKERS.md). The adapter builds the request, and CallRevokerJob
 # sends it.
 #
-# Weave makes the signing secret. A new URL gets a new secret, so the old
+# Weave makes the signing secret of a webhook. A new URL gets a new secret, so the old
 # receiver can't check or forge a call to the new one. The admin page shows a
-# secret once, right after Weave makes it.
+# secret once, right after Weave makes it. Back-Channel Logout has no secret:
+# the app checks the token with Weave's public keys.
 # == Schema Information
 #
 # Table name: application_revokers
@@ -29,7 +30,7 @@
 #  fk_rails_...  (application_id => oauth_applications.id) ON DELETE => cascade
 #
 class ApplicationRevoker < ApplicationRecord
-  ADAPTERS = { "webhook" => Revokers::Webhook }.freeze
+  ADAPTERS = { "backchannel_logout" => Revokers::BackchannelLogout, "webhook" => Revokers::Webhook }.freeze
 
   belongs_to :application, class_name: "Doorkeeper::Application", inverse_of: :revoker
   # The database deletes the calls with the revoker.
@@ -52,6 +53,8 @@ class ApplicationRevoker < ApplicationRecord
 
   def builder = ADAPTERS.fetch(adapter)
 
+  def webhook? = adapter == "webhook"
+
   def rotate_secret!
     validate!
     make_secret
@@ -63,7 +66,7 @@ class ApplicationRevoker < ApplicationRecord
   private
 
   def make_secret
-    self.secret = SecureRandom.hex(32)
+    self.secret = webhook? ? SecureRandom.hex(32) : nil
   end
 
   # WebhookUrlGuard checks the address again at each call.

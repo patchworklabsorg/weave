@@ -44,6 +44,16 @@ RSpec.describe ApplicationRevoker do
     expect(revoker.reload.secret).to eq(first)
   end
 
+  it "drops the secret with a change to Back-Channel Logout, and makes a new one on the way back" do
+    first = revoker.secret
+    revoker.update!(adapter: "backchannel_logout")
+    expect(revoker.reload.secret).to be_nil
+
+    revoker.update!(adapter: "webhook")
+    expect(revoker.reload.secret).to match(/\A\h{64}\z/)
+    expect(revoker.secret).not_to eq(first)
+  end
+
   it "keeps the secret out of the change history" do
     expect { revoker.rotate_secret! }.to change { revoker.versions.where(event: "update").count }.by(1)
 

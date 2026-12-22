@@ -49,9 +49,14 @@
               local: true, data: { turbo: false }, class: "space-y-5" do |form| %>
           <%= form_errors(@revoker) %>
           <div class="field-group">
+            <%= form.label :adapter, "Type", class: "field-label" %>
+            <%= form.select :adapter, revoker_adapter_options, { include_blank: "Choose a type" }, required: true, class: "field" %>
+            <p class="field-hint">Use Back-Channel Logout when the app's OpenID library supports it. It needs no shared secret.</p>
+          </div>
+          <div class="field-group">
             <%= form.label :url, "URL", class: "field-label" %>
             <%= form.url_field :url, required: true, class: "field", placeholder: "https://example.com/weave/revoke" %>
-            <p class="field-hint">Weave sends a signed POST here. The URL must use https and a public address. A new URL gets a new signing secret.</p>
+            <p class="field-hint">Weave sends a signed POST here. The URL must use https and a public address. For a webhook, a new URL gets a new signing secret.</p>
           </div>
           <div class="form-actions">
             <%= form.submit saved ? "Save" : "Add session revoker", class: "btn btn-primary" %>
@@ -59,6 +64,7 @@
         <% end %>
       <% elsif saved %>
         <dl class="dl dl-stack">
+          <%= dl_row "Type", revoker_adapter_name(@revoker) %>
           <%= dl_row("URL") { tag.span(@revoker.url, class: "mono break-all") } %>
         </dl>
       <% else %>
