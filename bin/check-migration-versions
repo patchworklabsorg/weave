@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Fails when two migrations in one directory have the same version. Rails then
+# refuses to migrate, and the staging deploy stops.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+status=0
+for dir in db/*migrate; do
+  duplicates=$(find "$dir" -name '[0-9]*_*.rb' | sed -E 's#.*/([0-9]+)_.*#\1#' | sort | uniq -d)
+
+  for version in $duplicates; do
+    status=1
+    echo "Migration version $version is used more than once:"
+    find "$dir" -name "${version}_*.rb" | sort | sed 's/^/  /'
+  done
+done
+
+if [ "$status" -ne 0 ]; then
+  echo "Give the migration that is not on main a new version, then run bin/rails db:migrate and commit db/schema.rb."
+fi
+
+exit "$status"
