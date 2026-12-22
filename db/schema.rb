@@ -189,6 +189,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["visitor_token", "started_at"], name: "index_ahoy_visits_on_visitor_token_and_started_at"
   end
 
+  create_table "app_sign_ins", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "application_id", null: false
+    t.string "subject", null: false
+    t.boolean "email_shared", default: false, null: false
+    t.datetime "first_signed_in_at", null: false
+    t.datetime "last_signed_in_at", null: false
+    t.datetime "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["application_id"], name: "index_app_sign_ins_on_application_id"
+    t.index ["user_id", "application_id"], name: "index_app_sign_ins_on_user_id_and_application_id", unique: true
+  end
+
   create_table "application_access_grants", force: :cascade do |t|
     t.bigint "application_id", null: false
     t.string "grantee_type", null: false
@@ -1582,6 +1596,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "access_requests", "users", on_delete: :cascade
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "app_sign_ins", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "app_sign_ins", "users", on_delete: :cascade
   add_foreign_key "application_access_grants", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "application_access_grants", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "application_role_assignments", "application_roles", column: "role_id", on_delete: :cascade
