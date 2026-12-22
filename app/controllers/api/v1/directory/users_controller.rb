@@ -8,6 +8,11 @@
 #
 # A user the calling app may not serve is reported as not found, the same as
 # an unknown user, so the app can't learn who else has a Weave account.
+#
+# The exception is an app whose scopes list `slack_lookup` (Selvage, the Slack
+# moderation tool). For one `sub` it may not serve, it gets the Slack ID and
+# nothing else, because moderators also look up people who may not use the app.
+# The lists never show those users.
 module Api
   module V1
     module Directory
@@ -26,12 +31,17 @@ module Api
 
         def show
           user = User.find_by(p_id: params[:sub])
-          return render_not_found unless user && AppAccess.permitted?(user, current_application)
+          return render_not_found unless user
+          return render json: serialize(user) if AppAccess.permitted?(user, current_application)
+          return render_not_found unless slack_lookup?(user)
 
-          render json: serialize(user)
+          # No `active` field: Selvage signs a person in only when it is true.
+          render json: { sub: user.p_id, slack_id: user.slack_id }
         end
 
         private
+
+        def slack_lookup?(user) = user.slack_id.present? && current_application.scopes.exists?("slack_lookup")
 
         def filtered_users
           filters = [params[:role], params[:group], params[:patch]].count(&:present?)

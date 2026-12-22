@@ -159,7 +159,7 @@ RSpec.describe "OAuth token introspection", type: :request do
       expect(client_credentials_token(krater, scope: "openid stash")).to be_present
     end
 
-    %w[quilt stash introspect directory fulfillment].each do |scope|
+    %w[quilt stash introspect directory slack_lookup fulfillment].each do |scope|
       it "can't be asked for at the authorization endpoint (#{scope})" do
         app = Doorkeeper::Application.create!(name: "Client", redirect_uri: "https://client.example.com/cb",
                                               scopes: "openid profile #{scope}")
