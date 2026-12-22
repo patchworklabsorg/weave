@@ -101,13 +101,11 @@ Doorkeeper::OpenidConnect.configure do
   # See OauthScope::SUBJECT.
   subject(&OauthScope::SUBJECT)
 
-  # The `auth_time` claim. The token does not say which session it came from,
-  # so this is the latest sign-in or step-up in any live session of the user.
-  auth_time_from_resource_owner do |resource_owner|
-    next nil if resource_owner.nil?
-
-    resource_owner.user_sessions.not_expired.where(signed_out_at: nil).map(&:authenticated_at).max
-  end
+  # The `auth_time` claim: when the person proved who they are in the session
+  # that authorized the app (saved on the grant, see doorkeeper.rb). Another
+  # session of the same user does not count, so a client can rely on it. The
+  # claim is left out for tokens from before Weave saved the time.
+  auth_time_from_access_token(&:authenticated_at)
 
   # What `max_age` is checked against: this browser's session only, so a fresh
   # sign-in on another device does not count.

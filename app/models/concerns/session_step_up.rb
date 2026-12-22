@@ -26,8 +26,10 @@ module SessionStepUp
             step_up_code_digest: nil, step_up_code_sent_at: nil, step_up_code_attempts: 0)
   end
 
+  # Uses the proof up. The time stays, because the person did prove who they
+  # are then (see #authenticated_at).
   def clear_step_up!
-    update!(last_step_up_at: nil, last_step_up_action: nil)
+    update!(last_step_up_action: nil)
   end
 
   # When the person last proved who they are in this session.

@@ -25,6 +25,8 @@ RSpec.describe "OpenID Connect reauthentication", type: :request do
     post verify_code_step_up_path, params: { action_type: params["action_type"], return_to: params["return_to"], otp: code }
   end
 
+  def auth_time = JWT.decode(response.parsed_body.fetch("id_token"), nil, false).first["auth_time"]
+
   it "asks for a step-up for prompt=login, then continues the request" do
     sign_in_via_magic_link(user)
     authorize(prompt: "login")
@@ -70,6 +72,33 @@ RSpec.describe "OpenID Connect reauthentication", type: :request do
 
     authorize(max_age: 60)
     expect(response).to redirect_to(/step_up/)
+  end
+
+  # A phone that is already signed in opens the link of a signed-out laptop.
+  it "still asks when the magic link opens in a signed-in browser" do
+    authorize(prompt: "login")
+    link = User::MagicLink.issue!(user, return_to: session[:oauth_return_to])
+    reset!
+    sign_in_via_magic_link(user)
+
+    get magic_link_login_path(token: link.token)
+    follow_redirect!
+    expect(response).to redirect_to(/step_up/)
+  end
+
+  it "reports the time of the session that authorized the app, also after a refresh" do
+    signed_in_at = 10.minutes.ago.change(usec: 0)
+    travel_to(signed_in_at) { sign_in_via_magic_link(user) }
+    user.user_sessions.create!(session_token: SecureRandom.hex, expiration_at: 1.day.from_now)
+
+    authorize
+    post oauth_authorization_path, params: Rack::Utils.parse_query(URI.parse(request.url).query)
+    code = Rack::Utils.parse_query(URI.parse(response.location).query).fetch("code")
+    post oauth_token_path, params: { grant_type: "authorization_code", code: code, redirect_uri: application.redirect_uri, client_id: application.uid, code_verifier: "v" * 64 }
+    expect(auth_time).to eq(signed_in_at.to_i)
+
+    post oauth_token_path, params: { grant_type: "refresh_token", refresh_token: response.parsed_body["refresh_token"], client_id: application.uid }
+    expect(auth_time).to eq(signed_in_at.to_i)
   end
 
   it "answers login_required for prompt=none with a stale session" do

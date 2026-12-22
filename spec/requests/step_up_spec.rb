@@ -124,13 +124,33 @@ RSpec.describe "Step-up", type: :request do
       patch make_primary_email_address_path(address)
 
       expect(user.reload.email).to eq(address.email)
-      expect(user_session.reload.last_step_up_at).to be_nil
+      expect(user_session.reload).not_to be_recently_stepped_up(for_action: :email_change)
+      expect(user_session.authenticated_at).to eq(user_session.last_step_up_at)
     end
 
     it "cannot be bypassed through the profile form" do
       expect { patch update_profile_path, params: { user: { first_name: "Ada", email: "new@example.com" } } }
         .not_to(change { user.reload.email })
       expect(user.first_name).to eq("Ada")
+    end
+
+    it "cannot be bypassed by an admin in the admin panel" do
+      admin = create(:user, :owner, :verified)
+      delete logout_path
+      sign_in_via_magic_link(admin)
+
+      expect { patch admin_user_path(admin), params: { user: { first_name: "Ada", email: "new@example.com" } } }
+        .not_to(change { admin.reload.email })
+      expect(admin.first_name).to eq("Ada")
+    end
+
+    it "does not let an admin set a password through the profile form" do
+      admin = create(:user, :admin, :verified)
+      delete logout_path
+      sign_in_via_magic_link(admin)
+
+      expect { patch update_profile_path, params: { user: { password: "Taken-over-1!", password_confirmation: "Taken-over-1!" } } }
+        .not_to(change { admin.reload.password_digest })
     end
   end
 
@@ -141,7 +161,7 @@ RSpec.describe "Step-up", type: :request do
       user_session.reload.clear_step_up!
 
       confirm_with_code(:oidc_reauth, code)
-      expect(user_session.reload.last_step_up_at).to be_nil
+      expect(user_session.reload).not_to be_recently_stepped_up(for_action: :oidc_reauth)
     end
 
     it "works only for the action it was asked for" do

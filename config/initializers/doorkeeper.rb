@@ -35,8 +35,7 @@ Doorkeeper.configure do
       # lands on the dashboard, the authorize request is gone, and the client
       # waits for a callback that will never arrive.
       session[:oauth_client_id] = params[:client_id] if params[:client_id]
-      # The sign-in that follows answers prompt=login and max_age.
-      session[:oauth_return_to] = OidcReauthentication.satisfied_path(request.fullpath)
+      session[:oauth_return_to] = request.fullpath
       redirect_to "/oauth/login?#{{ client_id: params[:client_id] }.to_query}"
     end
   end
@@ -507,6 +506,10 @@ Doorkeeper.configure do
     token = request.try(:access_token)
     next if token.nil?
 
+    # The sign-in time of the session that authorized the app, for auth_time.
+    source = request.try(:grant) || request.try(:refresh_token)
+    token.update!(authenticated_at: source.authenticated_at) if source&.authenticated_at
+
     # An app scope needs an explicit allowance on the app (see docs/OAUTH.md).
     # Doorkeeper checks a requested scope against the app's scopes only when
     # the app has some: an app with an empty scopes field is checked against
@@ -548,6 +551,12 @@ Doorkeeper.configure do
   #   Rails.logger.info(context.auth.inspect)
   #   Rails.logger.info(context.issued_token)
   # end
+
+  after_successful_authorization do |controller, context|
+    # The token endpoint runs this hook too, without a grant or a session.
+    grant = context.auth.try(:auth)&.token
+    grant&.update!(authenticated_at: SessionAuthenticator.new(controller.session).authenticated_at)
+  end
 
   # Under some circumstances you might want to have applications auto-approved,
   # so that the user skips the authorization step.

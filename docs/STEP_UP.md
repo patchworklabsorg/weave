@@ -13,6 +13,8 @@ A sensitive action needs fresh proof of who the person is, not only a live sessi
 | `email_change` | `EmailAddressesController#create`, `#make_primary`, `#destroy` | No |
 | `oidc_reauth` | `prompt=login` and `max_age` at `/oauth/authorize` | Yes |
 
+An admin changes their own email on their profile too: the admin panel does not take it.
+
 Removing a passkey and changing or removing an address use the proof up. The next one needs a new proof.
 
 ## Methods
@@ -39,4 +41,4 @@ To add a method (TOTP, backup codes), add it to `StepUp.methods_for` and give `S
 - `prompt=login` always asks for a step-up. `max_age` asks for one when the sign-in or last step-up of this browser's session is older. After it, the authorize request continues without the two parameters.
 - A person who was not signed in is not asked twice: the sign-in is the proof.
 - `prompt=none` with a session older than `max_age` gives the client `login_required`. So does an impersonated session.
-- `auth_time` in the id_token is the latest sign-in or step-up of the user. A client that sends `prompt=login` or `max_age` must check it.
+- `auth_time` in the id_token is the sign-in or last step-up of the session that authorized the app. The person can remove `prompt` and `max_age` from the URL in their own browser, so a client that sends them must check `auth_time`.
