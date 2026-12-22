@@ -57,6 +57,24 @@ Waivers and patch roles reach direct members only, so nobody gets one because of
 
 A membership with an `expires_at` in the past grants nothing at any level. When several ways lead to a group, the latest expiry counts.
 
+## Permissions
+
+A superadmin can do everything with a group. Other people need a grant (`GroupGrant`), which a superadmin gives in the "Permissions" section of the group page in `/admin/groups`. A plain admin gets nothing from being an admin.
+
+| Permission | Lets a person |
+|---|---|
+| `view` | see the members, on `/groups/<slug>` |
+| `manage_members` | the same, and add and remove members, decide access requests, and put teams inside teams they manage |
+| `link_apps` | link the group to an app they own, and choose the app's name for it |
+
+- A grant names a user, or a group. A group's grant goes to all its effective members.
+- A recursive grant also covers every group inside the group.
+- A grant can have an end date. It is not a membership: the holder does not have to be in the group, and removing them as a member leaves the grant.
+- Only a superadmin adds a member to a group that waives onboarding steps or holds patch roles, and only a superadmin changes what is inside an access group.
+- Nobody manages the members of a system group by hand.
+
+`GroupPermissions` answers every question: `can?(user, permission, group)`, `groups(user, permission)` and `holders(permission, group)`.
+
 ## How the tables stay right
 
 `group_closures` and `effective_group_memberships` are derived. Only `GroupGraph` writes them, in the same transaction as the change:
