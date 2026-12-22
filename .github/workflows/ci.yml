@@ -7,6 +7,10 @@ on:
   push:
     branches:
     - main
+  # The merge queue tests each pull request on top of main and of the pull
+  # requests before it. Without this trigger the required check never reports
+  # and the queue stops.
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -14,8 +18,8 @@ permissions:
 
 jobs:
   # On a pull request the checkout is the merge with main, so this finds a
-  # version that main took after the branch was made. The "main: up to date"
-  # ruleset requires this check on an up-to-date branch.
+  # version that main took after the branch was made. The merge queue runs it
+  # again before the merge, and the ruleset on main requires it.
   migration_versions:
     runs-on: ubuntu-latest
 
