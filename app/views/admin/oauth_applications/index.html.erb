@@ -69,10 +69,10 @@
                 </td>
                 <td class="actions">
                   <%= link_to "View", admin_oauth_application_path(application), class: "btn btn-quiet btn-sm" %>
-                  <% if current_user.superadmin? %>
+                  <%= admin_tool application, :update? do %>
                     <%= link_to "Edit", edit_admin_oauth_application_path(application), class: "btn btn-quiet btn-sm" %>
                   <% end %>
-                  <% if current_user.owner? %>
+                  <%= admin_tool application, :destroy? do %>
                     <%= button_to "Delete", admin_oauth_application_path(application), method: :delete,
                         class: "btn btn-danger btn-sm", form_class: "inline-block",
                         data: { turbo_confirm: "Delete #{application.name}? This revokes every access token for this application." } %>

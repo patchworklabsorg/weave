@@ -4,21 +4,24 @@
 # or guardian consent to a test state (see StagingTestStates). Answers 404
 # everywhere else, so production has no such page.
 class Admin::StagingTestStatesController < Admin::BaseController
-  before_action :require_staging_owner
+  before_action :set_user
+  before_action { authorize @user, :set_staging_test_state? }
 
   def update
-    user = User.find_by!(p_id: params[:user_id])
-    StagingTestStates.set!(user, area: params[:area], state: params[:state], by: current_user, us_state: params[:us_state])
+    StagingTestStates.set!(@user, area: params[:area], state: params[:state], by: current_user, us_state: params[:us_state])
     label = StagingTestStates::STATES.dig(params[:area], params[:state])
-    redirect_to admin_user_path(user), notice: "The test state is set: #{label}."
+    redirect_to admin_user_path(@user), notice: "The test state is set: #{label}."
   rescue StagingTestStates::Error => e
-    redirect_to admin_user_path(user), alert: e.message
+    redirect_to admin_user_path(@user), alert: e.message
   end
 
   private
 
-  def require_staging_owner
-    raise ActionController::RoutingError, "Not Found" unless StagingTestStates.allowed?(current_user)
+  def set_user
+    @user = User.find_by!(p_id: params[:user_id])
   end
+
+  # Not a redirect: outside staging this page does not exist.
+  def user_not_authorized(_error) = not_found
 
 end

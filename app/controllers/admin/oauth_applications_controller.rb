@@ -4,13 +4,10 @@ class Admin::OauthApplicationsController < Admin::BaseController
   keyboard_hint :list, only: :index
 
   before_action :set_application, only: [:show, :edit, :update, :destroy, :regenerate_secret, :access_policy, :code_of_conduct, :guardian_consent, :email_domains, :verification, :access_request_group]
-  before_action :require_superadmin, only: [:access_policy, :code_of_conduct, :guardian_consent, :email_domains, :verification, :access_request_group]
-  # The response holds a working client secret, which lets its holder act as
-  # the app (an `introspect` app included). Only a superadmin may get one.
-  before_action :require_superadmin_for_secret, only: [:regenerate_secret]
+  before_action { authorize @application || Doorkeeper::Application }
 
   def index
-    @applications = Doorkeeper::Application.order(created_at: :desc)
+    @applications = policy_scope(Doorkeeper::Application).order(created_at: :desc)
     return if params[:search].blank?
 
     term = "%#{Doorkeeper::Application.sanitize_sql_like(params[:search].to_s.strip)}%"
@@ -177,21 +174,9 @@ class Admin::OauthApplicationsController < Admin::BaseController
     @pending_request_count = @application.access_requests.pending.count
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_oauth_application_path(@application), alert: "Only a superadmin can change who can use an app."
-  end
-
-  def require_superadmin_for_secret
-    return if current_user.superadmin?
-
-    redirect_to admin_oauth_application_path(@application), alert: "Only a superadmin can regenerate a client secret."
-  end
-
   # Any admin may change the other scopes (see OauthScope#superadmin?).
   def scope_changes_allowed?
-    return true if current_user.superadmin?
+    return true if policy(@application).change_superadmin_scopes?
 
     before = Doorkeeper::OAuth::Scopes.from_string(@application.scopes_was.to_s)
     changed = OauthScope.superadmin_scopes.map(&:name).reject { |scope| before.exists?(scope) == @application.scopes.exists?(scope) }
@@ -209,8 +194,17 @@ class Admin::OauthApplicationsController < Admin::BaseController
   def application_params
     permitted = [:name, :redirect_uri, :scopes, :confidential,
                  :show_in_launcher, :launch_url, :launcher_icon_url, :launcher_description]
-    permitted << :patch_id if current_user.superadmin?
+    permitted << :patch_id if policy(@application || Doorkeeper::Application).link_patch?
     params.require(:doorkeeper_application).permit(*permitted)
+  end
+
+  def refusal(query)
+    message = case query
+              when :destroy? then "Only an owner can delete an app."
+              when :regenerate_secret? then "Only a superadmin can regenerate a client secret."
+              else "Only a superadmin can change who can use an app."
+              end
+    [admin_oauth_application_path(@application), message]
   end
 
 end

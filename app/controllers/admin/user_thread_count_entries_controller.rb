@@ -12,8 +12,7 @@
 # Nobody adds or reverses an entry about their own account.
 class Admin::UserThreadCountEntriesController < Admin::BaseController
   before_action :set_user
-  before_action :ensure_can_view_user
-  before_action :refuse_own_account
+  before_action { authorize @user, :thread_count? }
 
   def create
     result = params[:kind] == "vouch" ? vouch : record
@@ -54,7 +53,7 @@ class Admin::UserThreadCountEntriesController < Admin::BaseController
 
   def record
     kind, level = params[:kind].to_s.split(":", 2)
-    if ThreadCount::Ledger::DEDUCTION_KINDS.include?(kind) && !UserAdminPermissions.new(current_user, @user).manage?
+    if ThreadCount::Ledger::DEDUCTION_KINDS.include?(kind) && !policy(@user).deduct_thread_count?
       return ThreadCount::Ledger::Result.new(entry: nil, errors: ["You can only record a deduction for users below your own access level."])
     end
 
@@ -74,16 +73,12 @@ class Admin::UserThreadCountEntriesController < Admin::BaseController
     @user = User.find_by!(p_id: params[:user_id])
   end
 
-  def ensure_can_view_user
-    return if UserAdminPermissions.new(current_user, @user).view?
-
-    redirect_to admin_users_path, alert: "You don't have permission to view this user"
-  end
-
-  def refuse_own_account
-    return unless @user == current_user
-
-    redirect_to admin_user_path(@user), alert: "You can't add or reverse Thread Count entries on your own account."
+  def refusal(_query)
+    if policy(@user).show?
+      [admin_user_path(@user), "You can't add or reverse Thread Count entries on your own account."]
+    else
+      [admin_users_path, "You don't have permission to view this user"]
+    end
   end
 
 end

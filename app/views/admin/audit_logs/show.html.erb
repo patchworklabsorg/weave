@@ -28,7 +28,7 @@
                 <td class="whitespace-nowrap text-ink-soft"><%= time_label(activity.created_at, :datetime) %></td>
                 <td>
                   <% if activity.owner %>
-                    <%= link_to_if activity.owner.is_viewable?(current_user), activity.owner.full_name, admin_user_path(activity.owner), class: "link-quiet" %>
+                    <%= link_to_if admin_policy(activity.owner).show?, activity.owner.full_name, admin_user_path(activity.owner), class: "link-quiet" %>
                   <% else %>
                     <span class="text-ink-faint">Deleted admin</span>
                   <% end %>

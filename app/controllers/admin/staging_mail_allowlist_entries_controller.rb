@@ -4,7 +4,7 @@
 # staging, with no credentials change and no deploy (see
 # StagingMailAllowlistEntry). Answers 404 everywhere else.
 class Admin::StagingMailAllowlistEntriesController < Admin::BaseController
-  before_action :require_staging_owner
+  before_action { authorize :page, :staging_mail_allowlist? }
 
   def index
     @entries = StagingMailAllowlistEntry.includes(:created_by).order(:entry)
@@ -31,8 +31,7 @@ class Admin::StagingMailAllowlistEntriesController < Admin::BaseController
 
   private
 
-  def require_staging_owner
-    raise ActionController::RoutingError, "Not Found" unless StagingTools.allowed?(current_user)
-  end
+  # Not a redirect: outside staging this page does not exist.
+  def user_not_authorized(_error) = not_found
 
 end

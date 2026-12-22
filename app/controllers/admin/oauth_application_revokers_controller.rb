@@ -7,7 +7,7 @@ class Admin::OauthApplicationRevokersController < Admin::BaseController
   CALLS_SHOWN = 20
 
   before_action :set_application
-  before_action :require_superadmin, except: [:show]
+  before_action { authorize @application, action_name == "show" ? :show? : :manage_revoker? }
   before_action :require_saved_revoker, only: [:destroy, :test, :rotate_secret]
   before_action :require_webhook, only: [:rotate_secret]
 
@@ -56,10 +56,8 @@ class Admin::OauthApplicationRevokersController < Admin::BaseController
     @revoker = @application.revoker || ApplicationRevoker.new(application: @application)
   end
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_oauth_application_revoker_path(@application), alert: "Only a superadmin can change a session revoker."
+  def refusal(_query)
+    [admin_oauth_application_revoker_path(@application), "Only a superadmin can change a session revoker."]
   end
 
   def require_saved_revoker

@@ -7,15 +7,13 @@
 # webhooks: a key reads the directory, and a webhook sends user data out of
 # Weave, so each one is a grant of access to user data.
 class Admin::ServicesController < Admin::BaseController
-  include RequiresServiceSuperadmin
-
   keyboard_hint :list, only: :index
 
   before_action :set_service, only: [:show, :edit, :update, :destroy, :activate, :deactivate, :suspend]
-  before_action :require_service_superadmin, except: [:index, :show]
+  before_action { authorize @service || Service }
 
   def index
-    @services = Service.order(:name)
+    @services = policy_scope(Service).order(:name)
     if params[:search].present?
       term = "%#{Service.sanitize_sql_like(params[:search].to_s.strip)}%"
       @services = @services.where("name ILIKE :t OR description ILIKE :t", t: term)
@@ -84,5 +82,7 @@ class Admin::ServicesController < Admin::BaseController
   def service_params
     params.require(:service).permit(:name, :description)
   end
+
+  def refusal(_query) = [@service ? admin_service_path(@service) : admin_services_path, "Only a superadmin can change services, API keys and webhooks."]
 
 end

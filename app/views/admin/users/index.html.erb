@@ -48,10 +48,10 @@
                   <%= time_label(user.created_at, :relative) %>
                 </td>
                 <td class="actions">
-                  <% if user.is_viewable?(current_user) %>
+                  <%= admin_tool user, :show? do %>
                     <%= link_to "View", admin_user_path(user), class: "btn btn-quiet btn-sm", data: { turbo_frame: "_top", row_link: true } %>
                   <% end %>
-                  <% if user.is_impersonatable?(current_user) && !impersonating? %>
+                  <% if admin_policy(user).impersonate? && !impersonating? %>
                     <%# Turbo is off on this form (the sign-in swap must be a real
                         navigation), so the confirm goes through confirm-submit. %>
                     <%= button_to "Impersonate", impersonate_admin_user_path(user), method: :post,

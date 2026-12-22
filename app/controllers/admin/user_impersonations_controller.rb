@@ -6,7 +6,7 @@
 # user never sees it.
 class Admin::UserImpersonationsController < Admin::BaseController
   before_action :set_user
-  before_action :ensure_can_view_user
+  before_action { authorize @user, :show? }
 
   def show
     @impersonation = Impersonation.where(user: @user).includes(:admin).find_by_public_param!(params[:id])
@@ -21,10 +21,6 @@ class Admin::UserImpersonationsController < Admin::BaseController
     set_keyboard_shortcut(:back, admin_user_path(@user))
   end
 
-  def ensure_can_view_user
-    return if UserAdminPermissions.new(current_user, @user).view?
-
-    redirect_to admin_users_path, alert: "You don't have permission to view this user"
-  end
+  def refusal(_query) = [admin_users_path, "You don't have permission to view this user"]
 
 end

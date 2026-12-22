@@ -1,7 +1,7 @@
 <% content_for :title, "Services" %>
 
 <%= page_header("Services", lede: "Apps that call the Weave API with a key and get events by webhook.") do %>
-  <% if current_user.superadmin? %>
+  <%= admin_tool Service, :create? do %>
     <%= link_to new_admin_service_path, class: "btn btn-primary" do %><%= icon(:plus) %>New service<% end %>
   <% end %>
 <% end %>
@@ -53,7 +53,7 @@
       <%= empty_state("No services match “#{params[:search]}”", body: "Search by name or description.", icon: :search) %>
     <% else %>
       <%= empty_state("No services yet", body: "Create a service to give an app an API key or webhooks.", icon: :plug) do %>
-        <% if current_user.superadmin? %>
+        <%= admin_tool Service, :create? do %>
           <%= link_to new_admin_service_path, class: "btn btn-secondary" do %><%= icon(:plus) %>New service<% end %>
         <% end %>
       <% end %>

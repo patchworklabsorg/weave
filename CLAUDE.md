@@ -123,6 +123,13 @@ After migrations, always run: `bundle exec annotaterb models`
 
 Two migrations with the same version or the same name stop the staging deploy. `bin/check-migration-versions` finds them, and CI runs it on the merge with `main`. If it fails, change the migration that is not on `main`: roll it back first if your database ran it, then merge `main`, rename the file and migrate.
 
+### Authorization
+Pundit policies decide who may do what, and every default is a refusal (`ApplicationPolicy`). The policy user is always a `User`. Capability rules that a service owns (`RoleGrants`, `KnotGrants`, `KnotChanges`, `DeletionReview`) stay there, and the policy asks the service.
+
+- Admin panel: policies live in `app/policies/admin/`. `Admin::BaseController` looks them up there (`authorize @group` asks `Admin::GroupPolicy`), and raises an error when an action did not authorize. Authorize in a `before_action`, after the record loads. A page with no record uses `authorize :page, :name?` (`Admin::PagePolicy`). Override `refusal` to say where a refused admin goes and why.
+- Views never test a role. Use `admin_tool record, :query? do` or `admin_policy(record).query?` (`AdminPolicyHelper`), so a button shows only when the action is allowed.
+- The identity area (`app/controllers/identity/`) still uses the rules in its services and concerns.
+
 ### Security Considerations
 - All user passwords use BCrypt hashing
 - Sensitive data encrypted with Lockbox

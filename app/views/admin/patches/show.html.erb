@@ -6,7 +6,7 @@
     <h1 class="page-title"><%= @patch.name %></h1>
     <p class="page-lede mono"><%= @patch.slug %></p>
   </div>
-  <% if current_user.superadmin? %>
+  <%= admin_tool @patch, :update? do %>
     <div class="page-actions">
       <%= link_to edit_admin_patch_path(@patch), class: "btn btn-secondary" do %><%= icon(:pencil) %>Edit<% end %>
     </div>
@@ -104,7 +104,7 @@
                     <p class="mt-1 text-sm text-ink-soft"><%= role.description %></p>
                   <% end %>
                 </div>
-                <% if current_user.superadmin? %>
+                <%= admin_tool @patch, :manage_roles? do %>
                   <%= button_to "Delete role", admin_patch_role_path(@patch, role), method: :delete,
                       class: "btn btn-danger btn-sm",
                       data: { turbo_confirm: "Delete the #{role.name} role? Everyone loses it." } %>
@@ -138,7 +138,7 @@
                 <p class="text-sm text-ink-faint">Nobody has this role.</p>
               <% end %>
 
-              <% if current_user.superadmin? %>
+              <%= admin_tool @patch, :manage_roles? do %>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <%= form_with scope: :assignment, url: admin_patch_role_assignments_path(@patch, role), local: true,
                       class: "flex items-end gap-2" do |form| %>
@@ -183,7 +183,7 @@
           <p class="text-sm text-ink-faint">This patch has no roles.</p>
         <% end %>
 
-        <% if current_user.superadmin? %>
+        <%= admin_tool @patch, :manage_roles? do %>
           <div>
             <%= form_with scope: :role, url: admin_patch_roles_path(@patch), local: true,
                 class: "flex flex-col md:flex-row md:items-end gap-3" do |form| %>
