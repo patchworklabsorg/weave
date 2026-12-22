@@ -151,6 +151,17 @@ RSpec.describe "Group nestings", type: :request do
       expect(GroupNesting.count).to eq(0)
     end
 
+    it "shows the page of a team that holds one group and is inside another" do
+      manage(design, product)
+      nest(design, product)
+      nest(product, figma)
+
+      get group_path(product)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Take out", "This group is inside", "Figma Users")
+    end
+
     it "changes nothing with the flag off" do
       manage(design, product)
       nesting = nest(design, product)
