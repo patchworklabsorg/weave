@@ -1,0 +1,156 @@
+<% if @plaintext_secret.present? %>
+  <% content_for :head do %>
+    <meta name="turbo-cache-control" content="no-cache">
+  <% end %>
+<% end %>
+<% content_for :title, @app.name %>
+<% allowed = app_policy(@app) %>
+
+<div class="page space-y-6">
+  <header class="page-header">
+    <div class="min-w-0">
+      <p class="text-sm"><%= link_to "Developer apps", developer_apps_path, class: "link-quiet text-ink-soft" %></p>
+      <h1 class="page-title break-words"><%= @app.name %></h1>
+    </div>
+    <div class="page-actions">
+      <%= link_to activity_developer_app_path(@app), class: "btn btn-secondary" do %><%= icon(:history) %>Activity<% end %>
+      <% if allowed.update? %>
+        <%= link_to edit_developer_app_path(@app), class: "btn btn-primary" do %><%= icon(:pencil) %>Edit<% end %>
+      <% end %>
+    </div>
+  </header>
+
+  <% unless @app.third_party? %>
+    <div class="callout callout-grape">
+      <%= icon(:info, size: 18) %>
+      <div class="callout-body">
+        <p>Weave admins manage this app now. Ask an admin to change it.</p>
+      </div>
+    </div>
+  <% end %>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Credentials</h2>
+      <% if allowed.rotate_secret? && @app.confidential? %>
+        <%= form_with url: rotate_secret_developer_app_path(@app), method: :patch, local: true, class: "inline",
+              data: { turbo: false, controller: "confirm-submit", action: "submit->confirm-submit#submit",
+                      confirm_submit_message_value: "Regenerate the client secret? The old secret stops working at once, and the app can't sign people in until it has the new one." } do |form| %>
+          <%= form.submit "Regenerate secret", class: "btn btn-danger btn-sm" %>
+        <% end %>
+      <% end %>
+    </div>
+    <div class="card-body">
+      <dl class="dl dl-stack">
+        <%= dl_row("Client ID") { copy_button(@app.uid, label: "Copy client ID") } %>
+        <% if @app.confidential? %>
+          <%= dl_row("Client secret") { render "shared/client_secret", plaintext_secret: @plaintext_secret } %>
+        <% else %>
+          <%= dl_row "Client secret", "None. This is a public app, which uses PKCE alone." %>
+        <% end %>
+        <%= dl_row("Discovery document") { copy_button(oauth_discovery_provider_url, label: "Copy discovery URL") } %>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Settings</h2>
+    </div>
+    <div class="card-body">
+      <dl class="dl dl-stack">
+        <%= dl_row("Scopes") do %>
+          <span class="flex flex-wrap gap-1">
+            <% @app.scopes.to_a.each do |scope| %><%= badge scope, tone: :teal %><% end %>
+          </span>
+        <% end %>
+        <%= dl_row("Redirect URIs") do %>
+          <span class="block space-y-2">
+            <% @app.redirect_uri.split.each do |uri| %><%= copy_button(uri, label: "Copy redirect URI") %><% end %>
+          </span>
+        <% end %>
+        <%= dl_row("Made") { time_label(@app.created_at) } %>
+      </dl>
+    </div>
+  </section>
+
+  <section id="collaborators" class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Collaborators</h2>
+        <p class="card-lede">They can change the app and its client secret. Only the owner deletes the app or picks collaborators.</p>
+      </div>
+    </div>
+    <div class="card-body space-y-5">
+      <div class="record-list">
+        <% if @app.owner %>
+          <div class="record">
+            <div class="record-main flex flex-wrap items-center gap-2 min-w-0">
+              <span class="record-title"><%= @app.owner.full_name %></span>
+              <%= badge "Owner", tone: :grape %>
+            </div>
+          </div>
+        <% end %>
+        <% @collaborators.each do |collaborator| %>
+          <div class="record flex-wrap">
+            <div class="record-main flex flex-wrap items-center gap-2 min-w-0">
+              <span class="record-title break-all"><%= collaborator.user&.full_name || collaborator.email %></span>
+              <% if collaborator.pending? %>
+                <%= badge "Invited", tone: :warning %>
+              <% else %>
+                <span class="record-meta break-all"><%= collaborator.email %></span>
+              <% end %>
+            </div>
+            <div class="record-actions">
+              <% if collaborator.accepted? && collaborator.user_id == current_user.id %>
+                <%= button_to "Leave", developer_app_collaborator_path(@app, collaborator), method: :delete, class: "btn btn-danger btn-sm",
+                      data: { turbo_confirm: "Leave #{@app.name}? You can't manage it after that." } %>
+              <% elsif allowed.manage_collaborators? %>
+                <%= button_to collaborator.pending? ? "Cancel invitation" : "Remove", developer_app_collaborator_path(@app, collaborator),
+                      method: :delete, class: "btn btn-danger btn-sm",
+                      data: { turbo_confirm: collaborator.pending? ? "Cancel the invitation to #{collaborator.email}?" : "Remove #{collaborator.user.full_name} from #{@app.name}?" } %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <% if allowed.manage_collaborators? %>
+        <%= form_with scope: :collaborator, url: developer_app_collaborators_path(@app), local: true,
+              class: "well grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-end gap-3" do |form| %>
+          <div class="field-group">
+            <%= form.label :email, "Invite by email", class: "field-label" %>
+            <%= form.email_field :email, required: true, class: "field", placeholder: "person@example.com" %>
+          </div>
+          <%= form.submit "Send invitation", class: "btn btn-secondary" %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div class="min-w-0 flex-1 basis-64">
+        <h2 class="card-title">Authorizations</h2>
+        <p class="card-lede"><%= pluralize(@authorized_members, "member") %> <%= @authorized_members == 1 ? "uses" : "use" %> this app now.</p>
+      </div>
+      <% if allowed.revoke_authorizations? %>
+        <%= button_to "Revoke all authorizations", revoke_authorizations_developer_app_path(@app), method: :patch, class: "btn btn-danger btn-sm",
+              data: { turbo_confirm: "Revoke every token of #{@app.name}? Everyone must authorize it again." } %>
+      <% end %>
+    </div>
+  </section>
+
+  <% if allowed.destroy? %>
+    <section class="card">
+      <div class="card-header">
+        <div class="min-w-0 flex-1 basis-64">
+          <h2 class="card-title">Delete this app</h2>
+          <p class="card-lede">People can no longer sign in to it. You can't undo this.</p>
+        </div>
+        <%= button_to "Delete app", developer_app_path(@app), method: :delete, class: "btn btn-danger btn-sm",
+              data: { turbo_confirm: "Delete #{@app.name}? This also revokes every token. You can't undo it." } %>
+      </div>
+    </section>
+  <% end %>
+</div>

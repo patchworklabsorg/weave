@@ -61,7 +61,12 @@
           <% end %>
           <%= dl_row("Made by") do %>
             <% if @application.third_party? %>
-              A member. It can have only these scopes: <%= OauthAppScopes::THIRD_PARTY.to_sentence %>.
+              <% if @application.owner %>
+                <%= link_to @application.owner.full_name, admin_user_path(@application.owner), class: "link" %>, a member.
+              <% else %>
+                A member.
+              <% end %>
+              It can have only these scopes: <%= OauthAppScopes::THIRD_PARTY.to_sentence %>.
             <% else %>
               A Weave admin
             <% end %>

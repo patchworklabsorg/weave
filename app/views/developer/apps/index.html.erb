@@ -1,0 +1,82 @@
+<% content_for :title, "Developer apps" %>
+
+<div class="page">
+  <%= page_header("Developer apps", lede: "Your own apps that sign people in with Weave.") do %>
+    <% if current_user.developer_mode %>
+      <%= link_to new_developer_app_path, class: "btn btn-primary" do %><%= icon(:plus) %>New app<% end %>
+    <% end %>
+  <% end %>
+
+  <% if @invitations.any? %>
+    <section id="invitations" class="card mb-6">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Invitations</h2>
+          <p class="card-lede">A collaborator can change the app and its client secret.</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="record-list">
+          <% @invitations.each do |invitation| %>
+            <div class="record flex-wrap">
+              <div class="record-main min-w-0 max-sm:basis-full">
+                <p class="record-title break-words"><%= invitation.application.name %></p>
+                <p class="record-meta break-words">
+                  <%= invitation.invited_by&.full_name || "A member" %> invited <%= invitation.email %> <%= time_label(invitation.invited_at, :relative) %>
+                </p>
+              </div>
+              <div class="record-actions">
+                <%= button_to accept_developer_invitation_path(invitation), method: :patch, class: "btn btn-secondary btn-sm" do %>
+                  <%= icon(:check) %>Accept
+                <% end %>
+                <%= button_to decline_developer_invitation_path(invitation), method: :patch, class: "btn btn-danger btn-sm",
+                      data: { turbo_confirm: "Decline the invitation to #{invitation.application.name}?" } do %>
+                  <%= icon(:x) %>Decline
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </section>
+  <% end %>
+
+  <% if current_user.developer_mode %>
+    <section class="card">
+      <% if @apps.any? %>
+        <div class="card-body">
+          <div class="record-list">
+            <% @apps.each do |app| %>
+              <div class="record">
+                <div class="record-main min-w-0">
+                  <p class="flex flex-wrap items-center gap-2">
+                    <%= link_to app.name, developer_app_path(app), class: "record-title link-quiet break-words min-w-0" %>
+                    <%= badge("Collaborator", tone: :sky) unless app.owned_by?(current_user) %>
+                    <%= badge("Managed by admins", tone: :grape) unless app.third_party? %>
+                  </p>
+                  <p class="record-meta">Made <%= time_label(app.created_at) %></p>
+                </div>
+                <div class="record-actions">
+                  <%= link_to "Open", developer_app_path(app), class: "btn btn-secondary btn-sm" %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% else %>
+        <%= empty_state("No apps yet", body: "Make an app to get a client ID and a client secret.", icon: :code_xml) %>
+      <% end %>
+    </section>
+
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm text-ink-soft">Developer mode shows these pages. Your apps keep working when it is off.</p>
+      <%= button_to "Turn off developer mode", developer_mode_path, method: :patch, params: { enabled: false }, class: "btn btn-secondary btn-sm" %>
+    </div>
+  <% else %>
+    <section class="card">
+      <%= empty_state("Developer mode is off", body: "Turn it on to make apps that sign people in with Weave.", icon: :code_xml) do %>
+        <%= button_to "Turn on developer mode", developer_mode_path, method: :patch, params: { enabled: true }, class: "btn btn-primary" %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

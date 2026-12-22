@@ -71,6 +71,14 @@ RSpec.describe "Member demographics", type: :request do
         expect(response).to redirect_to(demographics_path)
       end
     end
+
+    it "ignores a return_to to an app that a member made" do
+      create(:developer_app, redirect_uri: "https://kite.example.com/cb")
+
+      patch demographics_path, params: { demographics: { gender_identity: "man" }, return_to: "https://kite.example.com/login" }
+
+      expect(response).to redirect_to(demographics_path)
+    end
   end
 
   it "lets the member answer again, which replaces the answers" do

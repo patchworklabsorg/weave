@@ -91,61 +91,71 @@ module Takeout
 
     def account_profile(user)
       {
-        "profile"         => user.slice(*PROFILE_FIELDS).transform_values { |value| value.respond_to?(:iso8601) ? value.iso8601 : value },
-        "email_addresses" => user.email_addresses.map { |address| { "email" => address.email, "primary" => address.is_primary, "confirmed_at" => address.confirmed_at&.iso8601 } },
-        "email_changes"   => user.email_change_requests.order(:created_at).map do |change|
+        "profile"            => user.slice(*PROFILE_FIELDS).transform_values { |value| value.respond_to?(:iso8601) ? value.iso8601 : value },
+        "email_addresses"    => user.email_addresses.map { |address| { "email" => address.email, "primary" => address.is_primary, "confirmed_at" => address.confirmed_at&.iso8601 } },
+        "email_changes"      => user.email_change_requests.order(:created_at).map do |change|
           { "from" => change.old_email, "to" => change.new_email, "requested_at" => change.created_at.iso8601,
             "completed_at" => change.completed_at&.iso8601
 }
         end,
-        "addresses"       => user.addresses.map { |address| address.slice(*ADDRESS_FIELDS) },
-        "sessions"        => user.user_sessions.order(:created_at).map do |session|
+        "addresses"          => user.addresses.map { |address| address.slice(*ADDRESS_FIELDS) },
+        "sessions"           => user.user_sessions.order(:created_at).map do |session|
           { "created_at" => session.created_at.iso8601, "last_seen_at" => session.try(:last_seen_at)&.iso8601 }
         end,
         # The name and dates of each passkey. Never the public key or the
         # credential id.
-        "passkeys"        => user.passkeys.order(:created_at).map do |passkey|
+        "passkeys"           => user.passkeys.order(:created_at).map do |passkey|
           { "nickname" => passkey.nickname, "created_at" => passkey.created_at.iso8601,
             "last_used_at" => passkey.last_used_at&.iso8601
 }
         end,
         # When the app was added. Never its secret or the backup codes.
-        "two_factor"      => { "app_added_at" => user.totp&.verified_at&.iso8601, "backup_codes_left" => user.backup_codes.active.count },
-        "social_profiles" => user.social_profiles.order(:provider).map do |profile|
+        "two_factor"         => { "app_added_at" => user.totp&.verified_at&.iso8601, "backup_codes_left" => user.backup_codes.active.count },
+        "social_profiles"    => user.social_profiles.order(:provider).map do |profile|
           { "provider" => profile.provider, "id" => profile.uid, "username" => profile.username,
             "linked_at" => profile.created_at.iso8601, "student" => profile.student,
             "student_checked_at" => profile.student_checked_at&.iso8601
 }
         end,
-        "activity"        => MemberActivity.for(user, limit: nil).map do |entry|
+        "activity"           => MemberActivity.for(user, limit: nil).map do |entry|
           { "event" => entry.title, "detail" => entry.detail, "at" => entry.at.iso8601 }
         end,
-        "merged_accounts" => user.account_merges.order(:completed_at).map do |merge|
+        "merged_accounts"    => user.account_merges.order(:completed_at).map do |merge|
           { "old_id" => merge.merged_p_id, "merged_at" => merge.completed_at.iso8601 }
         end,
-        "saml_sign_ins"   => user.saml_sign_ins.includes(saml_service_provider: :application).order(:created_at).map do |sign_in|
+        "saml_sign_ins"      => user.saml_sign_ins.includes(saml_service_provider: :application).order(:created_at).map do |sign_in|
           { "app" => sign_in.saml_service_provider.application.name, "result" => sign_in.result, "time" => sign_in.created_at.iso8601 }
         end,
-        "groups"          => user.groups.map(&:name),
+        "groups"             => user.groups.map(&:name),
         # The member's own requests. Not who decided: that is the approver's.
-        "access_requests" => user.access_requests.includes(:application).order(:created_at).map do |request|
+        "access_requests"    => user.access_requests.includes(:application).order(:created_at).map do |request|
           { "app" => request.application.name, "reason" => request.reason, "status" => request.status,
             "requested_at" => request.created_at.iso8601, "decided_at" => request.decided_at&.iso8601
 }
         end,
-        "authorized_apps" => user.oauth_access_tokens.includes(:application).filter_map { |token| token.application&.name }.uniq,
-        "app_sign_ins"    => user.app_sign_ins.includes(:application).order(:first_signed_in_at).map do |sign_in|
+        "developer_apps"     => user.developer_apps.order(:created_at).map do |application|
+          { "name" => application.name, "client_id" => application.uid, "redirect_uris" => application.redirect_uri.split,
+            "scopes" => application.scopes.to_a, "created_at" => application.created_at.iso8601
+}
+        end,
+        "app_collaborations" => user.developer_app_collaborations.includes(:application).order(:invited_at).map do |collaborator|
+          { "app" => collaborator.application.name, "email" => collaborator.email, "status" => collaborator.status,
+            "invited_at" => collaborator.invited_at.iso8601, "accepted_at" => collaborator.accepted_at&.iso8601
+}
+        end,
+        "authorized_apps"    => user.oauth_access_tokens.includes(:application).filter_map { |token| token.application&.name }.uniq,
+        "app_sign_ins"       => user.app_sign_ins.includes(:application).order(:first_signed_in_at).map do |sign_in|
           { "app" => sign_in.application.name, "first_signed_in_at" => sign_in.first_signed_in_at.iso8601,
             "last_signed_in_at" => sign_in.last_signed_in_at.iso8601
 }
         end,
-        "funder_consents" => user.funder_consents.order(:given_at).map do |consent|
+        "funder_consents"    => user.funder_consents.order(:given_at).map do |consent|
           { "funder" => consent.profile&.name || consent.funder, "given_at" => consent.given_at.iso8601,
             "withdrawn_at" => consent.withdrawn_at&.iso8601
 }
         end,
         # When and why staff saw the sensitive details. Not who.
-        "staff_access"    => user.sensitive_data_accesses.order(:created_at).map do |access|
+        "staff_access"       => user.sensitive_data_accesses.order(:created_at).map do |access|
           { "accessed_at" => access.created_at.iso8601, "reason" => access.reason }
         end
       }

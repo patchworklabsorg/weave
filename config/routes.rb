@@ -72,6 +72,24 @@
 #                                               POST   /login/attempts/:id(.:format)                                                                     login_attempts#update
 #                                        logout DELETE /logout(.:format)                                                                                 auth#logout
 #                                            me GET    /auth/me(.:format)                                                                                auth#me
+#                                     developer GET    /developer(.:format)                                                                              redirect(302, /developer/apps)
+#                                developer_mode PATCH  /developer/mode(.:format)                                                                         developer/modes#update
+#                                               PUT    /developer/mode(.:format)                                                                         developer/modes#update
+#                   rotate_secret_developer_app PATCH  /developer/apps/:id/rotate_secret(.:format)                                                       developer/apps#rotate_secret
+#           revoke_authorizations_developer_app PATCH  /developer/apps/:id/revoke_authorizations(.:format)                                               developer/apps#revoke_authorizations
+#                        activity_developer_app GET    /developer/apps/:id/activity(.:format)                                                            developer/apps#activity
+#                   developer_app_collaborators POST   /developer/apps/:app_id/collaborators(.:format)                                                   developer/collaborators#create
+#                    developer_app_collaborator DELETE /developer/apps/:app_id/collaborators/:id(.:format)                                               developer/collaborators#destroy
+#                                developer_apps GET    /developer/apps(.:format)                                                                         developer/apps#index
+#                                               POST   /developer/apps(.:format)                                                                         developer/apps#create
+#                             new_developer_app GET    /developer/apps/new(.:format)                                                                     developer/apps#new
+#                            edit_developer_app GET    /developer/apps/:id/edit(.:format)                                                                developer/apps#edit
+#                                 developer_app GET    /developer/apps/:id(.:format)                                                                     developer/apps#show
+#                                               PATCH  /developer/apps/:id(.:format)                                                                     developer/apps#update
+#                                               PUT    /developer/apps/:id(.:format)                                                                     developer/apps#update
+#                                               DELETE /developer/apps/:id(.:format)                                                                     developer/apps#destroy
+#                   accept_developer_invitation PATCH  /developer/invitations/:id/accept(.:format)                                                       developer/invitations#accept
+#                  decline_developer_invitation PATCH  /developer/invitations/:id/decline(.:format)                                                      developer/invitations#decline
 #                                      password GET    /password(.:format)                                                                               passwords#show
 #                                               PATCH  /password(.:format)                                                                               passwords#update
 #                              expired_password GET    /password/expired(.:format)                                                                       expired_passwords#show
@@ -668,6 +686,27 @@ Rails.application.routes.draw do
   post "/login/attempts/:id", to: "login_attempts#update"
   delete "/logout", to: "auth#logout", as: :logout
   get "/auth/me", to: "auth#me", as: :me
+
+  # A member's own OAuth apps, their collaborators, and the invitations to
+  # manage the apps of others (see DeveloperApps).
+  get "/developer", to: redirect("/developer/apps", status: 302)
+  namespace :developer do
+    resource :mode, only: [:update]
+    resources :apps do
+      member do
+        patch :rotate_secret
+        patch :revoke_authorizations
+        get :activity
+      end
+      resources :collaborators, only: [:create, :destroy]
+    end
+    resources :invitations, only: [] do
+      member do
+        patch :accept
+        patch :decline
+      end
+    end
+  end
 
   # Change password. Google Workspace links to /password as the SSO profile's
   # "Change password URL". /password/expired is for an AD password that

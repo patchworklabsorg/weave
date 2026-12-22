@@ -148,6 +148,17 @@ class Rack::Attack
     end
   end
 
+  # Throttle changes to developer apps by IP. An invitation emails an address
+  # the member typed, so it has a lower limit (DeveloperAppInvitations also
+  # limits each member).
+  throttle("developer/ip", limit: 40, period: 10.minutes) do |req|
+    req.ip if req.path.start_with?("/developer") && !req.get? && !req.head?
+  end
+
+  throttle("developer_invitations/ip", limit: 20, period: 1.hour) do |req|
+    req.ip if req.post? && req.path.match?(/\A\/+developer\/+apps\/+[^\/]+\/+collaborators/)
+  end
+
   # Throttle the guardian consent page by IP. A wrong token answers 404, so
   # this also limits guessing.
   throttle("guardian_consent/ip", limit: 20, period: 10.minutes) do |req|

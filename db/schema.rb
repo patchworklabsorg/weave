@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -566,6 +566,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
     t.index ["generated_at"], name: "index_demographic_reports_on_generated_at"
   end
 
+  create_table "developer_app_collaborators", force: :cascade do |t|
+    t.bigint "application_id", null: false
+    t.bigint "user_id"
+    t.bigint "invited_by_id"
+    t.string "email_bidx", null: false
+    t.text "email_ciphertext", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "invited_at", null: false
+    t.datetime "accepted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["application_id", "email_bidx"], name: "index_developer_app_collaborators_one_per_email", unique: true
+    t.index ["application_id", "user_id"], name: "index_developer_app_collaborators_one_accepted", unique: true, where: "((status)::text = 'accepted'::text)"
+    t.index ["email_bidx"], name: "index_developer_app_collaborators_on_email_bidx"
+    t.index ["invited_by_id"], name: "index_developer_app_collaborators_on_invited_by_id"
+    t.index ["user_id"], name: "index_developer_app_collaborators_on_user_id"
+  end
+
   create_table "dormancy_warnings", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.integer "days_before", null: false
@@ -1079,8 +1097,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
     t.bigint "access_request_group_id"
     t.bigint "patch_id"
     t.string "trust_level", default: "internal", null: false
+    t.bigint "owner_id"
     t.boolean "uses_group_claim_names", default: false, null: false
     t.index ["access_request_group_id"], name: "index_oauth_applications_on_access_request_group_id"
+    t.index ["owner_id"], name: "index_oauth_applications_on_owner_id"
     t.index ["patch_id"], name: "index_oauth_applications_on_patch_id"
     t.index ["uid"], name: "index_oauth_applications_on_uid", unique: true
   end
@@ -1635,6 +1655,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
     t.string "seen_keyboard_hints", default: [], null: false, array: true
     t.string "signup_scenario"
     t.string "onboarding_step"
+    t.boolean "developer_mode", default: false, null: false
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["email_bidx"], name: "index_users_on_email_bidx", unique: true
@@ -1784,6 +1805,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
   add_foreign_key "deletion_requests", "users", on_delete: :nullify
   add_foreign_key "deletion_runs", "deletion_requests", on_delete: :cascade
   add_foreign_key "demographic_records", "users", on_delete: :cascade
+  add_foreign_key "developer_app_collaborators", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "developer_app_collaborators", "users", column: "invited_by_id", on_delete: :nullify
+  add_foreign_key "developer_app_collaborators", "users", on_delete: :cascade
   add_foreign_key "dormancy_warnings", "users", on_delete: :cascade
   add_foreign_key "effective_group_memberships", "groups", on_delete: :cascade
   add_foreign_key "effective_group_memberships", "users", on_delete: :cascade
@@ -1845,6 +1869,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_150000) do
   add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id"
   add_foreign_key "oauth_applications", "groups", column: "access_request_group_id", on_delete: :nullify
   add_foreign_key "oauth_applications", "patches"
+  add_foreign_key "oauth_applications", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "oauth_openid_requests", "oauth_access_grants", column: "access_grant_id", on_delete: :cascade
   add_foreign_key "patch_role_assignments", "patch_roles", column: "role_id", on_delete: :cascade
   add_foreign_key "patch_role_assignments", "users", column: "created_by_id", on_delete: :nullify

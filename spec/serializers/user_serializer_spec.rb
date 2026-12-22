@@ -11,6 +11,7 @@
 #  code_of_conduct_exempt    :boolean          default(FALSE), not null
 #  confirmation_sent_at      :datetime
 #  confirmation_token        :string
+#  developer_mode            :boolean          default(FALSE), not null
 #  directory_linked_at       :datetime
 #  directory_object_guid     :string
 #  email_bidx                :string           not null

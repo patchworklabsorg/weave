@@ -11,6 +11,7 @@
 #  code_of_conduct_exempt    :boolean          default(FALSE), not null
 #  confirmation_sent_at      :datetime
 #  confirmation_token        :string
+#  developer_mode            :boolean          default(FALSE), not null
 #  directory_linked_at       :datetime
 #  directory_object_guid     :string
 #  email_bidx                :string           not null
@@ -196,6 +197,13 @@ class User < ApplicationRecord
   # Requests for access to restricted apps (see AccessRequest). The database
   # empties decided_by_id when the person who decided is deleted.
   has_many :access_requests, dependent: :destroy
+
+  # OAuth apps this member made, and the apps of others they help to manage
+  # (see DeveloperApps). On delete, their apps go to a collaborator or are
+  # deleted.
+  has_many :developer_apps, class_name: "Doorkeeper::Application", foreign_key: :owner_id, dependent: nil, inverse_of: :owner
+  has_many :developer_app_collaborations, class_name: "DeveloperAppCollaborator", dependent: :destroy, inverse_of: :user
+  before_destroy -> { DeveloperApps.release!(self) }, prepend: true
 
   # Parent or guardian consent requests for a member under 18 (see
   # GuardianConsent). They stay after the account is deleted: the database

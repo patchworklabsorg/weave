@@ -27,6 +27,10 @@ module OauthApplicationTrust
   # closed.
   def third_party? = trust_level != "internal"
 
+  # A plain host name. URI.parse also takes "a;b.example" and "*", which would
+  # break or widen the form-action policy (OauthClientRedirectOrigins).
+  HOST = /\A[a-z0-9_-]+(\.[a-z0-9_-]+)*\z/i
+
   # http on the developer's own machine (RFC 8252, section 7.3).
   def self.loopback?(uri) = uri.scheme == "http" && %w[localhost 127.0.0.1 [::1]].include?(uri.host)
 
@@ -49,7 +53,7 @@ module OauthApplicationTrust
 
   def safe_redirect_uri?(value)
     uri = URI.parse(value)
-    return uri.host.present? if uri.scheme == "https"
+    return HOST.match?(uri.host.to_s) if uri.scheme == "https"
 
     OauthApplicationTrust.loopback?(uri) || (uri.scheme.to_s.include?(".") && uri.opaque.nil?)
   rescue URI::InvalidURIError

@@ -50,7 +50,7 @@ RSpec.describe OauthApplicationTrust do
   end
 
   ["http://kite.example.com/cb", "http://localhost.example.com/cb", "javascript:alert(1)", "data:text/html,hi", "kite://callback",
-   "urn:ietf:wg:oauth:2.0:oob", "https:///cb", "not a uri"].each do |uri|
+   "urn:ietf:wg:oauth:2.0:oob", "https:///cb", "https://a;b.example/cb", "https://*.example.com/cb", "not a uri"].each do |uri|
     it "refuses the redirect URI #{uri}" do
       expect(build_app(redirect_uri: uri)).not_to be_valid
     end

@@ -47,14 +47,15 @@ class DemographicsController < ApplicationController
     raw.is_a?(ActionController::Parameters) ? raw.permit(*DemographicsVault.permitted_params) : {}
   end
 
-  # return_to, only when it is on the origin of a registered OAuth app
-  # redirect URI. Anything else is dropped, so this is no open redirect.
+  # return_to, only when it is on the origin of a redirect URI of an internal
+  # OAuth app. Anything else is dropped, so this is no open redirect. A
+  # third-party app does not count: any member can make one (DeveloperApps).
   def safe_return_to
     uri = URI.parse(params[:return_to].to_s)
     return unless uri.is_a?(URI::HTTP) && uri.host.present?
 
     origin = [uri.scheme, uri.host, uri.port]
-    allowed = Doorkeeper::Application.pluck(:redirect_uri).flat_map { |uris| uris.to_s.split }.any? do |redirect_uri|
+    allowed = Doorkeeper::Application.where(trust_level: "internal").pluck(:redirect_uri).flat_map { |uris| uris.to_s.split }.any? do |redirect_uri|
       registered = URI.parse(redirect_uri)
       [registered.scheme, registered.host, registered.port] == origin
     rescue URI::InvalidURIError

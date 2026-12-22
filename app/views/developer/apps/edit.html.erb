@@ -1,0 +1,6 @@
+<% content_for :title, "Edit #{@app.name_in_database}" %>
+
+<div class="page page-narrow">
+  <%= page_header("Edit app", lede: @app.name_in_database) %>
+  <%= render "form", url: developer_app_path(@app), method: :patch, cancel_path: developer_app_path(@app), submit: "Save changes", turbo: true %>
+</div>

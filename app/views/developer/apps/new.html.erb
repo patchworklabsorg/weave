@@ -1,0 +1,7 @@
+<% content_for :title, "New developer app" %>
+
+<div class="page page-narrow">
+  <%= page_header("New app", lede: "Weave gives the app a client ID and a client secret.") %>
+  <%# Turbo off: the answer is a page with the secret, not a redirect. %>
+  <%= render "form", url: developer_apps_path, method: :post, cancel_path: developer_apps_path, submit: "Make the app", turbo: false %>
+</div>

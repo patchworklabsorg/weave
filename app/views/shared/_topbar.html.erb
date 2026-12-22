@@ -1,5 +1,7 @@
 <%# The member-pages top bar (layouts/application).
-    Left: the sections (Home, Account, and Groups for people with a permission on one or an app of their own). Right: the
+    Left: the sections (Home, Account, Groups for people with a permission on
+    a group or an app of their own, and Developer for members with developer
+    mode on). Right: the
     command bar, the theme switch and the account menu, which holds the
     rarer links (Admin, Verification) and Sign out. Below 64rem the section
     links move into the account menu too. On an account page a second row
@@ -15,6 +17,9 @@
         <%= nav_link "Account", profile_path, icon: :user, active: account_section? %>
         <% if sees_groups %>
           <%= nav_link "Groups", groups_path, icon: :users, active: request.path.start_with?(groups_path) %>
+        <% end %>
+        <% if current_user.developer_mode %>
+          <%= nav_link "Developer", developer_apps_path, icon: :code_xml %>
         <% end %>
       </nav>
     <% end %>
@@ -51,6 +56,11 @@
               <% if sees_groups %>
                 <%= link_to groups_path, class: "menu-item", role: "menuitem" do %>
                   <%= icon(:users) %><span>Groups</span>
+                <% end %>
+              <% end %>
+              <% if current_user.developer_mode %>
+                <%= link_to developer_apps_path, class: "menu-item", role: "menuitem" do %>
+                  <%= icon(:code_xml) %><span>Developer</span>
                 <% end %>
               <% end %>
             </div>
