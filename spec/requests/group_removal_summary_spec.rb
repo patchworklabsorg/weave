@@ -71,6 +71,13 @@ RSpec.describe "Group removal summary", type: :request do
 
       expect(member_confirm).to include("App access lost: Vault.")
     end
+
+    it "does not tell the manager who has not accepted the code of conduct" do
+      group.update!(waives_code_of_conduct: true)
+      member.update!(slack_coc_accepted_at: nil)
+
+      expect(member_confirm).to eq("Remove Ada Lovelace from Reviewers?")
+    end
   end
 
   context "when a superadmin looks at the admin group page" do

@@ -5,8 +5,9 @@
 # GroupRemovalHelper).
 #
 # A member loses what only this group gives them:
-# - apps: restricted apps with no other grant or role for the member, the same
-#   rule as AppAccess.grant_decision.
+# - apps: restricted apps with no other grant or role for the member. It
+#   compares grants only: AppAccess can also refuse the member for another
+#   reason, such as a missing identity verification.
 # - app_roles and patch_roles: roles with no other assignment for the member,
 #   the same rule as ApplicationRole.held_by and PatchRole.held_by.
 # - code_of_conduct_waiver: the member never accepted the code of conduct, and
@@ -53,6 +54,9 @@ class GroupRemovalImpact
                          AppAccess.permitted?(@viewer, application)
     end
   end
+
+  # Only an admin learns who has not accepted the code of conduct.
+  def waiver_visible? = @viewer.admin?
 
   private
 
