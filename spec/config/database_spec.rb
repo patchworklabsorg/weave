@@ -3,16 +3,16 @@
 require "rails_helper"
 
 RSpec.describe "config/database.yml" do # rubocop:disable RSpec/DescribeClass
-  def database_names(env, url)
-    original = ENV["DATABASE_URL"]
+  # Reads the file as Rails does, with its own merge of the environment.
+  def database_names(env, url, queue_url: nil)
+    original = ENV.to_h.slice("DATABASE_URL", "QUEUE_DATABASE_URL")
     ENV["DATABASE_URL"] = url
+    ENV["QUEUE_DATABASE_URL"] = queue_url
     yaml = ERB.new(Rails.root.join("config/database.yml").read).result
-    configs = YAML.safe_load(yaml, aliases: true).fetch(env)
-    configs.to_h do |name, config|
-      [name, ActiveRecord::DatabaseConfigurations::UrlConfig.new(env, name, config["url"], config.symbolize_keys).database]
-    end
+    ActiveRecord::DatabaseConfigurations.new(YAML.safe_load(yaml, aliases: true))
+                                        .configs_for(env_name: env).to_h { |config| [config.name, config.database] }
   ensure
-    ENV["DATABASE_URL"] = original
+    %w[DATABASE_URL QUEUE_DATABASE_URL].each { |key| ENV[key] = original[key] }
   end
 
   # One shared database holds one schema checksum, so each test start would drop
@@ -21,6 +21,11 @@ RSpec.describe "config/database.yml" do # rubocop:disable RSpec/DescribeClass
     it "gives the queue its own database in #{env} when DATABASE_URL is set" do
       expect(database_names(env, "postgres://me:pw@localhost:5432/weave_x?sslmode=disable"))
         .to eq("primary" => "weave_x", "queue" => "weave_x_queue")
+    end
+
+    it "lets QUEUE_DATABASE_URL pick the queue database in #{env}" do
+      expect(database_names(env, "postgres://localhost/weave_x", queue_url: "postgres://localhost/jobs"))
+        .to eq("primary" => "weave_x", "queue" => "jobs")
     end
 
     it "uses the default names in #{env} without DATABASE_URL" do
@@ -32,5 +37,9 @@ RSpec.describe "config/database.yml" do # rubocop:disable RSpec/DescribeClass
   it "does not change the database of a deployed app" do
     expect(database_names("production", "postgres://db/weave"))
       .to eq("primary" => "weave", "queue" => "weave")
+  end
+
+  it "runs Solid Queue on the queue database in the test environment" do
+    expect(Rails.application.config.solid_queue.connects_to).to eq(database: { writing: :queue })
   end
 end
