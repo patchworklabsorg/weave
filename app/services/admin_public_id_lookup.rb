@@ -30,6 +30,7 @@ class AdminPublicIdLookup
     "gcon"    => ["GuardianConsent", "Guardian consent", :user, :user],
     "takeout" => ["TakeoutRequest", "Data export", :user, :user],
     "sda"     => ["SensitiveDataAccess", "Access to sensitive details", :user, :user],
+    "merge"   => ["AccountMerge", "Account merge", :account_merge, :itself],
     "imp"     => ["Impersonation", "Impersonation", :impersonation, :itself],
     "tce"     => ["ThreadCount::Entry", "Thread Count entry", :thread_count, :user],
     # Groups, apps, patches
@@ -109,6 +110,8 @@ class AdminPublicIdLookup
     user = impersonation.user or return
     Page.new(view_user?(user), user.full_name, admin_user_impersonation_path(user, impersonation))
   end
+
+  def account_merge_page(merge) = admin_page(merge, merge.merged_p_id, admin_account_merge_path(merge))
 
   # Nobody sees their own Thread Count (Admin::UserThreadCountsController).
   def thread_count_page(user)

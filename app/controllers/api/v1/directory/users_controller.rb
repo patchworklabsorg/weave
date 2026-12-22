@@ -30,7 +30,7 @@ module Api
         end
 
         def show
-          user = User.find_by(p_id: params[:sub])
+          user = User.for_weave_id(params[:sub])
           return render_not_found unless user
           return render json: serialize(user) if AppAccess.permitted?(user, current_application)
           return render_not_found unless slack_lookup?(user)

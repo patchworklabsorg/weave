@@ -1,0 +1,49 @@
+<%# @state is :form, :confirmed, :completed, :closed or :invalid (see
+    AccountMergeConfirmationsController#render_state). %>
+<%
+  title = { form: "Merge two accounts", confirmed: "Thank you", completed: "Your accounts are merged",
+            closed: "This merge was stopped", invalid: "This link does not work" }.fetch(@state)
+%>
+<% content_for :title, title %>
+<div class="min-h-full flex items-center justify-center p-6">
+  <div class="patch patch-bound patch-tilt-l w-full max-w-lg">
+    <div class="quilt-binding"></div>
+    <div class="p-8 sm:p-9 space-y-6">
+      <div class="text-center space-y-2">
+        <%= render "shared/wordmark", size: :lg, href: nil %>
+        <h1 class="font-display text-2xl font-bold text-ink"><%= title %></h1>
+      </div>
+
+      <div class="space-y-5 text-sm text-ink">
+        <% case @state %>
+        <% when :form %>
+          <p>An admin was asked to merge these two accounts. Confirm only if both are yours.</p>
+          <dl class="dl">
+            <%= dl_row("Account to keep") { tag.span(@side == "survivor" ? @merge.survivor.email : masked_email(@merge.survivor.email), class: "break-all") } %>
+            <%= dl_row("Account that goes away") { tag.span(@side == "merged" ? @merge.merged_user.email : masked_email(@merge.merged_user.email), class: "break-all") } %>
+          </dl>
+          <ul class="list-disc list-inside space-y-1">
+            <li>Your groups, apps, grants and history move to the account you keep.</li>
+            <li>You can sign in with the confirmed emails of both accounts.</li>
+            <li>Passkeys and sign-ins of the other account stop working.</li>
+            <li>This cannot be undone.</li>
+          </ul>
+          <%= button_to "Both accounts are mine", account_merge_confirmation_path(token: params[:token]), method: :post, class: "btn btn-primary btn-block" %>
+          <%= button_to "Stop this merge", account_merge_confirmation_path(token: params[:token]), method: :delete, class: "btn btn-secondary btn-block" %>
+        <% when :confirmed %>
+          <p>You confirmed this account. When the other account is confirmed too, an admin completes the merge and we email you.</p>
+          <%= button_to "Stop this merge", account_merge_confirmation_path(token: params[:token]), method: :delete, class: "btn btn-secondary btn-block" %>
+        <% when :completed %>
+          <p>Sign in with any of your confirmed emails.</p>
+          <%= link_to "Sign in", login_path, class: "btn btn-primary btn-block" %>
+        <% when :closed %>
+          <p>Nothing changed in either account.</p>
+        <% when :invalid %>
+          <p>If you got an email that your accounts were merged, the merge is done and you can sign in with any of your confirmed emails.</p>
+          <p>If not, the link expired or was copied incompletely. Ask an admin to start the merge again.</p>
+          <%= link_to "Sign in", login_path, class: "btn btn-secondary btn-block" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

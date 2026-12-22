@@ -298,6 +298,14 @@ class User < ApplicationRecord
   has_many :application_role_assignments, as: :assignee, dependent: :destroy
   has_many :patch_role_assignments, as: :assignee, dependent: :destroy
 
+  # Accounts merged into this one (see AccountMerges). The rows go with the
+  # account (the database cascades), after user.deleted named the old IDs.
+  has_many :account_merges, -> { completed }, foreign_key: :survivor_id, dependent: nil, inverse_of: :survivor
+  before_destroy :forget_account_merges
+  # Set by AccountMerges when it deletes a merged account: the webhook is then
+  # user.merged, not user.deleted.
+  attr_accessor :merged_into
+
   # Records this user created. Nullify on delete so the records survive.
   has_many :created_services, class_name: "Service",
                               foreign_key: :created_by_id, dependent: :nullify, inverse_of: :created_by
@@ -393,12 +401,14 @@ class User < ApplicationRecord
   PLACEHOLDER_NAMES = %w[NOTSET Unknown User].freeze
   scope :name_missing, -> { where(first_name: PLACEHOLDER_NAMES).or(where(last_name: PLACEHOLDER_NAMES)) }
 
-  # The admin search: a part of the name or the Weave ID, or the whole email.
+  # The admin search: a part of the name or the Weave ID (also the
+  # old one of a merged account), or the whole email.
   scope :search, lambda { |query|
     query = query.to_s.strip
     where("users.first_name ILIKE :t OR users.last_name ILIKE :t OR users.p_id ILIKE :t " \
           "OR (users.first_name || ' ' || users.last_name) ILIKE :t", t: "%#{sanitize_sql_like(query)}%")
       .or(where(email: query))
+      .or(where(id: AccountMerge.survivor_ids_matching("%#{sanitize_sql_like(query)}%")))
   }
 
   scope :last_seen_within, ->(ago) { joins(:user_sessions).where(user_sessions: { last_seen_at: ago.. }).distinct }
@@ -635,6 +645,14 @@ class User < ApplicationRecord
     return nil if normalized.blank?
 
     find_by(email: normalized) || EmailAddress.confirmed.find_by(email: normalized)&.user
+  end
+
+  # Look a user up by Weave ID: their own, or the old one of an account that
+  # was merged into theirs.
+  def self.for_weave_id(value)
+    return nil if value.blank?
+
+    find_by(p_id: value.to_s) || AccountMerge.completed.find_by(merged_p_id: value.to_s)&.survivor
   end
 
   def primary_email_address
@@ -1049,8 +1067,25 @@ class User < ApplicationRecord
   # account to its activity.
   def emit_user_deleted
     WebhookDispatcher.cancel_pending_for(p_id, events: %w[user.created user.updated])
-    WebhookDispatcher.emit("user.deleted", WebhookPayloads.deleted_user(self))
+    return emit_user_merged if merged_into
+
+    # A service that did not follow a merge still knows this person by the
+    # old ID, so it gets a user.deleted for that one too.
+    [p_id, *@merged_p_ids].each { |id| WebhookDispatcher.emit("user.deleted", WebhookPayloads.deleted_user(id)) }
     WebhookDelivery.where(subject_id: p_id).update_all(subject_id: nil) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # The person is still here, under the other ID (see emit_user_updated for
+  # the same move after regen_pid).
+  def emit_user_merged
+    WebhookDispatcher.emit("user.merged", WebhookPayloads.merged_user(self, into: merged_into))
+    WebhookDelivery.where(subject_id: p_id).update_all(subject_id: merged_into.p_id) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # A request to merge this account that did not complete goes with it.
+  def forget_account_merges
+    @merged_p_ids = account_merges.pluck(:merged_p_id)
+    AccountMerge.where(merged_user_id: id).where.not(status: "completed").delete_all
   end
 
   def generate_confirmation_token

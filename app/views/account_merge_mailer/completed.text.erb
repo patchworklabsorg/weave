@@ -1,0 +1,13 @@
+Your accounts were merged
+
+Hi <%= @user.first_name %>,
+
+The account <%= @merged_p_id %> is now part of your account <%= @user.p_id %>.
+You can sign in with the confirmed emails of both.
+
+Passkeys of the old account no longer work, and apps you used with it will ask
+you to sign in again.
+
+Sign in: <%= @login_url %>
+
+If you did not ask for this, contact an administrator.

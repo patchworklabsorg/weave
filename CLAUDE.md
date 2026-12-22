@@ -116,6 +116,9 @@ A group is a `team` or an `access` group (apps link only to access groups), and 
 ### Session Revokers
 When a member loses access to an OAuth app, `AppSessionCheck` finds the open `AppSignIn` and `CallRevokerJob` tells the app to end its own session. `RevokeLostAppAccessJob` runs the check after a change, so start that job from any new place that can take access away. Use `AppAccess.usable?` (not `permitted?` alone) to ask if a member may use an app now. Outbound requests to an admin-typed URL go through `OutboundPost`. Details: `docs/SESSION_REVOKERS.md`.
 
+### Account merges
+A superadmin merges a duplicate account at `/admin/account_merges` (`AccountMerges`, `docs/ACCOUNT_MERGES.md`). When you add a column that points at a user, add it to `AccountMerges::REPOINT` or `UNIQUE`, or to a list in `spec/services/account_merges_spec.rb`. That spec fails until you do. Look up a Weave ID that comes from outside with `User.for_weave_id`, which follows merges.
+
 ### Database Migrations
 Uses `strong_migrations` gem to catch dangerous migration patterns. If a migration is flagged:
 - Read the error message carefully

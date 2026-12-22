@@ -77,6 +77,13 @@ RSpec.describe AdminPublicIdLookup do
     expect(find(create(:thread_count_entry, user: admin))).to be_nil
   end
 
+  it "gives an account merge to a superadmin only" do
+    merge = create(:account_merge)
+
+    expect(find(merge)).to be_nil
+    expect(find(merge, as: create(:user, :superadmin))).to have_attributes(path: routes.admin_account_merge_path(merge))
+  end
+
   it "gives identity records to the identity team only, and never under impersonation" do
     verification = create(:verification, user: member)
     break_glass = create(:break_glass_record, verification:)

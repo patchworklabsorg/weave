@@ -645,6 +645,7 @@ Each user has the same fields as the claims:
 Rules:
 
 - `sub` is the Patchwork Labs ID. Use it as the key for users. Do not use `slack_id` or `email` as the key.
+- The answer can have a different `sub` from the one you asked for. Then the old account was merged into this one: move your record to the new `sub` (see [ACCOUNT_MERGES.md](ACCOUNT_MERGES.md)).
 - A user that the app may not serve (see "Restricting an app to some users") gives `404`, the same as an unknown `sub`.
 - Exception: when the app's scopes also list `slack_lookup`, `GET /api/v1/directory/users/:sub` answers for such a user with only `{"sub": "...", "slack_id": "..."}`. A user with no Slack ID still gives `404`, and the lists still leave these users out. The other fields are missing, so read a missing `active` as "may not use this app". This is for Selvage, whose moderators also look up people who did not accept the code of conduct or are under the minimum age. Request the token with `scope=directory` as usual.
 - `groups` and `roles` hold only the groups and roles linked to the calling app.

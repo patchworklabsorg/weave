@@ -1,0 +1,43 @@
+<% content_for :title, "New merge" %>
+
+<%= page_header("New merge", lede: "Nothing changes until both owners confirm and you complete the merge.") %>
+
+<section class="card">
+  <div class="card-body">
+    <% if @errors.any? %>
+      <div class="callout callout-danger mb-6" role="alert">
+        <%= icon(:circle_alert, size: 18) %>
+        <div class="callout-body">
+          <p class="callout-title">These accounts can't merge now</p>
+          <ul class="list-disc list-inside">
+            <% @errors.each do |error| %><li><%= error %></li><% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+
+    <%= form_with url: admin_account_merges_path, method: :post, class: "space-y-6" do |form| %>
+      <div class="form-grid form-grid-2">
+        <div class="field-group">
+          <%= form.label :survivor, "Account to keep", class: "field-label" %>
+          <%= form.text_field :survivor, value: params[:survivor], required: true, class: "field", aria: { describedby: "survivor_hint" } %>
+          <p id="survivor_hint" class="field-hint">Weave ID or email. Keep the account that passed identity verification or has a staff role.</p>
+        </div>
+        <div class="field-group">
+          <%= form.label :merged, "Duplicate account", class: "field-label" %>
+          <%= form.text_field :merged, value: params[:merged], required: true, class: "field", aria: { describedby: "merged_hint" } %>
+          <p id="merged_hint" class="field-hint">Weave ID or email. This account is deleted after its records move.</p>
+        </div>
+      </div>
+      <div class="field-group">
+        <%= form.label :reason, class: "field-label" %>
+        <%= form.text_area :reason, value: params[:reason], required: true, rows: 3, maxlength: 2000, class: "field", aria: { describedby: "reason_hint" } %>
+        <p id="reason_hint" class="field-hint">How you know that both accounts belong to one person. It stays in the merge record.</p>
+      </div>
+      <div class="form-actions">
+        <%= link_to "Cancel", admin_account_merges_path, class: "btn btn-secondary" %>
+        <%= form.submit "Ask both owners to confirm", class: "btn btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</section>

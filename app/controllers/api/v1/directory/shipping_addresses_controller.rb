@@ -18,7 +18,7 @@ module Api
         def show
           response.headers["Cache-Control"] = "no-store"
 
-          user = User.find_by(p_id: params[:user_sub])
+          user = User.for_weave_id(params[:user_sub])
           return render_not_found unless user && AppAccess.permitted?(user, current_application)
 
           address = user.shipping_address

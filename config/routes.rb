@@ -38,6 +38,9 @@
 #                             guardian_id_check POST   /guardian/:token/id-check(.:format)                                                               guardian_id_checks#create
 #                                 guardian_call POST   /guardian/:token/call(.:format)                                                                   guardian_id_checks#call
 #                      guardian_id_check_return GET    /guardian-id-check/return(.:format)                                                               guardian_id_checks#return
+#                    account_merge_confirmation GET    /account_merge/:token(.:format)                                                                   account_merge_confirmations#show
+#                                               POST   /account_merge/:token(.:format)                                                                   account_merge_confirmations#create
+#                                               DELETE /account_merge/:token(.:format)                                                                   account_merge_confirmations#destroy
 #                return_verification_digital_id GET    /verification/digital_id/return(.:format)                                                         verification_digital_ids#return
 #                       verification_digital_id DELETE /verification/digital_id(.:format)                                                                verification_digital_ids#destroy
 #                                               POST   /verification/digital_id(.:format)                                                                verification_digital_ids#create
@@ -219,6 +222,12 @@
 #                                    admin_user GET    /admin/users/:id(.:format)                                                                        admin/users#show
 #                                               PATCH  /admin/users/:id(.:format)                                                                        admin/users#update
 #                                               PUT    /admin/users/:id(.:format)                                                                        admin/users#update
+#                  complete_admin_account_merge PATCH  /admin/account_merges/:id/complete(.:format)                                                      admin/account_merges#complete
+#                    cancel_admin_account_merge PATCH  /admin/account_merges/:id/cancel(.:format)                                                        admin/account_merges#cancel
+#                          admin_account_merges GET    /admin/account_merges(.:format)                                                                   admin/account_merges#index
+#                                               POST   /admin/account_merges(.:format)                                                                   admin/account_merges#create
+#                       new_admin_account_merge GET    /admin/account_merges/new(.:format)                                                               admin/account_merges#new
+#                           admin_account_merge GET    /admin/account_merges/:id(.:format)                                                               admin/account_merges#show
 #                 revoke_admin_role_assignments POST   /admin/role_assignments/revoke(.:format)                                                          admin/role_assignments#revoke
 #                        admin_role_assignments GET    /admin/role_assignments(.:format)                                                                 admin/role_assignments#index
 #                                               POST   /admin/role_assignments(.:format)                                                                 admin/role_assignments#create
@@ -580,6 +589,12 @@ Rails.application.routes.draw do
   post "guardian/:token/call", to: "guardian_id_checks#call", as: :guardian_call
   get "guardian-id-check/return", to: "guardian_id_checks#return", as: :guardian_id_check_return
 
+  # The owner of an account confirms a merge from the email (see
+  # AccountMerges). The token is the proof, so no sign-in is needed.
+  get "account_merge/:token", to: "account_merge_confirmations#show", as: :account_merge_confirmation
+  post "account_merge/:token", to: "account_merge_confirmations#create"
+  delete "account_merge/:token", to: "account_merge_confirmations#destroy"
+
   # Identity verification for program resources (see VerificationFlow). The
   # member uploads an ID and follows the status here.
   resource :verification, only: [:show, :create] do
@@ -887,6 +902,14 @@ Rails.application.routes.draw do
           member do
             patch :reverse
           end
+        end
+      end
+
+      # Merges of duplicate accounts (see AccountMerges). Superadmin only.
+      resources :account_merges, only: [:index, :show, :new, :create] do
+        member do
+          patch :complete
+          patch :cancel
         end
       end
 
