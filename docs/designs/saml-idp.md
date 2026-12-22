@@ -248,7 +248,7 @@ flowchart LR
     SAML client with `unauthorized_client` (403).
 *   A SAML row gets a random client secret that Weave never shows. The admin
     page hides the client ID and the secret for SAML rows.
-*   Doorkeeper's own `/oauth/applications` pages refuse SAML rows.
+*   Doorkeeper's own `/oauth/applications` pages are off.
 *   A SAML row has no OAuth scopes.
 
 ### Request flow
@@ -686,8 +686,7 @@ work starts.
     *   `/oauth/authorize`: `unauthorized_client`;
     *   `/oauth/token` with `client_credentials`: `unauthorized_client`;
         with `authorization_code` and `refresh_token`: `invalid_grant`;
-    *   `/oauth/introspect`, `/oauth/revoke`: 403 `unauthorized_client`;
-    *   `/oauth/applications/:id` for a SAML row: redirect.
+    *   `/oauth/introspect`, `/oauth/revoke`: 403 `unauthorized_client`.
 *   `spec/services/saml/metadata_import_spec.rb`: a good file, two
     `SPSSODescriptor`s, an internal DTD, an external entity, a file over
     1 MB, no HTTP-POST ACS.
