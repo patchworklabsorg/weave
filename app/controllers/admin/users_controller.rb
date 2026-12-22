@@ -127,7 +127,7 @@ class Admin::UsersController < Admin::BaseController
 
   def invite_to_slack
     resend = @user.slack_invited_at.present?
-    InviteToSlackJob.perform_later(@user.id, resend: resend)
+    InviteToSlackJob.perform_later(@user.id, resend: resend, requested: true)
     verb = resend ? "Re-invited" : "Invited"
     redirect_to admin_user_path(@user), notice: "#{verb} #{@user.email} to Slack (queued)."
   end

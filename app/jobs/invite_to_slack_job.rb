@@ -9,13 +9,19 @@
 class InviteToSlackJob < ApplicationJob
   queue_as :default
 
-  def perform(user_id, resend: false)
+  # requested: true when a person asked for this invite (the member on /slack,
+  # or an admin). Without it, a member whose signup page brings no Slack gets
+  # no invite. Every invite goes through here, so no other path can send one.
+  def perform(user_id, resend: false, requested: false)
     user = User.find_by(id: user_id)
     return unless user
     return if user.slack_member?
     # Weave must know the member's age first: BirthdaysController runs this
     # job again once it does. Guardian consent does not gate the Slack.
     return if user.birthday.nil? || user.under_minimum_age?
+
+    scenario = user.onboarding_scenario
+    return unless requested || scenario.provision_slack?
 
     service = SlackService.new
     unless service.configured?
@@ -46,12 +52,13 @@ class InviteToSlackJob < ApplicationJob
       end
     end
 
-    # New members join as single-channel guests confined to the code-of-conduct
+    # New members join as guests, by default confined to the code-of-conduct
     # channel; they're promoted to full members once they accept the CoC.
     result = service.invite_to_workspace(
       email: user.email,
       real_name: user.full_name,
-      guest: :single_channel
+      guest: scenario.guest_tier,
+      channels: service.guest_channels(scenario.guest_tier, scenario.starter_channels)
     )
 
     if result[:ok]

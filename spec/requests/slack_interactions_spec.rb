@@ -45,6 +45,17 @@ RSpec.describe "Slack interactions webhook", type: :request do
     expect(response).to have_http_status(:ok)
   end
 
+  it "sends the next welcome message for the person who pressed Next" do
+    payload = {
+      type: "block_actions", user: { id: "U123" }, container: { channel_id: "D1", message_ts: "1.2" },
+      actions: [{ action_id: "onboarding_next", value: "say_hello" }]
+    }.to_json
+
+    expect { signed_post("payload=#{CGI.escape(payload)}") }
+      .to have_enqueued_job(OnboardingStepJob).with("U123", from: "say_hello", message: { channel: "D1", ts: "1.2" })
+    expect(response).to have_http_status(:ok)
+  end
+
   it "thanks a full member without promising new access" do
     create(:user, slack_id: "U123", slack_membership: "member")
     payload = { type: "block_actions", user: { id: "U123" }, actions: [{ action_id: "accept_coc", value: "U123" }] }.to_json

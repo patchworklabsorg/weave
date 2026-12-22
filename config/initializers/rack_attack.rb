@@ -49,6 +49,10 @@ class Rack::Attack
 
   def self.password_login?(req) = login_post?(req) && login_fields(req)["password"].present?
 
+  # True for /signup and every /join/:slug page. The router also accepts a
+  # format and extra slashes.
+  def self.signup_post?(req) = req.post? && req.path.match?(/\A\/+(signup|join\/+[^\/]+)\/*(\.[^\/]+)?\z/)
+
   ### Throttle (Rate Limiting) Rules ###
 
   # Throttle login attempts by email address
@@ -125,9 +129,7 @@ class Rack::Attack
   end
 
   throttle("signups/ip", limit: 5, period: 1.hour) do |req|
-    if req.path == "/signup" && req.post?
-      req.ip
-    end
+    req.ip if signup_post?(req)
   end
 
   # Throttle Slack invite and code-of-conduct requests by IP. Each one calls

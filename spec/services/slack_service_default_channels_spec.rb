@@ -52,18 +52,46 @@ RSpec.describe SlackService do
     it "is the production list in production" do
       allow(Rails.env).to receive(:production?).and_return(true)
 
-      expect(service.send(:member_channels)).to eq(SlackService::DEFAULT_CHANNELS.values)
+      expect(service.member_channels).to eq(SlackService::DEFAULT_CHANNELS.values)
     end
 
     it "reads the staging credentials on staging" do
       allow(Weave).to receive(:staging?).and_return(true)
       allow(service).to receive(:default_channels).and_return(%w[CS1 CS2])
 
-      expect(service.send(:member_channels)).to eq(%w[CS1 CS2])
+      expect(service.member_channels).to eq(%w[CS1 CS2])
+    end
+
+    it "takes a selection of the production list by name" do
+      allow(Rails.env).to receive(:production?).and_return(true)
+
+      expect(service.member_channels(%w[code])).to eq([SlackService::DEFAULT_CHANNELS["code"]])
     end
 
     it "is empty in development and test" do
-      expect(service.send(:member_channels)).to eq([])
+      expect(service.member_channels).to eq([])
+    end
+  end
+
+  describe "#guest_channels" do
+    before { allow(service).to receive_messages(coc_channel: "C0COC", member_channels: %w[C1]) }
+
+    it "adds the named channels to the code-of-conduct channel for a multi-channel guest" do
+      expect(service.guest_channels(:multi_channel, %w[code])).to eq(%w[C0COC C1])
+    end
+
+    it "leaves a single-channel guest to the default" do
+      expect(service.guest_channels(:single_channel, [])).to be_nil
+    end
+  end
+
+  describe "#channel_mentions" do
+    it "links the channels in production, and only names them on staging" do
+      allow(Rails.env).to receive(:production?).and_return(true)
+      expect(service.channel_mentions[:identity_help]).to eq("<##{SlackService::DEFAULT_CHANNELS["identity-help"]}>")
+
+      allow(Weave).to receive(:staging?).and_return(true)
+      expect(service.channel_mentions[:identity_help]).to eq("#identity-help")
     end
   end
 end

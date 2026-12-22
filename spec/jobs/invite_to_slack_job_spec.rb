@@ -4,7 +4,7 @@ require "rails_helper"
 
 RSpec.describe InviteToSlackJob do
   let(:service) do
-    instance_double(SlackService, configured?: true, find_user_by_email: nil,
+    instance_double(SlackService, configured?: true, find_user_by_email: nil, guest_channels: nil,
                                   invite_to_workspace: { ok: true, already_member: false })
   end
 
@@ -18,6 +18,38 @@ RSpec.describe InviteToSlackJob do
     described_class.perform_now(user.id)
 
     expect(user.reload.slack_invited_at).to be_present
+  end
+
+  describe "with another signup page" do
+    let(:user) { create(:user, :verified) }
+
+    def use_scenario(**answers)
+      scenario = OnboardingScenarios::Default.new(user)
+      allow(scenario).to receive_messages(**answers)
+      allow(OnboardingScenarios).to receive(:for).and_return(scenario)
+    end
+
+    it "sends no invite on its own when the page brings no Slack" do
+      use_scenario(provision_slack?: false)
+      expect(service).not_to receive(:invite_to_workspace)
+
+      described_class.perform_now(user.id)
+    end
+
+    it "still sends an invite that a person asked for" do
+      use_scenario(provision_slack?: false)
+      expect(service).to receive(:invite_to_workspace)
+
+      described_class.perform_now(user.id, requested: true)
+    end
+
+    it "uses the guest tier and the channels of the page" do
+      use_scenario(guest_tier: :multi_channel, starter_channels: %w[code])
+      allow(service).to receive(:guest_channels).with(:multi_channel, %w[code]).and_return(%w[C0COC C1])
+      expect(service).to receive(:invite_to_workspace).with(hash_including(guest: :multi_channel, channels: %w[C0COC C1]))
+
+      described_class.perform_now(user.id)
+    end
   end
 
   it "invites a member under 18 without guardian consent" do

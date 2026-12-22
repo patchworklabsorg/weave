@@ -1,0 +1,50 @@
+# Signup pages (OnboardingScenarios) and the Slack welcome messages
+# (OnboardingDialogue). See docs/ONBOARDING.md.
+en:
+  onboarding:
+    scenarios:
+      default:
+        headline: "Join Patchwork Labs"
+        subtitle: "Create your account to get started."
+      staff:
+        label: "Staff"
+        headline: "Join the Patchwork Labs staff"
+        subtitle: "Create your Weave account. An admin adds your staff role after you sign up."
+      contractor:
+        label: "Contractor"
+        headline: "Start work with Patchwork Labs"
+        subtitle: "Create your Weave account. An admin adds your contractor role after you sign up."
+      board:
+        label: "Board"
+        headline: "Join the Patchwork Labs board"
+        subtitle: "Create your Weave account. An owner adds your board role after you sign up."
+    next: "Next"
+    # Slack messages. Slack mrkdwn is allowed, and a blank line starts a new
+    # paragraph. %{first_name}, %{label} (of the scenario) and every channel in
+    # SlackService::DEFAULT_CHANNELS are available, with _ in place of -.
+    steps:
+      team_role:
+        title: "You're in, %{first_name}!"
+        body: |-
+          You signed up through the %{label} page. That page doesn't give you the role: someone at Patchwork Labs adds it to your Weave account.
+
+          Apps for that role open once it's there. If one you need is still closed after a day, ask in %{identity_help}.
+      say_hello:
+        title: "Say hello"
+        body: |-
+          Introduce yourself in %{introductions}. Tell people your name, where you are and what you like to make.
+      find_your_way:
+        title: "Find your way around"
+        body: |-
+          We added you to a few channels to start with:
+
+          • %{announcements}: news from Patchwork Labs
+          • %{lounge}: talk about anything
+          • %{code}: software and projects
+          • %{coworking_call}: work on things together
+      get_help:
+        title: "Get help"
+        body: |-
+          Trouble with your Weave account or signing in? Ask in %{identity_help}.
+
+          That's all from me. Have fun!

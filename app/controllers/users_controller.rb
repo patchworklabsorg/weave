@@ -4,6 +4,8 @@
 class UsersController < ApplicationController
   skip_before_action :authenticate_user!, only: [:new, :create, :username_conflict]
 
+  before_action :set_scenario, only: [:new, :create]
+
   layout "sessions", only: [:new]
   def new
     redirect_to(root_path) and return if current_user
@@ -13,7 +15,7 @@ class UsersController < ApplicationController
 
   def create
     begin
-      user_attrs = sanitized_user_params.merge(referral_params)
+      user_attrs = sanitized_user_params.merge(referral_params).slice(*@scenario.permitted_params)
 
       # Generate a random secure password for non-admin users
       # They will only use magic links to login
@@ -23,6 +25,7 @@ class UsersController < ApplicationController
 
       @user = User.new(user_attrs)
       @user.signing_up = true
+      @user.signup_scenario = @scenario.slug
     rescue ActiveRecord::RecordInvalid => e
       @user = e.record
       render :new, status: :unprocessable_content
@@ -126,6 +129,14 @@ class UsersController < ApplicationController
 
   private
 
+  # The signup page: /signup, or /join/:slug. An old or mistyped join link
+  # still leads to a signup form.
+  def set_scenario
+    scenario = params[:slug] ? OnboardingScenarios.find(params[:slug]) : OnboardingScenarios::Default
+    return redirect_to(signup_path) if scenario.nil?
+
+    @scenario = scenario.new
+  end
 
   def sanitized_user_params
     permitted_params = params.require(:user).permit(:first_name, :last_name, :legal_first_name, :legal_last_name, :email, :pronouns, :phone_number, :birthday, :cropped_image_data, :billing_same_as_shipping,

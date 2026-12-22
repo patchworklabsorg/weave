@@ -102,6 +102,9 @@ Uses Solid Queue (database-backed Active Job adapter). Jobs live in `app/jobs/`.
 - Handle failures gracefully with retries
 - Monitor via Mission Control at `/admin/jobs`
 
+### Onboarding
+Each signup source (`/signup`, `/join/:slug`) is a class in `app/services/onboarding_scenarios/`: form fields, Slack access, channels and welcome messages. A join page is public and gives no role. Every Slack invite goes through `InviteToSlackJob`. Details: `docs/ONBOARDING.md`.
+
 ### Webhooks System
 Services register webhooks for the events in `Service::Webhook::EVENT_TYPES` (users, sessions, group memberships). Models call `WebhookDispatcher.emit(event, data)`, which writes a `WebhookDelivery` per active webhook in the same transaction. `DeliverWebhookJob` sends the signed POST, retries, and checks the URL with `WebhookUrlGuard` (SSRF). Build payloads in `WebhookPayloads`, and add a new event to `EVENT_TYPES` first. Payload and signature format: `docs/WEBHOOKS.md`.
 

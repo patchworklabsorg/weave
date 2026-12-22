@@ -122,7 +122,7 @@ RSpec.describe "Slack onboarding", type: :request do
     before { sign_in_via_magic_link(user) }
 
     it "sends the invite" do
-      expect { post slack_onboarding_path }.to have_enqueued_job(InviteToSlackJob).with(user.id)
+      expect { post slack_onboarding_path }.to have_enqueued_job(InviteToSlackJob).with(user.id, requested: true)
 
       expect(response).to redirect_to(slack_onboarding_path)
     end
@@ -130,7 +130,7 @@ RSpec.describe "Slack onboarding", type: :request do
     it "resends an invite sent a while ago" do
       user.update!(slack_invited_at: 1.day.ago)
 
-      expect { post slack_onboarding_path }.to have_enqueued_job(InviteToSlackJob).with(user.id)
+      expect { post slack_onboarding_path }.to have_enqueued_job(InviteToSlackJob).with(user.id, requested: true)
     end
 
     it "doesn't resend an invite sent a few minutes ago" do

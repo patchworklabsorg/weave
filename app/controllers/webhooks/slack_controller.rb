@@ -66,6 +66,8 @@ module Webhooks
     #   also asks for a missing name.
     # - Submission of that form: saves the name and accepts.
     #
+    # And the "Next" button of the welcome messages (see OnboardingDialogue).
+    #
     # Slack posts the interaction as a form-encoded `payload` field.
     def interactions
       payload = JSON.parse(params[:payload].to_s.presence || "{}")
@@ -90,6 +92,9 @@ module Webhooks
       when "open_coc_form"
         open_code_of_conduct_form(payload)
         head :ok
+      when OnboardingDialogue::NEXT_ACTION
+        OnboardingStepJob.perform_later(payload.dig("user", "id"), from: action["value"].to_s, message: source_message(payload))
+        head :ok
       else
         head :ok
       end
@@ -106,10 +111,15 @@ module Webhooks
       SlackService.new.open_code_of_conduct_form(
         trigger_id: payload["trigger_id"],
         user: User.find_by(slack_id: payload.dig("user", "id")),
-        message: { channel: payload.dig("container", "channel_id"), ts: payload.dig("container", "message_ts") }.compact.presence
+        message: source_message(payload)
       )
     rescue => e
       Rails.logger.error "[Slack Interactions] Could not open CoC form: #{e.message}"
+    end
+
+    # The message the button was in.
+    def source_message(payload)
+      { channel: payload.dig("container", "channel_id"), ts: payload.dig("container", "message_ts") }.compact.presence
     end
 
     # The person who submits the form is the one who accepts, so the user

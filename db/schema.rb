@@ -1533,6 +1533,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.text "slack_birthday_ciphertext"
     t.string "email_bidx", null: false
     t.string "seen_keyboard_hints", default: [], null: false, array: true
+    t.string "signup_scenario"
+    t.string "onboarding_step"
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["email_bidx"], name: "index_users_on_email_bidx", unique: true
