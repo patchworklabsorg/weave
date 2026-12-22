@@ -12,15 +12,17 @@ module SelvageLink
     def visible_to?(viewer) = viewer.groups.exists?(slug: GROUP_SLUGS)
 
     # nil for a user with no Slack account: Selvage knows members by Slack ID.
+    # The link holds that ID, not the Weave ID, because the directory API gives
+    # Selvage no answer for a user who may not use the Selvage app (AppAccess).
     def url_for(user, env: ENV)
       return if user.slack_id.blank?
 
-      "https://#{host(env)}/admin/members/weave/#{user.p_id}"
+      "https://#{host(env)}/admin/members/#{ERB::Util.url_encode(user.slack_id)}"
     end
 
     private
 
-    # Staging IDs exist only in Weave staging, which Selvage staging reads.
+    # Weave staging uses the sandbox Slack workspace, like Selvage staging.
     def host(env) = Weave.staging?(env) ? "selvage-staging.patchworklabs.org" : "selvage.patchworklabs.org"
 
   end
