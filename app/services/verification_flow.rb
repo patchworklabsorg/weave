@@ -230,6 +230,39 @@ module VerificationFlow
       Result.new(verification:, errors: {})
     end
 
+    # A verifier lets an attempt from before the holds (digital_id_hold nil)
+    # use the rules of today: it passes with no call, or it gets a hold like a
+    # new attempt. A booked call stays. Raises DigitalIdProvider::Error when
+    # the provider can't be read, and then nothing changes.
+    def skip_call(verification, by:)
+      return failure(verification, base: I18n.t("verification.team.not_allowed")) unless identity_member?(by, verification)
+      if excluded_verifier_ids(verification.user).include?(by.id)
+        return failure(verification, base: I18n.t("verification.team.failed_before"))
+      end
+
+      bootstrap_error = IdentityGovernance.bootstrap_decision_error(by, verification.user)
+      return failure(verification, base: bootstrap_error) if bootstrap_error
+      return failure(verification, base: I18n.t("verification.team.not_waiting")) unless verification.call_skippable?
+
+      reading = digital_id_reading(verification)
+      if verification.user.nil? || reading.nil? || account_mismatches(verification.user, reading).any?
+        return failure(verification, base: I18n.t("verification.team.not_waiting"))
+      end
+
+      skipped = verification.with_lock do
+        next false unless verification.call_skippable?
+
+        verification.update!(digital_id_hold: "call")
+        VerificationEvent.record!(verification, :call_skip_requested, actor: by)
+        true
+      end
+      return failure(verification, base: I18n.t("verification.team.not_waiting")) unless skipped
+
+      # The same reading decides, so the provider can't fail half way.
+      settle_waiting(verification, reading:)
+      Result.new(verification:, errors: {})
+    end
+
     # An identity team member wants to talk to the member (or the guardian)
     # before a pass. From then on only a call decides the attempt.
     def request_call(verification, by:)
@@ -636,13 +669,13 @@ module VerificationFlow
     # pass, the hold that stays or is new, or :not_waiting. An attempt from
     # before the holds (nil) can pass, but it never gets a hold: the team may
     # be agreeing a call time.
-    def settle_waiting(verification, by: nil, **typed)
+    def settle_waiting(verification, by: nil, reading: nil, **typed)
       return :not_waiting unless verification&.digital_id_call? && verification.awaiting_call?
       return :not_waiting if verification.digital_id_hold == "requested_call"
       return :not_waiting if verification.digital_id_session_id.blank? || verification.digital_id_deleted_at.present?
 
       user = verification.user
-      reading = digital_id_reading(verification)
+      reading ||= digital_id_reading(verification)
       return :not_waiting if user.nil? || reading.nil? || account_mismatches(user, reading).any?
 
       hold = pass_or_hold(verification, user, reading, by:, **typed)

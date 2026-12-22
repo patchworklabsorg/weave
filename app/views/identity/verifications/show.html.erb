@@ -195,6 +195,16 @@
             <% end %>
           </dl>
         <% end %>
+        <% if @verification.call_skippable? && !excluded %>
+          <div class="space-y-1.5">
+            <%= button_to "Skip the call", skip_call_identity_verification_path(@verification), method: :patch, class: "btn btn-secondary",
+                  data: { turbo_confirm: "Skip the call? The member is verified #{@user&.minor? ? 'when the guardian passes their ID check' : 'now if nothing is missing'}." } %>
+            <p class="field-hint">
+              This attempt is from before calls became the exception. Weave checks it again with the rules of today.
+              <%= @user&.minor? ? "The member is verified when the guardian passes their own ID check." : "The member is verified at once if nothing is missing." %>
+            </p>
+          </div>
+        <% end %>
         <% if digital && @verification.awaiting_call? && @verification.digital_id_hold != "requested_call" && @user&.minor? %>
           <div class="space-y-1.5">
             <%= button_to "Keep the call", request_call_identity_verification_path(@verification), method: :patch, class: "btn btn-secondary",

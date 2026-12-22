@@ -413,6 +413,89 @@ RSpec.describe VerificationFlow do
       expect(other.reload.us_residency_status).to eq("needs_check")
     end
 
+    describe ".skip_call, for an attempt from before the holds" do
+      def old_attempt(place: "Berlin, Germany")
+        verification = approve(digital_id_reading(place_of_birth: "Berlin"))
+        verification.update_columns(digital_id_hold: nil) # rubocop:disable Rails/SkipsModelValidations
+        provider.reading = digital_id_reading(place_of_birth: place)
+        verification
+      end
+
+      it "verifies the member with no call, and records who skipped it" do
+        verification = old_attempt
+
+        expect(described_class.skip_call(verification, by: verifier)).to be_success
+
+        expect(verification.reload).to have_attributes(status: "verified", verifier: nil)
+        expect(verification.events.find_by(kind: "call_skip_requested").actor).to eq(verifier)
+      end
+
+      it "gives the attempt a hold when a value is missing" do
+        verification = old_attempt(place: "Berlin")
+
+        expect(described_class.skip_call(verification, by: verifier)).to be_success
+        expect(verification.reload).to have_attributes(status: "awaiting_call", digital_id_hold: "details")
+      end
+
+      it "keeps the call when the Knot finds a match" do
+        verification = old_attempt
+        allow(KnotLinker).to receive(:pass_errors).and_return({ base: "match" })
+
+        described_class.skip_call(verification, by: verifier)
+        expect(verification.reload).to have_attributes(status: "awaiting_call", digital_id_hold: "call")
+      end
+
+      it "changes nothing when the provider does not answer" do
+        verification = old_attempt
+        provider.error = DigitalIdProvider::Error.new("down")
+
+        expect { described_class.skip_call(verification, by: verifier) }.to raise_error(DigitalIdProvider::Error)
+        expect(verification.reload.digital_id_hold).to be_nil
+      end
+
+      it "reads the provider one time, so a failure can't leave the attempt half way" do
+        verification = old_attempt
+        expect(provider).to receive(:check).once.and_call_original
+
+        described_class.skip_call(verification, by: verifier)
+      end
+
+      it "waits for the guardian of a member under 18, and passes when the guardian passed" do
+        member.update_columns(birthday: 16.years.ago.to_date) # rubocop:disable Rails/SkipsModelValidations
+        consent = create(:guardian_consent, :granted, user: member)
+        verification = approve(digital_id_reading(date_of_birth: member.birthday, place_of_birth: nil))
+        verification.update_columns(digital_id_hold: nil) # rubocop:disable Rails/SkipsModelValidations
+        described_class.skip_call(verification, by: verifier)
+        expect(verification.reload).to have_attributes(status: "awaiting_call", digital_id_hold: "guardian")
+
+        consent.update!(id_checked_at: Time.current, id_check_result: "passed")
+        verification.update_columns(digital_id_hold: nil) # rubocop:disable Rails/SkipsModelValidations
+        described_class.skip_call(verification, by: verifier)
+        expect(verification.reload).to be_verified
+      end
+
+      it "refuses the member, a person outside the team and a verifier who failed the member" do
+        verification = old_attempt
+        allow(member).to receive(:identity_team).and_return(true)
+        expect(described_class.skip_call(verification, by: member)).not_to be_success
+        expect(described_class.skip_call(verification, by: create(:user))).not_to be_success
+        allow(described_class).to receive(:excluded_verifier_ids).and_return([verifier.id])
+        expect(described_class.skip_call(verification, by: verifier)).not_to be_success
+        expect(verification.reload.digital_id_hold).to be_nil
+      end
+
+      it "refuses an attempt with a call that a verifier asked for, and a booked call" do
+        verification = old_attempt
+        described_class.request_call(verification, by: verifier)
+        expect(described_class.skip_call(verification, by: verifier)).not_to be_success
+
+        verification.update_columns(digital_id_hold: nil) # rubocop:disable Rails/SkipsModelValidations
+        described_class.schedule_call(verification, by: verifier, at: 1.day.from_now)
+        expect(described_class.skip_call(verification, by: verifier)).not_to be_success
+        expect(verification.reload).to be_call_scheduled
+      end
+    end
+
     describe "a value that the provider could not read" do
       def waiting = approve(digital_id_reading(place_of_birth: "Berlin"))
 
