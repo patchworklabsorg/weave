@@ -7,6 +7,8 @@ class GuardianConsentMailerPreview < ActionMailer::Preview
 
   def receipt = GuardianConsentMailer.receipt(consent, "preview-token")
 
+  def id_check_ready = GuardianConsentMailer.id_check_ready(consent)
+
   def granted = GuardianConsentMailer.granted(consent)
 
   def revoked = GuardianConsentMailer.revoked(consent)

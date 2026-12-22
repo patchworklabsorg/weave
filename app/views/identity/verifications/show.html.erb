@@ -2,15 +2,18 @@
 <%
   own = @user && @user == current_user
   excluded = @excluded_ids.include?(current_user.id)
-  stages = ["Member sends the ID", "Pre-review of the document", "Agree a call time", "The call", "Decision"]
-  stage_index = { "submitted" => 0, "needs_resubmission" => 0, "pre_review" => 1, "awaiting_call" => 2, "call_scheduled" => 3 }.fetch(@verification.status, 4)
+  digital = @verification.digital_id_call?
+  stages = ["Member sends the ID", digital ? "The provider checks the ID" : "Pre-review of the document", @verification.no_call_hold? ? (@verification.digital_id_hold == "guardian" ? "The guardian's ID check" : "One missing value") : "Agree a call time", "The call", "Decision"]
+  stages.delete("The call") if @verification.no_call_hold? || @verification.automatic_pass?
+  stages.delete("Agree a call time") if @verification.automatic_pass?
+  stage_index = { "submitted" => digital ? 1 : 0, "needs_resubmission" => 0, "pre_review" => 1, "awaiting_call" => 2, "call_scheduled" => 3 }.fetch(@verification.status, 4)
   status_tone = { "verified" => :success, "failed" => :danger, "ineligible" => :danger, "escalated" => :warning }.fetch(@verification.status, :neutral)
 %>
 
 <header class="page-header">
   <div class="min-w-0">
     <p class="text-sm"><%= link_to "All verifications", identity_verifications_path, class: "link-quiet text-ink-soft" %></p>
-    <h1 class="page-title"><span class="mono"><%= @verification.public_id %></span>: <%= @verification.status.humanize %></h1>
+    <h1 class="page-title"><span class="mono"><%= @verification.public_id %></span>: <%= @verification.no_call_hold? ? "Waiting, no call needed" : @verification.status.humanize %></h1>
     <div class="page-lede flex flex-wrap items-center gap-1.5">
       <% if @user %>
         <span>
@@ -24,7 +27,7 @@
       <% end %>
     </div>
   </div>
-  <% if !own && @verification.submitted? %>
+  <% if !own && @verification.submitted? && !digital %>
     <div class="page-actions">
       <%= button_to "Take for pre-review", start_pre_review_identity_verification_path(@verification), method: :patch, class: "btn btn-primary" %>
     </div>
@@ -36,6 +39,21 @@
     <div class="callout callout-info">
       <%= icon(:info, size: 18) %>
       <div class="callout-body"><p>This is your own verification. Another identity team member must handle it.</p></div>
+    </div>
+  <% end %>
+
+  <% if @verification.digital_id_pending? %>
+    <div class="callout callout-info">
+      <%= icon(:info, size: 18) %>
+      <div class="callout-body">
+        <p>
+          The member chose the digital ID check<%= " with #{@verification.digital_id_provider.humanize}" if @verification.digital_id_provider %>.
+          There is no image and no pre-review. When the provider approves the ID, the member is verified, or this page says what is left to do.
+          <% if @verification.events.any? { |event| event.kind == "digital_id_in_review" } %>
+            The provider asks for a manual review: decide it in the provider's console.
+          <% end %>
+        </p>
+      </div>
     </div>
   <% end %>
 
@@ -65,7 +83,12 @@
       </ol>
       <dl class="dl dl-stack">
         <%= dl_row "Method", @verification.verification_method.humanize %>
-        <%= dl_row "Document", @verification.document_type&.humanize || "none" %>
+        <% if @verification.digital_id_provider %>
+          <%= dl_row "Provider" do %>
+            <%= @verification.digital_id_provider.humanize %><% if @verification.digital_id_deleted_at %>, its copy deleted <%= time_label(@verification.digital_id_deleted_at) %><% end %>
+          <% end %>
+        <% end %>
+        <%= dl_row "Document", @verification.document_type ? t("verification.page.document_types.#{@verification.document_type}", default: @verification.document_type.humanize) : "none" %>
         <%= dl_row "Image" do %><% if @verification.document_stored? %>stored, encrypted<% elsif @verification.document_purged_at %>purged <%= time_label(@verification.document_purged_at) %><% else %>none<% end %><% end %>
         <% if @verification.knot && current_user.identity_team && current_user.admin? %>
           <%= dl_row("Knot") do %>
@@ -137,14 +160,17 @@
     </section>
   <% end %>
 
-  <% if !own && (@verification.awaiting_call? || @verification.call_scheduled?) %>
+  <% if !own && @verification.no_call_hold? %>
+    <%= render "digital_id_hold", verification: @verification, user: @user, reading: @digital_id_reading,
+                                  guardian_consent: @guardian_consent, excluded: %>
+  <% elsif !own && (@verification.awaiting_call? || @verification.call_scheduled?) %>
     <section class="card">
       <div class="card-header">
         <div>
           <h2 class="card-title"><%= @verification.call_scheduled? ? "Move the call" : "Record the agreed call time" %></h2>
           <% if @verification.awaiting_call? %>
             <p class="card-lede">
-              The document is OK. Agree a call time with <%= @user&.first_name || "the member" %> by email or Slack first. Then record it here.
+              <%= digital ? "The digital ID check is OK." : "The document is OK." %> Agree a call time with <%= @user&.first_name || "the member" %> by email or Slack first. Then record it here.
             </p>
           <% end %>
         </div>
@@ -168,6 +194,23 @@
               <% end %>
             <% end %>
           </dl>
+        <% end %>
+        <% if @verification.call_skippable? && !excluded %>
+          <div class="space-y-1.5">
+            <%= button_to "Skip the call", skip_call_identity_verification_path(@verification), method: :patch, class: "btn btn-secondary",
+                  data: { turbo_confirm: "Skip the call? The member is verified #{@user&.minor? ? 'when the guardian passes their ID check' : 'now if nothing is missing'}." } %>
+            <p class="field-hint">
+              This attempt is from before calls became the exception. Weave checks it again with the rules of today.
+              <%= @user&.minor? ? "The member is verified when the guardian passes their own ID check." : "The member is verified at once if nothing is missing." %>
+            </p>
+          </div>
+        <% end %>
+        <% if digital && @verification.awaiting_call? && @verification.digital_id_hold != "requested_call" && @user&.minor? %>
+          <div class="space-y-1.5">
+            <%= button_to "Keep the call", request_call_identity_verification_path(@verification), method: :patch, class: "btn btn-secondary",
+                  data: { turbo_confirm: "Keep the call? The member can then pass only on a call." } %>
+            <p class="field-hint">If the guardian does their ID check before you record a call time, the member is verified with no call. Use this when you want the call in any case.</p>
+          </div>
         <% end %>
         <div class="space-y-1.5" data-controller="time-zone">
           <%= form_with url: schedule_call_identity_verification_path(@verification), method: :patch, class: "space-y-1.5" do |form| %>
@@ -200,7 +243,7 @@
           </div>
         <% else %>
           <p class="text-sm text-ink-soft">
-            When the call starts, open the call page. It shows the account details to check against the ID, and the outcome form, step by step.
+            When the call starts, open the call page. It shows <%= digital ? "the outcome form and anything the ID check left open" : "the account details to check against the ID, and the outcome form, step by step" %>.
           </p>
           <div>
             <%= link_to call_identity_verification_path(@verification), class: "btn btn-primary" do %>
@@ -249,10 +292,10 @@
       <div class="card-body space-y-4">
         <dl class="dl">
           <%= dl_row "Outcome" do %><%= @verification.status.humanize %>, <%= time_label(@verification.decided_at, :datetime) %><% end %>
-          <%= dl_row "Verifier", "#{@verification.verifier&.full_name || 'a deleted user'}#{", second verifier: #{@verification.second_verifier&.full_name || 'a deleted user'}" if @verification.second_verifier_id}" %>
+          <%= dl_row "Verifier", @verification.automatic_pass? ? "none (no call)" : "#{@verification.verifier&.full_name || 'a deleted user'}#{", second verifier: #{@verification.second_verifier&.full_name || 'a deleted user'}" if @verification.second_verifier_id}" %>
           <%= dl_row "Guardian attended", @verification.guardian_attended ? "yes" : "no" %>
-          <%= dl_row "Age consistent", @verification.age_consistent ? "yes" : "no" %>
-          <%= dl_row "Region consistent", @verification.region_consistent ? "yes" : "no" %>
+          <%= dl_row "Age consistent", { true => "yes", false => "no" }.fetch(@verification.age_consistent, "not checked") %>
+          <%= dl_row "Region consistent", { true => "yes", false => "no" }.fetch(@verification.region_consistent, "not checked") %>
           <%= dl_row "Reason", @verification.decision_reason %>
           <% if @residency_check&.decided? && !@residency_check.us_resident.nil? %>
             <%= dl_row "US residency", @residency_check.us_resident ? "yes, #{@residency_check.us_state_name} (#{@residency_check.evidence_label.downcase})" : "no" %>

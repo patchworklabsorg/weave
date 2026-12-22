@@ -3,7 +3,6 @@
 require "rails_helper"
 
 # == Schema Information
-# Schema version: 20261023120000
 #
 # Table name: verifications
 # Database name: primary
@@ -14,6 +13,9 @@ require "rails_helper"
 #  call_scheduled_for         :datetime
 #  decided_at                 :datetime
 #  decision_reason            :text
+#  digital_id_deleted_at      :datetime
+#  digital_id_hold            :string
+#  digital_id_provider        :string
 #  document_purged_at         :datetime
 #  document_type              :string
 #  escalated_at               :datetime
@@ -33,6 +35,7 @@ require "rails_helper"
 #  created_at                 :datetime         not null
 #  updated_at                 :datetime         not null
 #  call_scheduled_by_id       :bigint
+#  digital_id_session_id      :string
 #  escalation_resolved_by_id  :bigint
 #  guardian_consent_id        :bigint
 #  knot_id                    :bigint
@@ -46,6 +49,7 @@ require "rails_helper"
 #
 #  index_verifications_on_account_deleted_at         (account_deleted_at)
 #  index_verifications_on_call_scheduled_by_id       (call_scheduled_by_id)
+#  index_verifications_on_digital_id_session_id      (digital_id_session_id) UNIQUE
 #  index_verifications_on_escalation_resolved_by_id  (escalation_resolved_by_id)
 #  index_verifications_on_guardian_consent_id        (guardian_consent_id)
 #  index_verifications_on_knot_id                    (knot_id)

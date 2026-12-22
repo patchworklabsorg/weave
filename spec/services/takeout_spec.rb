@@ -11,7 +11,7 @@ RSpec.describe Takeout do
     data = described_class.build(user)
 
     expect(data["categories"].keys).to eq(DataCategories.exportable.map(&:key))
-    expect(data["not_included"].keys).to contain_exactly("raw_id_images", "demographics", "knot")
+    expect(data["not_included"].keys).to contain_exactly("raw_id_images", "id_check_provider", "demographics", "knot")
     expect(data["data_page"]).to eq(Weave.data_page_url)
   end
 

@@ -46,6 +46,17 @@ RSpec.describe "Identity verification", type: :request do
     expect(member.latest_verification.id_document).to be_attached
   end
 
+  it "offers and takes a US state ID card" do
+    sign_in_via_magic_link(member)
+
+    get verification_path
+    options = Nokogiri::HTML(response.body).css("select[name='document_type'] option").map { |option| [option["value"], option.text] }
+    expect(options).to include(["state_id_card", "US state ID card"])
+
+    expect { post verification_path, params: params.merge(document_type: "state_id_card") }.to change(Verification, :count).by(1)
+    expect(member.reload.latest_verification.document_type).to eq("state_id_card")
+  end
+
   it "needs the member to confirm they read the data page" do
     sign_in_via_magic_link(member)
 

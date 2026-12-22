@@ -152,6 +152,9 @@ module KnotChanges
       else
         errors.delete(:issuing_country) if identifiers.issuing_country.nil?
         errors.delete(:document_type) if identifiers.document_type.nil?
+        # A typed document number is still hashed, so a US licence or state ID
+        # card needs its state, or the digest would never match a later entry.
+        errors.merge!(identifiers.errors.slice(:issuing_region)) if identifiers.document_number.present?
       end
       errors
     end

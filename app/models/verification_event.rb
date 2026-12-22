@@ -48,6 +48,8 @@ class VerificationEvent < ApplicationRecord
     knot_review_required knot_duplicate_account knot_linked knot_birth_match_overridden
     knot_change_requested knot_change_signed_off knot_change_declined program_grant_recorded
     residency_recorded scheduling_dm_opened
+    digital_id_started digital_id_passed digital_id_closed digital_id_in_review digital_id_deleted
+    digital_id_details_given call_requested call_skip_requested
   ].freeze
 
   class ImmutableError < StandardError; end

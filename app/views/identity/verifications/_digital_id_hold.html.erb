@@ -1,0 +1,72 @@
+<%# A digital ID attempt that waits, but not for a call (Verification::NO_CALL_HOLDS):
+    the guardian's own ID check, or a value that the provider could not read. %>
+<%
+  details = verification.digital_id_hold == "details"
+  ask_country = reading&.place_of_birth.present? && reading.country_of_birth.nil?
+  ask_state = reading.present? && reading.state_scoped? && reading.issuing_region.nil?
+%>
+<section class="card" aria-labelledby="hold-title">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title" id="hold-title"><%= details ? "One value is missing" : "Waiting for the guardian's ID check" %></h2>
+      <p class="card-lede">
+        <% if details %>
+          The ID check is OK. Type what the provider could not read, and the member is verified. No call is needed.
+        <% else %>
+          The member's ID check is OK. They are verified when the guardian passes their own check. No work for the team now.
+          <% if guardian_consent&.needs_review? %>
+            The consent waits for an admin check first (<%= link_to "Consents", admin_guardian_consents_path, class: "link" %>). The guardian can do their check after it.
+          <% end %>
+        <% end %>
+      </p>
+    </div>
+  </div>
+  <div class="card-body space-y-4">
+    <% if details && excluded %>
+      <div class="callout callout-warning">
+        <%= icon(:triangle_alert, size: 18) %>
+        <div class="callout-body"><p>You failed this member before. A different verifier must do this.</p></div>
+      </div>
+    <% elsif details && reading.nil? %>
+      <div class="callout callout-warning">
+        <%= icon(:triangle_alert, size: 18) %>
+        <div class="callout-body"><p>Weave could not read the result from the provider now. Load this page again in a minute.</p></div>
+      </div>
+    <% elsif details %>
+      <%= form_with url: give_details_identity_verification_path(verification), method: :patch, class: "space-y-4", html: { autocomplete: "off" } do |form| %>
+        <% if ask_country %>
+          <div class="field-group">
+            <%= form.label :country_of_birth, "Country of birth (two letters)", class: "field-label" %>
+            <%= form.text_field :country_of_birth, required: true, maxlength: 2, aria: { describedby: "country_of_birth_hint" }, class: "field" %>
+            <p id="country_of_birth_hint" class="field-hint">
+              The ID shows only this place of birth: <strong><%= reading.place_of_birth %></strong>. Type its country. If you are not sure, ask the member or ask for a call.
+            </p>
+          </div>
+        <% end %>
+        <% if ask_state %>
+          <div class="field-group">
+            <%= form.label :issuing_region, "US state that issued the ID (two letters)", class: "field-label" %>
+            <%= form.text_field :issuing_region, required: true, maxlength: 2, aria: { describedby: "issuing_region_hint" }, class: "field" %>
+            <p id="issuing_region_hint" class="field-hint">The provider did not find the state. Ask the member which state issued the ID.</p>
+          </div>
+        <% end %>
+        <div><%= form.submit "Save and verify", class: "btn btn-primary", data: { turbo_confirm: "Verify the member with this value?" } %></div>
+      <% end %>
+    <% end %>
+
+    <% if user %>
+      <dl class="dl">
+        <%= dl_row("Member email") { copy_button(user.email, label: "Copy the member's email") } %>
+        <% if user.minor? %>
+          <%= dl_row("Parent or guardian") { render "call_guardian", guardian_consent: } %>
+        <% end %>
+      </dl>
+    <% end %>
+
+    <div class="space-y-1.5 border-t border-hairline pt-4">
+      <%= button_to "Ask for a call instead", request_call_identity_verification_path(verification), method: :patch, class: "btn btn-secondary",
+            data: { turbo_confirm: "Ask for a call? The member can then pass only on a call." } %>
+      <p class="field-hint">Use this when something looks wrong<%= ", or when the guardian does not answer" unless details %>. We email the member.</p>
+    </div>
+  </div>
+</section>

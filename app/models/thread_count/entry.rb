@@ -55,6 +55,24 @@ class ThreadCount::Entry < ApplicationRecord
 
   self.table_name = "thread_count_entries"
 
+  # encoded_ids 1.x salted the hashids with the table name that was set when
+  # `set_public_id_prefix` ran. That was the default name, "entries", because
+  # `self.table_name` came after it. encoded_ids 2.0 uses the final table name.
+  # Keep the "entries" salt so the public ids that already exist stay valid.
+  def self.hashids
+    config = EncodedIds.configuration
+    args = [
+      "entries#{hashid_salt.nil? ? config.resolved_hashid_salt : hashid_salt}",
+      hashid_min_length || config.hashid_min_length,
+      config.hashid_alphabet
+    ]
+    cached = @encoded_ids_hashids
+    return cached.last if cached && cached.first == args
+
+    Hashids.new(*args).tap { |instance| @encoded_ids_hashids = [args, instance].freeze }
+  end
+  private_class_method :hashids
+
   VOUCH_KINDS = %w[staff_vouch board_vouch member_vouch].freeze
   PROJECT_KINDS = %w[project_approved project_exceptional project_denied project_blacklisted].freeze
   KINDS = (VOUCH_KINDS + PROJECT_KINDS + %w[moderation_case external_signal reversal]).freeze

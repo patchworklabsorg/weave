@@ -4,6 +4,7 @@
   typed = values[:identifiers] || {}
   mismatch = @mismatch || {}
   knot_match = %w[birth_match flagged_match].include?(@verification.knot_review_reason)
+  digital = @verification.digital_id_session_id.present?
   step = 0
 %>
 
@@ -12,7 +13,7 @@
     <p class="text-sm"><%= link_to "Back to #{@verification.public_id}", identity_verification_path(@verification), class: "link-quiet text-ink-soft" %></p>
     <h1 class="page-title">Call with <%= @user.full_name %></h1>
     <p class="page-lede">
-      Booked for <%= time_label(@verification.call_scheduled_for, :datetime) %>. Go through the steps in order, then record the outcome at the end.
+      Booked for <%= time_label(@verification.call_scheduled_for, :datetime) %>. <%= digital ? "Talk to the member, then record the outcome." : "Go through the steps in order, then record the outcome at the end." %>
     </p>
   </div>
 </header>
@@ -40,6 +41,10 @@
     </div>
   <% end %>
 
+  <% if digital %>
+    <%= render "digital_id_outcome", verification: @verification, user: @user, reading: @digital_id_reading, team: @team, excluded_ids: @excluded_ids,
+                                      guardian_consent: @guardian_consent, values:, typed:, mismatch:, knot_match: %>
+  <% else %>
   <%= form_with url: decide_identity_verification_path(@verification), method: :patch, class: "space-y-6", html: { autocomplete: "off" } do |form| %>
     <section class="card" aria-labelledby="call-who">
       <div class="card-header">
@@ -51,15 +56,7 @@
           <%= dl_row("Member email") { copy_button(@user.email, label: "Copy the member's email") } %>
           <% if @user.minor? %>
             <%= dl_row "Parent or guardian" do %>
-              <% if @guardian_consent&.guardian_email.present? %>
-                <span class="block"><%= @guardian_consent.guardian_name %>, <%= @guardian_consent.guardian_email %></span>
-                <% unless @guardian_consent.granted? %>
-                  <% state = @guardian_consent.pending? && @guardian_consent.link_expired? ? "pending, and the link expired" : @guardian_consent.status %>
-                  <span class="field-hint block mt-1">The guardian consent is <%= state %>. The call can't pass until a guardian grants consent.</span>
-                <% end %>
-              <% else %>
-                No guardian email on file. A parent or guardian must join the call.
-              <% end %>
+              <%= render "call_guardian", guardian_consent: @guardian_consent %>
             <% end %>
           <% end %>
         </dl>
@@ -134,7 +131,7 @@
             </div>
             <div class="field-group">
               <%= ids.label :document_type, "Document type", class: "field-label" %>
-              <%= ids.select :document_type, Verification::DOCUMENT_TYPES.map { |type| [type.humanize, type] },
+              <%= ids.select :document_type, Verification::DOCUMENT_TYPES.map { |type| [t("verification.page.document_types.#{type}"), type] },
                     { selected: typed[:document_type].presence || @verification.document_type }, class: "field" %>
             </div>
             <div class="field-group">
@@ -146,9 +143,9 @@
               <%= ids.text_field :document_number, value: typed[:document_number], class: "field" %>
             </div>
             <div class="field-group">
-              <%= ids.label :issuing_region, class: "field-label" do %>US state (two letters) <span class="optional">(US driving licence only)</span><% end %>
+              <%= ids.label :issuing_region, class: "field-label" do %>US state (two letters) <span class="optional">(US driving licence or state ID card only)</span><% end %>
               <%= ids.text_field :issuing_region, value: typed[:issuing_region], maxlength: 2, aria: { describedby: "issuing_region_hint" }, class: "field" %>
-              <p id="issuing_region_hint" class="field-hint">Each state numbers its own licences.</p>
+              <p id="issuing_region_hint" class="field-hint">Each state numbers its own licences and ID cards.</p>
             </div>
             <div class="field-group">
               <%= ids.label :country_of_birth, "Country of birth (two letters)", class: "field-label" %>
@@ -239,5 +236,6 @@
         </div>
       </div>
     </section>
+  <% end %>
   <% end %>
 </div>

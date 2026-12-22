@@ -19,9 +19,19 @@ class GuardianConsentMailer < ApplicationMailer
   def receipt(consent, token)
     @consent = consent
     @user = consent.user
+    @id_check_next = GuardianIdCheck.offered?(consent)
     @consent_url = guardian_consent_url(token:)
 
     mail(to: consent.guardian_email, subject: env_subject(t("guardian_consent.mailer.receipt_subject", first_name: @user.first_name)))
+  end
+
+  # An admin checked a flagged consent, so the guardian's ID check is open
+  # (see GuardianIdCheck). Only the digest of the link token is stored, so the
+  # email points to the link in the receipt.
+  def id_check_ready(consent)
+    @user = consent.user
+
+    mail(to: consent.guardian_email, subject: env_subject(t("guardian_consent.mailer.id_check_ready_subject", first_name: @user.first_name)))
   end
 
   def granted(consent)

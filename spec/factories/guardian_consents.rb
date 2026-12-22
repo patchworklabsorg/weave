@@ -7,6 +7,11 @@
 #
 #  id                        :bigint           not null, primary key
 #  account_deleted_at        :datetime
+#  call_preferred_at         :datetime
+#  digital_id_checks         :integer          default(0), not null
+#  digital_id_deleted_at     :datetime
+#  digital_id_provider       :string
+#  digital_id_started_at     :datetime
 #  expires_at                :datetime
 #  flags                     :jsonb            not null
 #  granted_at                :datetime
@@ -15,6 +20,8 @@
 #  granted_user_agent        :string
 #  guardian_email_ciphertext :text
 #  guardian_name_ciphertext  :text
+#  id_check_result           :string
+#  id_checked_at             :datetime
 #  note                      :text
 #  review_note               :text
 #  reviewed_at               :datetime
@@ -28,6 +35,7 @@
 #  verified_at               :datetime
 #  created_at                :datetime         not null
 #  updated_at                :datetime         not null
+#  digital_id_session_id     :string
 #  recorded_by_id            :bigint
 #  reviewed_by_id            :bigint
 #  revoked_by_id             :bigint
@@ -36,12 +44,13 @@
 #
 # Indexes
 #
-#  index_guardian_consents_on_recorded_by_id  (recorded_by_id)
-#  index_guardian_consents_on_reviewed_by_id  (reviewed_by_id)
-#  index_guardian_consents_on_revoked_by_id   (revoked_by_id)
-#  index_guardian_consents_on_token_digest    (token_digest) UNIQUE
-#  index_guardian_consents_on_user_id         (user_id)
-#  index_guardian_consents_on_verified_by_id  (verified_by_id)
+#  index_guardian_consents_on_digital_id_session_id  (digital_id_session_id) UNIQUE
+#  index_guardian_consents_on_recorded_by_id         (recorded_by_id)
+#  index_guardian_consents_on_reviewed_by_id         (reviewed_by_id)
+#  index_guardian_consents_on_revoked_by_id          (revoked_by_id)
+#  index_guardian_consents_on_token_digest           (token_digest) UNIQUE
+#  index_guardian_consents_on_user_id                (user_id)
+#  index_guardian_consents_on_verified_by_id         (verified_by_id)
 #
 # Foreign Keys
 #

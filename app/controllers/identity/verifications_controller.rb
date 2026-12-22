@@ -10,9 +10,12 @@ class Identity::VerificationsController < Identity::BaseController
   before_action :set_verification, except: :index
 
   def index
-    @awaiting_pre_review = Verification.submitted.includes(:user).order(:created_at)
+    @awaiting_pre_review = Verification.submitted.document_calls.includes(:user).order(:created_at)
+    @digital_id_checks = Verification.submitted.digital_id_calls.includes(:user).order(:created_at)
     @in_pre_review = Verification.pre_review.includes(:user, :pre_reviewer).order(:pre_review_started_at)
-    @awaiting_call = Verification.awaiting_call.includes(:user).order(:pre_reviewed_at)
+    @awaiting_details = Verification.waiting_for_details.includes(:user).order(:pre_reviewed_at)
+    @awaiting_guardian = Verification.waiting_for_guardian.includes(:user).order(:pre_reviewed_at)
+    @awaiting_call = Verification.waiting_for_call_time.includes(:user).order(:pre_reviewed_at)
     @calls = Verification.call_scheduled.includes(:user).order(:call_scheduled_for)
     @escalations = Verification.escalation_open.includes(:user).order(:escalated_at)
     @recent = Verification.where(status: %w[verified failed needs_resubmission]).includes(:user)
@@ -21,13 +24,14 @@ class Identity::VerificationsController < Identity::BaseController
 
   def show
     load_page
+    load_digital_id_reading if @verification.awaiting_call? && @verification.digital_id_hold == "details"
   end
 
   # The call page: the verifier opens it when the call starts. It shows the
   # account values to check and the outcome form, step by step.
   def call
     load_page
-    return if can_run_call?
+    return load_digital_id_reading if can_run_call?
 
     redirect_to identity_verification_path(@verification), alert: call_blocked_message
   end
@@ -116,23 +120,46 @@ class Identity::VerificationsController < Identity::BaseController
     end
   end
 
+  # The verifier wants a call before this attempt can pass.
+  def request_call
+    if VerificationFlow.request_call(@verification, by: current_user)
+      redirect_to identity_verification_path(@verification), notice: "This attempt now needs a call. Agree a time with the member, then record it here."
+    else
+      redirect_to identity_verification_path(@verification), alert: "This attempt does not wait for anything now, or it is your own."
+    end
+  end
+
+  # The verifier drops the call of an attempt from before the holds.
+  def skip_call
+    result = VerificationFlow.skip_call(@verification, by: current_user)
+    if !result.success?
+      redirect_to identity_verification_path(@verification), alert: result.errors.values.first
+    elsif result.verification.verified?
+      redirect_to identity_verification_path(@verification), notice: "The member is verified. No call is needed."
+    else
+      redirect_to identity_verification_path(@verification), notice: "Weave could not pass this attempt with no call. Read what it waits for now."
+    end
+  rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured
+    redirect_to identity_verification_path(@verification), alert: "Weave could not read the ID check from the provider. Try again in a minute."
+  end
+
+  # The verifier types what the provider could not read. Never stored.
+  def give_details
+    result = VerificationFlow.give_digital_id_details(@verification, by: current_user, country_of_birth: params[:country_of_birth].to_s,
+                                                                     issuing_region: params[:issuing_region].to_s)
+    if !result.success?
+      redirect_to identity_verification_path(@verification), alert: result.errors.values.first
+    elsif result.verification.verified?
+      redirect_to identity_verification_path(@verification), notice: "The member is verified. No call is needed."
+    else
+      redirect_to identity_verification_path(@verification), notice: "Weave could not pass this attempt with no call. Read what it waits for now."
+    end
+  rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured
+    redirect_to identity_verification_path(@verification), alert: "Weave could not read the ID check from the provider. Try again in a minute."
+  end
+
   def decide
-    result = VerificationFlow.decide(
-      @verification,
-      by: current_user,
-      outcome: params[:details_mismatch] == "1" ? "failed" : params[:outcome].to_s,
-      reason: params[:reason].to_s.strip,
-      age_consistent: yes_no(params[:age_consistent]),
-      region_consistent: yes_no(params[:region_consistent]),
-      second_verifier: (User.identity_team.find_by(p_id: params[:second_verifier]) if params[:second_verifier].present?),
-      guardian_attended: params[:guardian_attended] == "1",
-      identifiers: identifiers_from_params,
-      details_mismatch: params[:details_mismatch] == "1",
-      different_person_reason: params[:different_person_reason].to_s.strip.presence,
-      residency: { us_resident: yes_no(params[:us_resident]), us_state: params[:us_state].to_s,
-                   evidence_type: params[:residency_evidence].to_s
-}
-    )
+    result = record_outcome
     if result.success?
       redirect_to identity_verification_path(@verification), notice: "Recorded the outcome: #{result.verification.status}."
     elsif (@mismatch = result.errors.slice(*VerificationFlow::MISMATCH_KEYS)).any?
@@ -141,12 +168,16 @@ class Identity::VerificationsController < Identity::BaseController
       @decision_values = decision_form_values
       flash.now[:alert] = mismatch_alert(@mismatch)
       load_page
+      load_digital_id_reading
       render :call, status: :unprocessable_content
     else
       back = @verification.reload.call_scheduled? ? call_identity_verification_path(@verification) : identity_verification_path(@verification)
       redirect_to back,
                   alert: "Outcome not recorded: #{result.errors.map { |key, message| key == :base ? message : "#{key.to_s.humanize} #{message}" }.join('. ')}."
     end
+  rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured
+    redirect_to call_identity_verification_path(@verification),
+                alert: "Outcome not recorded: Weave could not read the result of the ID check from the provider. Try again in a minute."
   end
 
   def resolve_escalation
@@ -208,6 +239,30 @@ class Identity::VerificationsController < Identity::BaseController
   end
 
 
+  # On a digital ID call the verifier gives only the outcome and what the
+  # provider could not read. On a document call the verifier types everything.
+  def record_outcome
+    common = {
+      by: current_user,
+      outcome: params[:details_mismatch] == "1" ? "failed" : params[:outcome].to_s,
+      reason: params[:reason].to_s.strip,
+      second_verifier: (User.identity_team.find_by(p_id: params[:second_verifier]) if params[:second_verifier].present?),
+      guardian_attended: params[:guardian_attended] == "1",
+      details_mismatch: params[:details_mismatch] == "1",
+      different_person_reason: params[:different_person_reason].to_s.strip.presence
+    }
+    if @verification.digital_id_session_id.present?
+      typed = params[:identifiers].respond_to?(:permit) ? params[:identifiers].permit(:country_of_birth, :issuing_region) : {}
+      return VerificationFlow.decide_digital_id(@verification, **common, country_of_birth: typed[:country_of_birth],
+                                                                         issuing_region: typed[:issuing_region])
+    end
+
+    residency = { us_resident: yes_no(params[:us_resident]), us_state: params[:us_state].to_s, evidence_type: params[:residency_evidence].to_s }
+    VerificationFlow.decide(@verification, **common, age_consistent: yes_no(params[:age_consistent]),
+                                                     region_consistent: yes_no(params[:region_consistent]),
+                                                     identifiers: identifiers_from_params, residency:)
+  end
+
   # What the verifier typed in the outcome form, to show it again after a
   # name or birthday mismatch. It is never stored.
   def decision_form_values
@@ -220,11 +275,25 @@ class Identity::VerificationsController < Identity::BaseController
     }
   end
 
+  # What the provider read from the ID, for the call page of a digital ID
+  # call: the page asks only for what the provider could not read. Never stored.
+  def load_digital_id_reading
+    return if @verification.digital_id_session_id.blank?
+
+    @digital_id_reading = VerificationFlow.digital_id_reading(@verification)
+  rescue DigitalIdProvider::Error, DigitalIdProvider::NotConfigured
+    @digital_id_reading = nil # the page says that a pass must wait
+  end
+
   # Says which field differs, never the account value.
   def mismatch_alert(mismatch)
     fields = []
     fields << "legal name" if mismatch.key?(:identifiers_legal_name)
     fields << "birthday" if mismatch.key?(:identifiers_date_of_birth)
+    if @verification.digital_id_session_id.present?
+      return "Outcome not recorded: the #{fields.join(' and ')} on the ID #{fields.size > 1 ? 'do' : 'does'} not match the member's account now. " \
+             "Fail the call with \"Details don't match the account\", or ask the member to fix their account first."
+    end
     "Outcome not recorded: the #{fields.join(' and ')} you typed #{fields.size > 1 ? 'do' : 'does'} not match the member's account. " \
       "Check the ID and correct the entry, or fail the call with \"Details don't match the account\"."
   end
