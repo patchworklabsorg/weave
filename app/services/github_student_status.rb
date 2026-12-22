@@ -21,7 +21,7 @@ class GithubStudentStatus
     response = Faraday.get(URL) do |request|
       request.options.open_timeout = OPEN_TIMEOUT
       request.options.timeout = TIMEOUT
-      request.headers = { "Authorization" => "Bearer #{token}", "Accept" => "application/json", "User-Agent" => "Weave" }
+      request.headers = { "Authorization" => "Bearer #{token}", "Accept" => "application/vnd.github.v3+json", "User-Agent" => "Weave" }
     end
     unless response.status == 200
       Rails.logger.warn("GitHub student status: HTTP #{response.status}")
@@ -31,7 +31,9 @@ class GithubStudentStatus
     body = JSON.parse(response.body)
     student = body["student"] if body.is_a?(Hash)
     student if student.in?([true, false])
-  rescue Faraday::Error, JSON::ParserError => e
+  # Every error, for example an odd charset in the answer: this check is extra,
+  # so it must never stop the link.
+  rescue => e
     Rails.logger.warn("GitHub student status: #{e.class}")
     nil
   end

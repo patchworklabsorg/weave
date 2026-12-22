@@ -20,6 +20,8 @@ RSpec.describe "Linking social profiles", type: :request do
                                                                 credentials: { token: "gh-token" })
   end
 
+  def record_meta = Nokogiri::HTML(response.body).at_css(".record-meta").text.squish
+
   # The request phase, then the callback that OmniAuth's test mode redirects to.
   def link_github(**)
     mock_github(**)
@@ -91,7 +93,7 @@ RSpec.describe "Linking social profiles", type: :request do
 
       expect(user.social_profiles.sole).to have_attributes(student: true, student_checked_at: be_present)
       get social_profiles_path
-      expect(Nokogiri::HTML(response.body).css(".record .badge").map(&:text)).to eq(["Student"])
+      expect(record_meta).to include("· verified student, checked")
     end
 
     it "links the account without a student status when GitHub does not say" do
@@ -99,7 +101,16 @@ RSpec.describe "Linking social profiles", type: :request do
 
       expect(user.social_profiles.sole).to have_attributes(student: nil, student_checked_at: nil)
       get social_profiles_path
-      expect(Nokogiri::HTML(response.body).css(".record .badge")).to be_empty
+      expect(record_meta).not_to include("student")
+    end
+
+    it "says when GitHub does not list the member as a student" do
+      allow(GithubStudentStatus).to receive(:fetch).and_return(false)
+
+      link_github
+
+      get social_profiles_path
+      expect(record_meta).to include("· not a verified student, checked")
     end
 
     it "still emails the user when the account is unlinked before the email job runs" do
@@ -182,6 +193,15 @@ RSpec.describe "Linking social profiles", type: :request do
       expect(response).to redirect_to(login_path)
       expect(SocialProfile.count).to eq(0)
     end
+  end
+
+  it "shows the student status and its date on the admin user page" do
+    user.social_profiles.create!(provider: "github", uid: "583231", username: "octocat", student: true, student_checked_at: Time.current)
+    sign_in_via_magic_link(create(:user, :owner, :verified))
+
+    get admin_user_path(user)
+
+    expect(Nokogiri::HTML(response.body).text.squish).to include("octocat · verified student, checked")
   end
 
   context "when an admin impersonates the user" do

@@ -50,12 +50,11 @@
                 <div class="record-title flex flex-wrap items-center gap-2">
                   <%= icon(profile.icon) %>
                   <span class="min-w-0 break-words"><%= external_link profile.username, profile.profile_url %></span>
-                  <%= student_badge(profile) %>
                 </div>
                 <div class="record-meta">
                   <%= profile.provider_name %> · linked <%= time_label(profile.created_at) %>
-                  <% if profile.student_checked_at %>
-                    · student status checked <%= time_label(profile.student_checked_at) %>
+                  <% if (status = student_status(profile)) %>
+                    · <%= status %>
                   <% end %>
                 </div>
               </div>
