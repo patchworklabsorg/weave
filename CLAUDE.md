@@ -124,6 +124,9 @@ Two migrations with the same version or the same name stop the staging deploy. `
 - Rate limiting via Rack::Attack (configured in `config/initializers/rack_attack.rb`)
 - OAuth redirect URIs are strictly validated
 
+### Step-up
+A sensitive self-service action needs fresh proof of identity, not only a live session: add it to `StepUp::ACTIONS`, call `require_step_up(:action, return_to:)` in a `before_action`, and `consume_step_up!` after an action that cannot be undone. Details: `docs/STEP_UP.md`.
+
 ### Feature Flags
 Use Flipper for feature rollouts. Check flags with:
 ```ruby

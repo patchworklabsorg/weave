@@ -898,6 +898,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "revoked_at"
     t.string "code_challenge"
     t.string "code_challenge_method"
+    t.datetime "authenticated_at"
     t.index ["application_id"], name: "index_oauth_access_grants_on_application_id"
     t.index ["resource_owner_id"], name: "index_oauth_access_grants_on_resource_owner_id"
     t.index ["token"], name: "index_oauth_access_grants_on_token", unique: true
@@ -913,6 +914,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "created_at", null: false
     t.datetime "revoked_at"
     t.string "previous_refresh_token", default: "", null: false
+    t.datetime "authenticated_at"
     t.index ["application_id"], name: "index_oauth_access_tokens_on_application_id"
     t.index ["refresh_token"], name: "index_oauth_access_tokens_on_refresh_token", unique: true
     t.index ["resource_owner_id"], name: "index_oauth_access_tokens_on_resource_owner_id"
@@ -1346,6 +1348,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "expiry_notified_at"
     t.datetime "second_factor_at"
     t.datetime "revoked_at"
+    t.datetime "last_step_up_at"
+    t.string "last_step_up_action"
+    t.string "step_up_code_digest"
+    t.datetime "step_up_code_sent_at"
+    t.integer "step_up_code_attempts", default: 0, null: false
     t.index ["expiration_at"], name: "index_user_sessions_on_expiration_at"
     t.index ["impersonated_by_id"], name: "index_user_sessions_on_impersonated_by_id"
     t.index ["user_id"], name: "index_user_sessions_on_user_id"

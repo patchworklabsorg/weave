@@ -2,6 +2,9 @@
 
 class EmailAddressesController < ApplicationController
   skip_before_action :authenticate_user!, only: [:confirm]
+  # Each confirmed address can sign in, so adding, promoting and removing one
+  # all change who can get into the account.
+  before_action -> { require_step_up(:email_change, return_to: edit_profile_path) }, only: [:create, :make_primary, :destroy]
 
   def create
     @email_address = current_user.email_addresses.new(email_address_params)
@@ -38,6 +41,7 @@ class EmailAddressesController < ApplicationController
     end
 
     if email_address.make_primary!
+      consume_step_up!
       redirect_to edit_profile_path, notice: "#{email_address.email} is now your primary email address."
     else
       redirect_to edit_profile_path, alert: email_address.errors.full_messages.to_sentence
@@ -71,6 +75,7 @@ class EmailAddressesController < ApplicationController
     end
 
     if email_address.destroy
+      consume_step_up!
       redirect_to edit_profile_path, notice: "#{email_address.email} removed."
     else
       redirect_to edit_profile_path, alert: email_address.errors.full_messages.to_sentence
