@@ -59,7 +59,7 @@ module KeyboardHints
   # No b on a page that a form submit rendered: it holds a value shown only
   # once (a new API key, a client secret) or a form with errors to fix.
   def keyboard_back_path
-    return unless request.get?
+    return unless request.get? || request.head?
     return request.path.delete_suffix("/edit") if action_name == "edit"
     return @keyboard_back_path if defined?(@keyboard_back_path)
 
