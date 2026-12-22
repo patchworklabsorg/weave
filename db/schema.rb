@@ -525,15 +525,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.bigint "application_id", null: false
     t.bigint "user_id"
     t.bigint "invited_by_id"
-    t.string "email", null: false
+    t.string "email_bidx", null: false
+    t.text "email_ciphertext", null: false
     t.string "status", default: "pending", null: false
     t.datetime "invited_at", null: false
     t.datetime "accepted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["application_id", "email"], name: "index_developer_app_collaborators_on_application_id_and_email", unique: true
+    t.index ["application_id", "email_bidx"], name: "index_developer_app_collaborators_one_per_email", unique: true
     t.index ["application_id", "user_id"], name: "index_developer_app_collaborators_one_accepted", unique: true, where: "((status)::text = 'accepted'::text)"
-    t.index ["email"], name: "index_developer_app_collaborators_on_email"
+    t.index ["email_bidx"], name: "index_developer_app_collaborators_on_email_bidx"
     t.index ["invited_by_id"], name: "index_developer_app_collaborators_on_invited_by_id"
     t.index ["user_id"], name: "index_developer_app_collaborators_on_user_id"
   end

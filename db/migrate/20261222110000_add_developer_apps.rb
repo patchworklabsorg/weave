@@ -16,7 +16,9 @@ class AddDeveloperApps < ActiveRecord::Migration[8.1]
       t.references :application, null: false, foreign_key: { to_table: :oauth_applications, on_delete: :cascade }, index: false
       t.references :user, foreign_key: { on_delete: :cascade }
       t.references :invited_by, foreign_key: { to_table: :users, on_delete: :nullify }
-      t.string :email, null: false
+      # Encrypted with Lockbox. The blind index finds a whole address.
+      t.text :email_ciphertext, null: false
+      t.string :email_bidx, null: false
       t.string :status, null: false, default: "pending"
       t.datetime :invited_at, null: false
       t.datetime :accepted_at
@@ -24,10 +26,10 @@ class AddDeveloperApps < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :developer_app_collaborators, [:application_id, :email], unique: true
+    add_index :developer_app_collaborators, [:application_id, :email_bidx], unique: true, name: "index_developer_app_collaborators_one_per_email"
     add_index :developer_app_collaborators, [:application_id, :user_id], unique: true, where: "status = 'accepted'",
                                                                          name: "index_developer_app_collaborators_one_accepted"
-    add_index :developer_app_collaborators, :email
+    add_index :developer_app_collaborators, :email_bidx
   end
 
 end

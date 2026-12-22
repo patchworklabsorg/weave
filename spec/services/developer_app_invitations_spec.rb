@@ -18,6 +18,15 @@ RSpec.describe DeveloperAppInvitations, :versioning do
     expect { invite(create(:developer_app, owner:), "three@example.com") }.to raise_error(described_class::Error, /too many invitations today/)
   end
 
+  it "stores the address encrypted, and finds it whatever the case" do
+    app = create(:developer_app, owner:)
+    invitation = invite(app, " Stranger@Example.com")
+
+    expect(invitation.reload.email).to eq("stranger@example.com")
+    expect(invitation.attributes_before_type_cast.except("email").values.join(" ")).not_to include("stranger")
+    expect { invite(app, "STRANGER@example.com") }.to raise_error(described_class::Error, /invited already/)
+  end
+
   it "counts a repeat invitation" do
     app = create(:developer_app, owner:)
     invitation = invite(app, "one@example.com")

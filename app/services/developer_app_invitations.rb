@@ -19,7 +19,7 @@ module DeveloperAppInvitations
 
   class << self
     def invite!(application, email:, by:)
-      collaborator = application.collaborators.build(email: email.to_s, invited_by: by, invited_at: Time.current)
+      collaborator = application.collaborators.build(email: email.to_s.strip.downcase, invited_by: by, invited_at: Time.current)
       raise Error, "You own this app already." if by.email_addresses.exists?(email: collaborator.email)
 
       # The versions name the sender: check_limits! counts them.
