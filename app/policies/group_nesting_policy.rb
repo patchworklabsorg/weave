@@ -9,13 +9,10 @@
 # permissions on other groups, is for superadmins alone. A manager's team can be
 # inside an access group, and then a team they put in it gets that access too.
 # They could already add the same people to their team one by one.
-#
-# New nestings wait for the group_nesting flag. A superadmin can always take a
-# group out, so turning the flag off never leaves someone stuck inside.
 class GroupNestingPolicy < ApplicationPolicy
-  def create? = user.present? && Flipper.enabled?(:group_nesting, user) && may_nest?
+  def create? = user.present? && may_nest?
 
-  def destroy? = user.present? && (user.superadmin? || create?)
+  def destroy? = create?
 
   private
 

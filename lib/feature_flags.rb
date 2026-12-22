@@ -19,9 +19,7 @@ module FeatureFlags
                            "does not ask, and the page mentions the status only if one is saved. Keep it off until GitHub stops " \
                            "answering 401 to our apps.",
     session_revokers: "Lets Weave tell an app to end a member's session when the member loses access (docs/SESSION_REVOKERS.md). " \
-                      "Only apps with a session revoker get calls. Turn it on for everyone, not for one member.",
-    group_nesting: "Lets a person put a group inside another group on the group pages. Superadmins do it anywhere, group " \
-                   "managers between the teams they manage. Turning it off stops new nestings and keeps the ones that exist."
+                      "Only apps with a session revoker get calls. Turn it on for everyone, not for one member."
   }.freeze
 
   # The strict handler for Flipper. Flipper calls it when code checks a flag that

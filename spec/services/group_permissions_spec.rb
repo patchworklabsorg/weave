@@ -83,7 +83,6 @@ RSpec.describe GroupPermissions do
       expect(build(:group_membership, group:, added_by: user)).not_to be_valid
       expect(build(:group_membership, group:, added_by: create(:user, :superadmin))).to be_valid
     end
-    Flipper.enable(:group_nesting)
     nesting = GroupNestingPolicy.new(user, GroupNesting.new(child_group: design, parent_group: heads))
     expect(nesting.create?).to be(false)
 

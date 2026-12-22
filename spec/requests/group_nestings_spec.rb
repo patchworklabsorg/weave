@@ -19,8 +19,6 @@ RSpec.describe "Group nestings", type: :request do
 
   def manage(*groups) = groups.each { |group| create(:group_grant, group:, grantee: manager) }
 
-  before { Flipper.enable(:group_nesting) }
-
   describe "as a superadmin" do
     before { sign_in_superadmin }
 
@@ -74,16 +72,6 @@ RSpec.describe "Group nestings", type: :request do
       get admin_group_path(product)
 
       expect(response.body).to include("Through other groups", designer.email)
-    end
-
-    it "adds nothing with the flag off, but still takes a group out" do
-      nesting = nest(design, product)
-      Flipper.disable(:group_nesting)
-
-      expect { post admin_group_nestings_path(figma), params: { child_id: design.public_id } }.not_to change(GroupNesting, :count)
-      expect(flash[:alert]).to eq("Putting groups inside groups is turned off.")
-      delete admin_group_nesting_path(product, nesting)
-      expect(GroupNesting.count).to eq(0)
     end
 
     it "shows who is in the group through which group" do
@@ -161,18 +149,6 @@ RSpec.describe "Group nestings", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Take out", "This group is inside", "Figma Users")
-    end
-
-    it "changes nothing with the flag off" do
-      manage(design, product)
-      nesting = nest(design, product)
-      Flipper.disable(:group_nesting)
-
-      post group_nestings_path(design), params: { child_id: create(:group, :team).public_id }
-      patch group_nesting_path(product, nesting), params: { parent_id: design.public_id }
-      delete group_nesting_path(product, nesting)
-
-      expect(GroupNesting.sole).to eq(nesting)
     end
 
     it "can't take out a team that holds a group they don't manage" do

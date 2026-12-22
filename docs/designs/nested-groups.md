@@ -444,7 +444,7 @@ sequenceDiagram
     `User#can_authenticate?`, so a re-check for a locked user passes on an
     `everyone` app. `AppAccess.token_usable?` does check it. #292 tracks this.
 *   **Rollout**: Phases 1 and 2 change no claim value. Nesting UI (Phase 3)
-    ships behind the Flipper flag `group_nesting`, on for admins first.
+    has no feature flag (decided 2026-12-22).
 *   **Rollback**: Phase 2 readers can switch back to direct membership by
     one method (`User#effective_groups` returns `groups`) until Phase 3,
     because no nesting exists yet. Readers that join
@@ -573,7 +573,8 @@ one before it merges.
 #### 14. `lib/feature_flags.rb` (Modify)
 
 *   **Type / Scope**: Feature flags.
-*   **Proposed Changes**: Add `group_nesting` to `FeatureFlags::FLAGS`.
+*   **Proposed Changes**: None. The `group_nesting` flag was removed on
+    2026-12-22.
 
 #### 15. `Admin::GroupNestingsController`, `GroupNestingsController` (Create) and routes
 
