@@ -2,7 +2,8 @@
 
 # Puts a group inside @group, takes it out, or moves it from @group to another
 # parent. The admin panel and the member pages differ only in where they send
-# the browser (#nestings_path). GroupNestingPolicy decides who may do it.
+# the browser (#nestings_path) and in the policy: Admin::GroupNestingPolicy or
+# GroupNestingPolicy.
 #
 # Each action loads, authorizes and writes under the lock of GroupGraph, so a
 # change that someone else makes at the same time can't slip past the policy.

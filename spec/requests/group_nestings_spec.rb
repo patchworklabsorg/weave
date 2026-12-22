@@ -81,6 +81,7 @@ RSpec.describe "Group nestings", type: :request do
       Flipper.disable(:group_nesting)
 
       expect { post admin_group_nestings_path(figma), params: { child_id: design.public_id } }.not_to change(GroupNesting, :count)
+      expect(flash[:alert]).to eq("Putting groups inside groups is turned off.")
       delete admin_group_nesting_path(product, nesting)
       expect(GroupNesting.count).to eq(0)
     end

@@ -27,7 +27,7 @@ class Admin::GroupsController < Admin::BaseController
     @memberships = @memberships.where(user_id: User.search(params[:search]).select(:id)) if params[:search].present?
     @membership = @group.memberships.build
     @removal_impact = GroupRemovalImpact.new(@group, viewer: current_user)
-    load_nestings(may_change: current_user.superadmin?)
+    load_nestings
   end
 
   def new

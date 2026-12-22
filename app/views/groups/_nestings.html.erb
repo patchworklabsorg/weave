@@ -24,7 +24,7 @@
                 <% end %>
                 <%= render "admin/groups/purpose_badge", group: child %>
               </div>
-              <% if @may_change_nestings && policy(nesting).destroy? %>
+              <% if policy(nesting).destroy? %>
                 <div class="record-actions flex-wrap">
                   <% if @move_targets.fetch(nesting).any? %>
                     <%= form_with url: nesting_url.call(nesting), method: :patch, class: "flex items-center gap-2",
