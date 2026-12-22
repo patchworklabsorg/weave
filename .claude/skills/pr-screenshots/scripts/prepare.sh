@@ -6,8 +6,8 @@
 #
 # The shared dev and test databases belong to other sessions, so the
 # screenshots get their own, named after this worktree's folder: two sessions
-# never share it. The schema load puts the queue tables in the same database,
-# which the test-env server needs.
+# never share it. The queue tables go in a second database, <name>_queue
+# (config/database.yml), which the test-env server needs. The drop removes both.
 set -euo pipefail
 
 name=$(basename "$(git rev-parse --show-toplevel)" | tr -c 'a-zA-Z0-9\n' '_' | tr '[:upper:]' '[:lower:]')

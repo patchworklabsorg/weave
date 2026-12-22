@@ -45,8 +45,10 @@ Rails.application.configure do
 
   # Use the test queue adapter so jobs are enqueued in-memory (enabling
   # `have_enqueued_job` assertions) instead of hitting the Solid Queue tables,
-  # which do not exist in the test database.
+  # which are in the queue database, not in the primary one.
   config.active_job.queue_adapter = :test
+  # A test-env server (pr-screenshots) starts Solid Queue with Puma.
+  config.solid_queue.connects_to = { database: { writing: :queue } }
 
   # Tell Action Mailer not to deliver emails to the real world.
   # The :test delivery method accumulates sent emails in the

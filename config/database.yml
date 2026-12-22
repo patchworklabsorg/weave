@@ -1,3 +1,11 @@
+<%
+  # DATABASE_URL names one database, and a url wins over `database:`. In
+  # development and test the queue gets its own database next to it
+  # (weave_x and weave_x_queue). In one shared database, each schema load
+  # overwrites the other schema's checksum, so every test start drops and
+  # reloads the database. QUEUE_DATABASE_URL still wins when it is set.
+  local_queue_url = ENV["DATABASE_URL"]&.sub(%r{\A([^:/?]+://[^/?]*/[^?]+)}, '\1_queue')
+%>
 default: &default
   adapter: postgresql
   encoding: unicode
@@ -11,6 +19,7 @@ development:
   queue:
     <<: *primary_development
     database: patchwork-idp_development_queue
+    url: <%= local_queue_url %>
     migrations_paths: db/queue_migrate
 
 test:
@@ -22,6 +31,7 @@ test:
     <<: *primary_test
     host: localhost
     database: patchwork-idp_test_queue
+    url: <%= local_queue_url %>
     migrations_paths: db/queue_migrate
 
 production:
