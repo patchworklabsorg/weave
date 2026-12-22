@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require Rails.root.join("db/migrate/20261222125000_create_group_grants")
+require Rails.root.join("db/migrate/20261222135000_create_group_grants")
 
 # Each manager keeps what the role gave: no more and no longer.
 RSpec.describe CreateGroupGrants do
