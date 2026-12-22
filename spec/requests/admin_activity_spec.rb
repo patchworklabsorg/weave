@@ -42,6 +42,7 @@ RSpec.describe "Admin activity", type: :request do
   describe "the event" do
     it "names the admin, the reason and the changed fields, never the values" do
       sign_in_via_magic_link(owner)
+      SensitiveDataAccess.create!(user: member, admin: owner, reason: "Correct the phone number")
 
       patch admin_user_path(member), params: {
         user: { first_name: "Augusta", phone_number: "+18025550123", password: "New-password-9", password_confirmation: "New-password-9" },
@@ -65,6 +66,7 @@ RSpec.describe "Admin activity", type: :request do
 
     it "leaves out the empty fields that the form posts" do
       sign_in_via_magic_link(admin)
+      SensitiveDataAccess.create!(user: member, admin:, reason: "Correct the phone number")
       get edit_admin_user_path(member)
       fields = Nokogiri::HTML(response.body).css('form [name^="user["]').to_h do |field|
         value = field.name == "select" ? field.at_css("option[selected]")&.[]("value") : field["value"]
