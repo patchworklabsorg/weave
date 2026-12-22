@@ -667,6 +667,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.index ["descendant_id"], name: "index_group_closures_on_descendant_id"
   end
 
+  create_table "group_grants", force: :cascade do |t|
+    t.bigint "group_id", null: false
+    t.string "grantee_type", null: false
+    t.bigint "grantee_id", null: false
+    t.string "permission", null: false
+    t.boolean "recursive", default: false, null: false
+    t.datetime "expires_at"
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_group_grants_on_created_by_id"
+    t.index ["grantee_type", "grantee_id"], name: "index_group_grants_on_grantee"
+    t.index ["group_id", "grantee_type", "grantee_id", "permission"], name: "index_group_grants_uniqueness", unique: true
+    t.check_constraint "permission::text = ANY (ARRAY['view'::character varying, 'manage_members'::character varying, 'link_apps'::character varying]::text[])", name: "group_grants_permission_known"
+  end
+
   create_table "group_memberships", force: :cascade do |t|
     t.bigint "group_id", null: false
     t.bigint "user_id", null: false
@@ -1712,6 +1728,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
   add_foreign_key "grant_disbursements", "users", on_delete: :nullify
   add_foreign_key "group_closures", "groups", column: "ancestor_id", on_delete: :cascade
   add_foreign_key "group_closures", "groups", column: "descendant_id", on_delete: :cascade
+  add_foreign_key "group_grants", "groups", on_delete: :cascade
+  add_foreign_key "group_grants", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "group_memberships", "groups"
   add_foreign_key "group_memberships", "users"
   add_foreign_key "group_memberships", "users", column: "added_by_id", on_delete: :nullify
