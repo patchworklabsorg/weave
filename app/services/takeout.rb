@@ -104,7 +104,7 @@ module Takeout
         end,
         # The name and dates of each passkey. Never the public key or the
         # credential id.
-        "passkeys"        => user.passkeys.order(:created_at).map do |passkey|
+        "passkeys"           => user.passkeys.order(:created_at).map do |passkey|
           { "nickname" => passkey.nickname, "created_at" => passkey.created_at.iso8601,
             "last_used_at" => passkey.last_used_at&.iso8601
 }
@@ -122,9 +122,19 @@ module Takeout
         end,
         "groups"          => user.groups.map(&:name),
         # The member's own requests. Not who decided: that is the approver's.
-        "access_requests" => user.access_requests.includes(:application).order(:created_at).map do |request|
+        "access_requests"    => user.access_requests.includes(:application).order(:created_at).map do |request|
           { "app" => request.application.name, "reason" => request.reason, "status" => request.status,
             "requested_at" => request.created_at.iso8601, "decided_at" => request.decided_at&.iso8601
+}
+        end,
+        "developer_apps"     => user.developer_apps.order(:created_at).map do |application|
+          { "name" => application.name, "client_id" => application.uid, "redirect_uris" => application.redirect_uri.split,
+            "scopes" => application.scopes.to_a, "created_at" => application.created_at.iso8601
+}
+        end,
+        "app_collaborations" => user.developer_app_collaborations.includes(:application).order(:invited_at).map do |collaborator|
+          { "app" => collaborator.application.name, "email" => collaborator.email, "status" => collaborator.status,
+            "invited_at" => collaborator.invited_at.iso8601, "accepted_at" => collaborator.accepted_at&.iso8601
 }
         end,
         "authorized_apps" => user.oauth_access_tokens.includes(:application).filter_map { |token| token.application&.name }.uniq,

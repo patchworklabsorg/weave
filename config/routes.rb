@@ -625,6 +625,27 @@ Rails.application.routes.draw do
   delete "/logout", to: "auth#logout", as: :logout
   get "/auth/me", to: "auth#me", as: :me
 
+  # A member's own OAuth apps, their collaborators, and the invitations to
+  # manage the apps of others (see DeveloperApps).
+  get "/developer", to: redirect("/developer/apps", status: 302)
+  namespace :developer do
+    resource :mode, only: [:update]
+    resources :apps do
+      member do
+        patch :rotate_secret
+        patch :revoke_authorizations
+        get :activity
+      end
+      resources :collaborators, only: [:create, :destroy]
+    end
+    resources :invitations, only: [] do
+      member do
+        patch :accept
+        patch :decline
+      end
+    end
+  end
+
   # Change password. Google Workspace links to /password as the SSO profile's
   # "Change password URL". /password/expired is for an AD password that
   # expired or must change, before sign-in (see ExpiredPasswordsController).

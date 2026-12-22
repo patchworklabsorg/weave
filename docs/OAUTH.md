@@ -277,6 +277,36 @@ Administrators can register OAuth applications through the admin interface:
    - **Scopes**: Requested scopes (space-separated)
    - **Confidential**: Whether the client can keep secrets secure
 
+#### Developer apps
+
+A member can make their own apps on `/developer/apps`, with no admin approval.
+They turn on developer mode there first (`users.developer_mode`).
+
+- Every such app is `third_party` (see "Trust levels"). Its developers pick
+  only `openid`, `profile` and `email`. An admin can add `slack`, `groups` and
+  `roles`. A developer can't remove those, and a forged scope is dropped.
+- The owner invites collaborators by email. The email holds no token: the
+  invited person signs in, and Weave shows the invitation if they confirmed
+  that address.
+- Collaborators change the app, regenerate the secret, revoke all
+  authorizations and read the activity log. Only the owner deletes the app and
+  picks collaborators (`DeveloperAppPolicy`).
+- When a superadmin makes the app internal, its developers can only look at it.
+- When the owner deletes their account, the collaborator who has been on the
+  app the longest becomes the owner. An app with no collaborators is deleted.
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: invite
+    pending --> accepted: accept
+    pending --> declined: decline
+    pending --> cancelled: owner cancels
+    accepted --> removed: owner removes, or the collaborator leaves
+    declined --> pending: invite again
+    cancelled --> pending: invite again
+    removed --> pending: invite again
+```
+
 ### 2. Authorization Code Flow Example
 
 ```

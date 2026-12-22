@@ -49,6 +49,14 @@ RSpec.describe "Member top bar", type: :request do
     expect(tabs).to be_empty
   end
 
+  it "shows Developer to a member with developer mode on" do
+    sign_in_via_magic_link(create(:user, :verified, developer_mode: true))
+    get developer_apps_path
+
+    expect(sections).to eq(["Home", "Account", "Developer"])
+    expect(menu_items).to eq(["Home", "Account", "Developer", "Sign out"])
+  end
+
   it "offers Stop impersonating in place of Sign out, with no admin links" do
     sign_in_via_magic_link(create(:user, :owner, :verified))
     post impersonate_admin_user_path(create(:user, :verified))

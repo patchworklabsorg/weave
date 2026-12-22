@@ -40,6 +40,7 @@ module DeletionPipeline
     "SocialProfile"             => { "user_id" => :id },
     "GuardianConsent"           => { "user_id" => :id },
     "AccessRequest"             => { "user_id" => :id },
+    "DeveloperAppCollaborator"  => { "user_id" => :id },
     "ApplicationAccessGrant"    => { "grantee_type" => "User", "grantee_id" => :id },
     "ApplicationRoleAssignment" => { "assignee_type" => "User", "assignee_id" => :id },
     "PatchRoleAssignment"       => { "assignee_type" => "User", "assignee_id" => :id }
@@ -241,6 +242,7 @@ module DeletionPipeline
         "ApplicationRoleAssignment" => user.application_role_assignments.ids,
         "PatchRoleAssignment"       => user.patch_role_assignments.ids,
         "AccessRequest"             => user.access_requests.ids,
+        "DeveloperAppCollaborator"  => user.developer_app_collaborations.ids,
         "GuardianConsent"           => GuardianConsent.where(user_id: user.id).ids
       }
     end

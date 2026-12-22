@@ -1,0 +1,30 @@
+<% content_for :title, "Activity of #{@app.name}" %>
+
+<div class="page page-narrow">
+  <header class="page-header">
+    <div class="min-w-0">
+      <p class="text-sm"><%= link_to @app.name, developer_app_path(@app), class: "link-quiet text-ink-soft break-words" %></p>
+      <h1 class="page-title">Activity</h1>
+      <p class="page-lede">The last <%= DeveloperAppActivity::LIMIT %> changes to the app and its collaborators.</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <% if @entries.any? %>
+      <div class="card-body">
+        <div class="record-list">
+          <% @entries.each do |entry| %>
+            <div class="record">
+              <div class="record-main min-w-0">
+                <p class="text-sm text-ink break-words"><strong><%= entry.actor %></strong> <%= entry.text %></p>
+                <p class="record-meta"><%= time_label(entry.at, :datetime) %></p>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% else %>
+      <%= empty_state("No activity yet", icon: :history) %>
+    <% end %>
+  </section>
+</div>

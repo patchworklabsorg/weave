@@ -1,0 +1,53 @@
+<%# Locals: url, method, cancel_path, submit, turbo. The server drops a scope
+    that is not in OauthAppScopes::DEVELOPER (see DeveloperApps). %>
+<%= form_with model: @app, scope: :app, url:, method:, local: true, data: { turbo: }, class: "card" do |form| %>
+  <div class="card-body space-y-5">
+    <%= form_errors(@app) %>
+
+    <div class="field-group">
+      <%= form.label :name, "Name", class: "field-label" %>
+      <%= form.text_field :name, class: "field", required: true, maxlength: 100 %>
+      <p class="field-hint">People see it when they sign in to your app.</p>
+    </div>
+
+    <div class="field-group">
+      <%= form.label :redirect_uri, "Redirect URIs", class: "field-label" %>
+      <%= form.text_area :redirect_uri, rows: 3, class: "field", required: true, placeholder: "https://yourapp.com/auth/callback" %>
+      <p class="field-hint">
+        One for each line. Use https, or http on <code class="code-chip">localhost</code> while you build the app.
+        A mobile app can use a scheme such as <code class="code-chip">com.example.app:/callback</code>.
+      </p>
+    </div>
+
+    <fieldset class="space-y-3">
+      <legend class="field-label">Scopes</legend>
+      <%= hidden_field_tag "app[scopes][]", "", id: nil %>
+      <% OauthAppScopes::DEVELOPER.each do |scope| %>
+        <label class="choice">
+          <%= check_box_tag "app[scopes][]", scope, @app.scopes.exists?(scope), id: "app_scope_#{scope}", class: "checkbox" %>
+          <span>
+            <%= scope %>
+            <span class="choice-hint"><%= t("developer_apps.scopes.#{scope}") %></span>
+          </span>
+        </label>
+      <% end %>
+      <% locked = @app.scopes.to_a - OauthAppScopes::DEVELOPER %>
+      <% if locked.any? %>
+        <p class="field-hint">A Weave admin added <%= locked.to_sentence %>. Only an admin can change that.</p>
+      <% end %>
+    </fieldset>
+
+    <label class="choice">
+      <%= form.check_box :confidential, class: "checkbox" %>
+      <span>
+        The app can keep a secret
+        <span class="choice-hint">Turn this off for a mobile app or an app that runs only in the browser. It then has no client secret and uses PKCE alone.</span>
+      </span>
+    </label>
+
+    <div class="form-actions">
+      <%= link_to "Cancel", cancel_path, class: "btn btn-secondary" %>
+      <%= form.submit submit, class: "btn btn-primary" %>
+    </div>
+  </div>
+<% end %>

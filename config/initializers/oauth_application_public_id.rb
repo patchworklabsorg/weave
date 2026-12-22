@@ -18,4 +18,7 @@ Rails.application.config.to_prepare do
   Doorkeeper::Application.has_one :revoker, class_name: "ApplicationRevoker", dependent: nil, inverse_of: :application
   # Pundit: Admin::OauthApplicationPolicy, not Admin::Doorkeeper::ApplicationPolicy.
   Doorkeeper::Application.define_singleton_method(:policy_class) { "OauthApplicationPolicy" }
+  # The members who manage the app, and its history (see
+  # OauthApplicationDevelopers).
+  Doorkeeper::Application.include OauthApplicationDevelopers
 end

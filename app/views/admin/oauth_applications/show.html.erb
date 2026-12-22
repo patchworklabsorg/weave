@@ -55,7 +55,12 @@
         <% end %>
         <%= dl_row("Made by") do %>
           <% if @application.third_party? %>
-            A member. It can have only these scopes: <%= OauthAppScopes::THIRD_PARTY.to_sentence %>.
+            <% if @application.owner %>
+              <%= link_to @application.owner.full_name, admin_user_path(@application.owner), class: "link" %>, a member.
+            <% else %>
+              A member.
+            <% end %>
+            It can have only these scopes: <%= OauthAppScopes::THIRD_PARTY.to_sentence %>.
           <% else %>
             A Weave admin
           <% end %>
@@ -115,35 +120,7 @@
 
         <% if @application.confidential? %>
           <%= dl_row("Client Secret") do %>
-            <% if @plaintext_secret.present? %>
-              <div class="copyable"
-                   data-controller="reveal clipboard"
-                   data-reveal-secret-value="<%= @plaintext_secret %>"
-                   data-reveal-mask-value="<%= "•" * 20 %>"
-                   data-clipboard-text-value="<%= @plaintext_secret %>">
-                <code class="code-chip" data-reveal-target="output"><%= "•" * 20 %></code>
-                <button type="button"
-                        data-action="reveal#toggle"
-                        data-reveal-target="toggle"
-                        class="btn btn-secondary btn-sm btn-icon"
-                        title="Show/Hide secret"
-                        aria-label="Show/Hide secret"
-                        aria-pressed="false">
-                  <%= icon(:eye, class: "reveal-show") %><%= icon(:eye_off, class: "reveal-hide", hidden: true) %>
-                </button>
-                <button type="button"
-                        data-action="clipboard#copy"
-                        data-clipboard-target="button"
-                        class="btn btn-secondary btn-sm btn-icon"
-                        title="Copy to clipboard"
-                        aria-label="Copy to clipboard">
-                  <%= icon(:copy, class: "copy-idle") %><%= icon(:check, class: "copy-done", hidden: true) %>
-                </button>
-              </div>
-              <p class="mt-2 text-sm text-ink-soft">Copy it now. Weave stores only a hash, so this page cannot show it again. Do not reload this page: that sends the form again.</p>
-            <% else %>
-              <p class="text-sm text-ink-soft">Hidden. Weave stores only a hash of the secret, so it cannot show it. To get a new one, regenerate it.</p>
-            <% end %>
+            <%= render "shared/client_secret", plaintext_secret: @plaintext_secret %>
           <% end %>
         <% end %>
       </dl>

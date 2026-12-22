@@ -168,6 +168,19 @@
 
   <%= render "staff_access", accesses: @staff_accesses %>
 
+  <%# Self-serve OAuth apps (see DeveloperApps). %>
+  <section class="card mt-6">
+    <div class="card-header">
+      <div class="min-w-0 flex-1">
+        <h2 class="card-title">Developer apps</h2>
+        <p class="card-lede">Make your own app that signs people in with Weave.</p>
+      </div>
+      <%= link_to developer_apps_path, class: "btn btn-secondary shrink-0" do %>
+        <%= icon(:code_xml) %>Open developer apps
+      <% end %>
+    </div>
+  </section>
+
   <%# Takeout and deletion (see Takeout and DeletionReview). %>
   <section class="card mt-6">
     <div class="card-header">
