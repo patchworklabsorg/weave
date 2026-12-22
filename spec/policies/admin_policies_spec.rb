@@ -36,6 +36,7 @@ RSpec.describe "Admin policies" do # rubocop:disable RSpec/DescribeClass
     # target tier => the tiers that may do it to another account of that tier
     {
       show?: { user: ADMINS, admin: SUPERADMINS, superadmin: [:owner], owner: [:owner] },
+      break_glass?: { user: ADMINS, admin: SUPERADMINS, superadmin: [:owner], owner: [:owner] },
       manage?: { user: ADMINS, admin: SUPERADMINS, superadmin: [:owner], owner: [] },
       impersonate?: { user: SUPERADMINS, admin: [], superadmin: [], owner: [] },
       regen_pid?: { user: [:owner], admin: [:owner], superadmin: [:owner], owner: [] }
