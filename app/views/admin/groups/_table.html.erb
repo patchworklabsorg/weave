@@ -1,0 +1,31 @@
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Slug</th>
+        <th scope="col">Type</th>
+        <th scope="col">Purpose</th>
+        <th scope="col" class="num">Members</th>
+        <th scope="col">Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% groups.each do |group| %>
+        <tr>
+          <td>
+            <%= link_to group.name, admin_group_path(group), class: "link-quiet font-medium", data: { row_link: true } %>
+            <% if group.description.present? %>
+              <span class="table-sub"><%= group.description %></span>
+            <% end %>
+          </td>
+          <td class="mono"><%= group.slug %></td>
+          <td><%= render "kind_badge", group: group %></td>
+          <td><%= render "purpose_badge", group: group %></td>
+          <td class="num"><%= @member_counts.fetch(group.id, 0) %></td>
+          <td class="whitespace-nowrap text-ink-soft"><%= time_label(group.created_at, :relative) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

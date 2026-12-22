@@ -33,7 +33,7 @@ flowchart BT
 - A chain has at most 6 groups (`GroupGraph::MAX_LEVELS`), and a group is never inside itself.
 - A deleted group leaves the graph. Its nestings go too, and a recovered group does not get them back.
 
-Change it on the page of a group, under "Groups inside this group" (`GroupNestingPolicy`):
+Change it on the page of the outer group, under "Groups inside this group" (`GroupNestingPolicy`). The page of the inner group lists the groups it is in under "Gets access from":
 
 - A superadmin puts any group inside any other that the rules allow, at `/admin/groups`.
 - A manager does it between teams at `/groups`. They must manage the parent, the child and every group inside the child. They can't change what is directly inside an access group, or inside a team that holds a grant on another group. But when their team is inside an access group, a team that they put in it gets that access too.

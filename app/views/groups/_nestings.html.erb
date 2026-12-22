@@ -1,7 +1,37 @@
 <%# Groups inside @group and the groups it is inside. Locals:
     show_url: a lambda from a group to its page, or nil for no link.
     nestings_url / nesting_url: where the forms go. See ShowsGroupNestings. %>
-<% if @child_nestings.any? || @parent_nestings.any? || @child_candidates.any? %>
+<% if @parent_nestings.any? %>
+  <section id="parents" class="card mb-6">
+    <div class="card-header">
+      <div class="min-w-0 flex-1">
+        <h2 class="card-title">Gets access from</h2>
+        <p class="card-lede">Members of <%= @group.name %> also count as members of these groups.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <ul class="space-y-1 text-sm">
+        <% @parent_nestings.map(&:parent_group).each do |parent| %>
+          <li>
+            <% if (url = show_url.call(parent)) %>
+              <%= link_to parent.name, url, class: "link" %>
+            <% else %>
+              <%= parent.name %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% limited = @group.ancestors.select(&:direct_members_only_note?) %>
+      <% if limited.any? %>
+        <p class="mt-2 text-sm text-ink-soft">
+          The onboarding waivers and patch roles of <%= limited.map(&:name).to_sentence %> do not reach the members of <%= @group.name %>.
+        </p>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<% if @child_nestings.any? || @child_candidates.any? %>
   <section id="nestings" class="card mb-6">
     <div class="card-header">
       <div class="min-w-0 flex-1">
@@ -59,29 +89,6 @@
           </div>
           <%= form.submit "Put inside", class: "btn btn-secondary" %>
         <% end %>
-      <% end %>
-
-      <% if @parent_nestings.any? %>
-        <div>
-          <h3 class="section-title">This group is inside</h3>
-          <ul class="mt-2 space-y-1 text-sm">
-            <% @parent_nestings.map(&:parent_group).each do |parent| %>
-              <li>
-                <% if (url = show_url.call(parent)) %>
-                  <%= link_to parent.name, url, class: "link" %>
-                <% else %>
-                  <%= parent.name %>
-                <% end %>
-              </li>
-            <% end %>
-          </ul>
-          <% limited = @group.ancestors.select(&:direct_members_only_note?) %>
-          <% if limited.any? %>
-            <p class="mt-2 text-sm text-ink-soft">
-              The onboarding waivers and patch roles of <%= limited.map(&:name).to_sentence %> do not reach the members of <%= @group.name %>.
-            </p>
-          <% end %>
-        </div>
       <% end %>
     </div>
   </section>

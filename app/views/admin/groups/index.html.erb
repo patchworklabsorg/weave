@@ -1,64 +1,47 @@
 <% content_for :title, "Groups" %>
 
-<%= page_header("Groups", lede: "Sets of users. Groups will control who can use each OAuth app.") do %>
+<%= page_header("Groups", lede: "Sets of users. Access groups decide who can use each app.") do %>
   <%= admin_tool Group, :create? do %>
     <%= link_to new_admin_group_path, class: "btn btn-primary" do %><%= icon(:plus) %>New group<% end %>
   <% end %>
 <% end %>
 
-<div class="card card-flush">
-  <div class="card-header">
-    <h2 class="card-title">All groups</h2>
-    <%= render "shared/search_form", url: admin_groups_path, frame: "groups_table", placeholder: "Search groups" %>
-  </div>
+<div class="mb-6">
+  <%= render "shared/search_form", url: admin_groups_path, frame: "groups_table", placeholder: "Search groups" %>
+</div>
 
-  <%= turbo_frame_tag "groups_table", target: "_top" do %>
-    <% if params[:search].present? %>
-      <p class="px-5 py-3 text-sm text-ink-soft border-b border-hairline">
-        <%= pluralize(@groups.size, "group") %> <%= @groups.size == 1 ? "matches" : "match" %> “<%= params[:search] %>”
-      </p>
+<%= turbo_frame_tag "groups_table", target: "_top" do %>
+  <% if params[:search].present? %>
+    <div class="card card-flush">
+      <% if @groups.any? %>
+        <p class="px-5 py-3 text-sm text-ink-soft border-b border-hairline">
+          <%= pluralize(@groups.size, "group") %> <%= @groups.size == 1 ? "matches" : "match" %> “<%= params[:search] %>”
+        </p>
+        <%= render "table", groups: @groups %>
+      <% else %>
+        <%= empty_state("No groups match “#{params[:search]}”", body: "Search by name, slug or description.", icon: :search) %>
+      <% end %>
+    </div>
+  <% elsif @sections.any? %>
+    <% @sections.each do |section| %>
+      <details class="card card-flush mb-4" <%= "open" unless section.folded %>>
+        <summary class="card-header">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 class="card-title"><%= section.title %></h2>
+            <%= badge(pluralize(section.groups.size, "group")) %>
+          </div>
+          <%= icon(:chevron_down, class: "text-ink-faint") %>
+        </summary>
+        <%= render "table", groups: section.groups %>
+      </details>
     <% end %>
-
-    <% if @groups.any? %>
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Slug</th>
-              <th scope="col">Type</th>
-              <th scope="col">Purpose</th>
-              <th scope="col" class="num">Members</th>
-              <th scope="col">Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% @groups.each do |group| %>
-              <tr>
-                <td>
-                  <%= link_to group.name, admin_group_path(group), class: "link-quiet font-medium", data: { row_link: true } %>
-                  <% if group.description.present? %>
-                    <span class="table-sub"><%= group.description %></span>
-                  <% end %>
-                </td>
-                <td class="mono"><%= group.slug %></td>
-                <td><%= render "kind_badge", group: group %></td>
-                <td><%= render "purpose_badge", group: group %></td>
-                <td class="num"><%= @member_counts.fetch(group.id, 0) %></td>
-                <td class="whitespace-nowrap text-ink-soft"><%= time_label(group.created_at, :relative) %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
-    <% elsif params[:search].present? %>
-      <%= empty_state("No groups match “#{params[:search]}”", body: "Search by name, slug or description.", icon: :search) %>
-    <% else %>
+  <% else %>
+    <div class="card card-flush">
       <%= empty_state("No groups yet", body: "Create a group to give a set of users access to an app.", icon: :users) do %>
         <%= admin_tool Group, :create? do %>
           <%= link_to new_admin_group_path, class: "btn btn-secondary" do %><%= icon(:plus) %>New group<% end %>
         <% end %>
       <% end %>
-    <% end %>
+    </div>
   <% end %>
-</div>
+<% end %>
