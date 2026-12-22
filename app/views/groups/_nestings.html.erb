@@ -24,10 +24,11 @@
                 <% end %>
                 <%= render "admin/groups/purpose_badge", group: child %>
               </div>
-              <% if policy(nesting).destroy? %>
+              <% if @may_change_nestings && policy(nesting).destroy? %>
                 <div class="record-actions flex-wrap">
                   <% if @move_targets.fetch(nesting).any? %>
-                    <%= form_with url: nesting_url.call(nesting), method: :patch, class: "flex items-center gap-2" do |form| %>
+                    <%= form_with url: nesting_url.call(nesting), method: :patch, class: "flex items-center gap-2",
+                          data: { turbo_confirm: "Move #{child.name} out of #{@group.name}? Its members may lose or get access to apps." } do |form| %>
                       <%= form.label :parent_id, "Move #{child.name} to", class: "sr-only", for: "move_#{nesting.public_id}" %>
                       <%= form.select :parent_id, @move_targets.fetch(nesting).map { |parent| [parent.name, parent.public_id] },
                           { include_blank: "Move to…" }, required: true, id: "move_#{nesting.public_id}", class: "field field-sm w-40" %>

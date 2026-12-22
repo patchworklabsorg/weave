@@ -14,7 +14,7 @@ class GroupNestingsController < ApplicationController
   def refuse_while_impersonating
     return unless impersonating?
 
-    redirect_to group_path(@group), alert: "You can't change groups while impersonating a user."
+    redirect_to group_path(params[:group_id]), alert: "You can't change groups while impersonating a user."
   end
 
 end

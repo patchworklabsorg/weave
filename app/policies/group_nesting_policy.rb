@@ -5,7 +5,9 @@
 #
 # A superadmin does it anywhere. A group manager does it between teams only:
 # they must manage the parent, the child and every group inside the child.
-# What is inside an access group is for superadmins alone.
+# What is directly inside an access group is for superadmins alone. A manager's
+# team can be inside an access group, and then a team they put in it gets that
+# access too. They could already add the same people to their team one by one.
 #
 # New nestings wait for the group_nesting flag. A superadmin can always take a
 # group out, so turning the flag off never leaves someone stuck inside.

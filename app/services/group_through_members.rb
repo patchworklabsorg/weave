@@ -30,7 +30,9 @@ class GroupThroughMembers
 
   private
 
-  def memberships = @group.effective_memberships.where(direct: false)
+  # The `direct` column stays true until an expired membership is removed, so
+  # this asks the memberships.
+  def memberships = @group.effective_memberships.active.where.not(user_id: @group.memberships.active.select(:user_id))
 
   # The shortest way up from each group inside this one, by group id.
   def ways

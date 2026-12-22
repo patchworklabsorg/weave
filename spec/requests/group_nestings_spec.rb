@@ -5,7 +5,6 @@ require "rails_helper"
 # Groups inside groups, from the admin panel (superadmins) and from the group
 # pages (managers, between their own teams). See GroupNestingPolicy.
 RSpec.describe "Group nestings", type: :request do
-  let(:superadmin) { create(:user, :superadmin, :verified) }
   let(:manager) { create(:user, :verified) }
   let(:designer) { create(:user, :verified, :accepted_code_of_conduct) }
   let(:design) { create(:group, :team, name: "Design") }
@@ -14,12 +13,14 @@ RSpec.describe "Group nestings", type: :request do
 
   def nest(child, parent) = GroupNesting.create!(child_group: child, parent_group: parent)
 
+  def sign_in_superadmin = sign_in_via_magic_link(create(:user, :superadmin, :verified))
+
   def manage(*groups) = groups.each { |group| create(:group_membership, group:, user: manager, role: "manager") }
 
   before { Flipper.enable(:group_nesting) }
 
   describe "as a superadmin" do
-    before { sign_in_via_magic_link(superadmin) }
+    before { sign_in_superadmin }
 
     it "puts a group inside another, moves it and takes it out" do
       brand = create(:group, :team, name: "Brand")
@@ -27,7 +28,7 @@ RSpec.describe "Group nestings", type: :request do
       post admin_group_nestings_path(product), params: { child_id: design.public_id }
       expect(response).to redirect_to(admin_group_path(product, anchor: "nestings"))
       nesting = GroupNesting.sole
-      expect(nesting).to have_attributes(child_group: design, parent_group: product, created_by: superadmin)
+      expect(nesting).to have_attributes(child_group: design, parent_group: product, created_by: have_attributes(superadmin?: true))
 
       patch admin_group_nesting_path(product, nesting), params: { parent_id: brand.public_id }
       expect(design.parent_groups).to contain_exactly(brand)
@@ -51,6 +52,26 @@ RSpec.describe "Group nestings", type: :request do
       post admin_group_nestings_path(design), params: { child_id: product.public_id }
 
       expect(flash[:alert]).to eq("A group can't be inside itself.")
+    end
+
+    it "changes nothing when the group was already moved or taken out" do
+      nesting = nest(design, product)
+      nesting.destroy!
+
+      patch admin_group_nesting_path(product, nesting), params: { parent_id: create(:group, :team).public_id }
+
+      expect(response).to have_http_status(:not_found)
+      expect(GroupNesting.count).to eq(0)
+    end
+
+    it "lists a person whose own membership ended but who is in through another group" do
+      nest(design, product)
+      create(:group_membership, group: design, user: designer)
+      create(:group_membership, group: product, user: designer).update_column(:expires_at, 1.minute.ago) # rubocop:disable Rails/SkipsModelValidations
+
+      get admin_group_path(product)
+
+      expect(response.body).to include("Through other groups", designer.email)
     end
 
     it "adds nothing with the flag off, but still takes a group out" do
@@ -79,8 +100,13 @@ RSpec.describe "Group nestings", type: :request do
     end
   end
 
-  it "is closed to a plain admin" do
-    sign_in_via_magic_link(create(:user, :admin, :verified))
+  it "is closed to a plain admin, who sees no controls on the admin page even for their own teams" do
+    manager.update!(role: "admin")
+    manage(design, product)
+    sign_in_via_magic_link(manager)
+
+    get admin_group_path(product)
+    expect(response.body).not_to include("Put inside")
 
     post admin_group_nestings_path(product), params: { child_id: design.public_id }
 
@@ -112,6 +138,39 @@ RSpec.describe "Group nestings", type: :request do
       expect { post group_nestings_path(product), params: { child_id: design.public_id } }.not_to change(GroupNesting, :count)
     end
 
+    it "moves their team and takes it out" do
+      brand = create(:group, :team, name: "Brand")
+      manage(design, product, brand)
+
+      patch group_nesting_path(product, nest(design, product)), params: { parent_id: brand.public_id }
+      expect(design.parent_groups).to contain_exactly(brand)
+
+      delete group_nesting_path(brand, GroupNesting.sole)
+      expect(GroupNesting.count).to eq(0)
+    end
+
+    it "changes nothing with the flag off" do
+      manage(design, product)
+      nesting = nest(design, product)
+      Flipper.disable(:group_nesting)
+
+      post group_nestings_path(design), params: { child_id: create(:group, :team).public_id }
+      patch group_nesting_path(product, nesting), params: { parent_id: design.public_id }
+      delete group_nesting_path(product, nesting)
+
+      expect(GroupNesting.sole).to eq(nesting)
+    end
+
+    it "can't take out a team that holds a group they don't manage" do
+      manage(design, product)
+      nesting = nest(design, product)
+      nest(create(:group, :team), design)
+
+      delete group_nesting_path(product, nesting)
+
+      expect(GroupNesting.exists?(nesting.id)).to be(true)
+    end
+
     it "never changes what is inside an access group" do
       manage(design, figma)
       expect { post group_nestings_path(figma), params: { child_id: design.public_id } }.not_to change(GroupNesting, :count)
@@ -131,6 +190,17 @@ RSpec.describe "Group nestings", type: :request do
     end
   end
 
+  it "is closed to an admin who impersonates a manager" do
+    manage(design, product)
+    sign_in_superadmin
+    post impersonate_admin_user_path(manager)
+
+    post group_nestings_path(product), params: { child_id: design.public_id }
+
+    expect(flash[:alert]).to eq("You can't change groups while impersonating a user.")
+    expect(GroupNesting.count).to eq(0)
+  end
+
   # CUJ 2 of docs/designs/nested-groups.md.
   it "keeps app sessions through a reorg that keeps the access" do
     app = create(:oauth_application, access_policy: "restricted")
@@ -140,7 +210,7 @@ RSpec.describe "Group nestings", type: :request do
     nest(product, figma)
     nest(brand, figma)
     create(:group_membership, group: design, user: designer)
-    sign_in_via_magic_link(superadmin)
+    sign_in_superadmin
 
     expect { patch admin_group_nesting_path(product, nesting), params: { parent_id: brand.public_id } }
       .not_to have_enqueued_job(RevokeLostAppAccessJob).with(user_id: designer.id)
