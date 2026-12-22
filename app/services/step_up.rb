@@ -22,6 +22,8 @@ module StepUp
                return_to: "/profile/passkeys", done: "Thanks, we know it's you. Choose Remove again to remove the passkey."),
     Action.new(key: "add_totp", purpose: "set up an authenticator app", email_fallback: false,
                return_to: "/profile/two_factor", done: "Thanks, we know it's you. You can now set up your app."),
+    Action.new(key: "new_backup_codes", purpose: "make new backup codes", email_fallback: false,
+               return_to: "/profile/two_factor", done: "Thanks, we know it's you. Choose Make new codes again."),
     Action.new(key: "email_change", purpose: "change your email addresses", email_fallback: false,
                return_to: "/profile/edit", done: "Thanks, we know it's you. You can now change your email addresses."),
     Action.new(key: "oidc_reauth", purpose: "continue signing in", email_fallback: true,
@@ -34,11 +36,13 @@ module StepUp
     def fetch(key) = ACTIONS.fetch(key.to_s)
 
     # What the member can use for this action. :code is a code from the
-    # authenticator app or a backup code. Never empty: a member with no working
-    # passkey and no app has nothing stronger than email, so email is allowed.
+    # authenticator app or a backup code. An admin with only a passkey has
+    # backup codes too (User#needs_second_factor?). Never empty: a member with
+    # no working passkey and no app has nothing stronger than email, so email
+    # is allowed.
     def methods_for(user, action)
       passkey = user.passkeys.active.exists?
-      two_factor = user.two_factor_on?
+      two_factor = user.needs_second_factor?
       email = !two_factor && (action.email_fallback || !passkey)
       [(:passkey if passkey), (:code if two_factor), (:email if email)].compact
     end

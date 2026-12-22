@@ -6,11 +6,13 @@ RSpec.describe "Required two-factor sign-in", type: :request do
   let(:admin) { create(:user, :admin, :verified) }
 
   def set_up_app(user)
+    step_up_session(user, :add_totp)
     post totp_path
     patch totp_path, params: { otp_code: app_code(user) }
   end
 
   def add_passkey(client = fake_passkey_client)
+    step_up_session(admin, :add_passkey)
     post options_passkeys_path, as: :json
     credential = client.create(challenge: response.parsed_body.fetch("challenge"), user_verified: true)
     post passkeys_path, params: { credential: credential.to_json }
@@ -81,6 +83,18 @@ RSpec.describe "Required two-factor sign-in", type: :request do
       expect(session[:user_id]).to be_nil
     end
 
+    it "lets them confirm with an emailed code, which the setup needs" do
+      post totp_path
+      follow_redirect!
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Email me a code")
+
+      code = admin.user_sessions.sole.issue_step_up_code!(action: "add_totp")
+      post verify_code_step_up_path, params: { action_type: "add_totp", return_to: two_factor_path, otp: code }
+      post totp_path
+      expect(response).to redirect_to(totp_path)
+    end
+
     it "opens the page they asked for after an app is set up" do
       get "/admin/users"
       set_up_app(admin)
@@ -144,6 +158,7 @@ RSpec.describe "Required two-factor sign-in", type: :request do
 
       post login_attempt_path(LoginAttempt.last), params: { otp_code: code }
       expect(session[:user_id]).to eq(admin.id)
+      expect(StepUp.methods_for(admin, StepUp.find(:add_passkey))).to eq([:passkey, :code])
     end
 
     it "does not take a code from an app that was never verified" do
@@ -177,11 +192,16 @@ RSpec.describe "Required two-factor sign-in", type: :request do
       post passkey_sign_in_options_path, as: :json
       post passkey_sign_in_path, params: { credential: passkey_assertion(client, response.parsed_body.fetch("challenge"), user: admin) }
 
+      step_up_session(admin, :remove_passkey)
       expect { delete passkey_path(admin.passkeys.sole) }.not_to change(User::Passkey, :count)
+      post backup_codes_path
+      expect(response).to redirect_to(step_up_path(action_type: :new_backup_codes, return_to: two_factor_path))
+      step_up_session(admin, :new_backup_codes)
       post backup_codes_path
       expect(admin.backup_codes.pending.count).to eq(10)
 
       add_authenticator_app(admin)
+      step_up_session(admin, :remove_passkey)
       expect { delete passkey_path(admin.passkeys.sole) }.to change(User::Passkey, :count).by(-1)
     end
   end

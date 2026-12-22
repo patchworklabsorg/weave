@@ -54,7 +54,7 @@ An email link and a password together are still one factor.
 - The session gets a new id when it gets its second factor from a setup, so a copy of the old cookie does not work.
 - The secret is encrypted with Lockbox. Backup codes are bcrypt digests. Neither goes to PaperTrail, the takeout or the logs.
 - To add an app, the member confirms who they are first ([STEP_UP.md](STEP_UP.md)). The app and the backup codes can then confirm other sensitive actions.
-- To turn the app off or make new backup codes, the member enters a current code. Someone with only a passkey has no code, so new backup codes do not ask for one.
+- To turn the app off or make new backup codes, the member enters a current code. Someone with only a passkey confirms with a step-up instead.
 - New backup codes work only after the member confirms that they saved them. The old ones work until then.
 - The member gets an email on every change, and each time a backup code is used.
 - An admin cannot change these settings while impersonating a member.
