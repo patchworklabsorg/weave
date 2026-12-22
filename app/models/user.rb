@@ -537,9 +537,20 @@ class User < ApplicationRecord
     !locked? && status.to_s == "active"
   end
 
-  # Whether an email link or a password needs a second factor to sign in (see
-  # LoginAttempt and SessionAuthenticator).
+  # Roles that act on other people's data or money, below the admin tier.
+  TWO_FACTOR_ROLES = %w[verifier identity_lead key_holder board patch_lead].freeze
+
   def two_factor_on? = User::Totp.verified.exists?(user_id: id)
+
+  # Whether this account must have two-factor sign-in: every admin, and every
+  # holder of a role above. Optional for everyone else (docs/TWO_FACTOR.md).
+  def two_factor_required? = admin? || role_keys.intersect?(TWO_FACTOR_ROLES)
+
+  # Whether an email link or a password needs a second factor to sign in (see
+  # LoginAttempt and SessionAuthenticator). When two-factor is required, a
+  # passkey is enough to ask for it. A compromised one counts too, so that a
+  # copied key does not turn the second step off.
+  def needs_second_factor? = two_factor_on? || (two_factor_required? && passkeys.exists?)
 
   # The WebAuthn user handle that this user's passkeys carry. It is random so
   # that a passkey does not hold the email or the database id, and it is made

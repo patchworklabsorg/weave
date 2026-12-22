@@ -66,7 +66,7 @@ module CompletesLogin
     cookies.delete(ATTEMPT_COOKIE)
     LinkDirectoryAccountJob.perform_later(user.id) if DirectoryPasswords.enabled? && !DirectoryPasswords.linked?(user)
 
-    destination = post_login_destination
+    destination = take_destination || root_path
 
     respond_to do |format|
       format.html { redirect_to destination, notice: "Signed in." }
@@ -97,29 +97,6 @@ module CompletesLogin
       fingerprint: params[:fingerprint].to_s.first(255).presence,
       timezone: params[:timezone].to_s.first(64).presence
     }
-  end
-
-  # Resume an authorize request that sent the user here to sign in, rather than
-  # dropping them on the dashboard. This matters most for magic links: signing in
-  # means leaving for an email client and coming back on a fresh request, so
-  # without this the client that started the flow waits for a callback that never
-  # arrives.
-  #
-  # The value comes out of the session and goes straight into redirect_to, so
-  # only a local /oauth/authorize path is honoured — anything else is discarded
-  # rather than turned into an open redirect.
-  #
-  # Otherwise, return to the protected page that asked for the sign-in (see
-  # ReturnAfterSignIn). Both keys are taken out, so neither one outlives this
-  # sign-in.
-  def post_login_destination
-    oauth_return_to = session.delete(:oauth_return_to).to_s
-    return_to = take_return_path
-    # This sign-in answers prompt=login and max_age. They stay in the stored
-    # path until now, so a browser that was already signed in is still asked.
-    return OidcReauthentication.satisfied_path(oauth_return_to) if oauth_return_to.start_with?("/oauth/authorize")
-
-    return_to || root_path
   end
 
 end

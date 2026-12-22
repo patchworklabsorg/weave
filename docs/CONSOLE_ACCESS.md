@@ -33,7 +33,7 @@ sequenceDiagram
 
 ## Rules
 
-- Any admin can sign in a console, for themselves only. An admin who impersonates a member cannot.
+- Any admin with two-factor sign-in can sign in a console, for themselves only. An admin who impersonates a member cannot.
 - A code expires after 10 minutes. One confirmation opens one console. A console must claim a confirmation within 10 minutes.
 - Weave records the IP address of the confirmation.
 - When the console opens, it checks again that the person is an admin.
@@ -68,7 +68,7 @@ A migration that changes an audit table fails as `weave_app`, because it does no
 ## Limits
 
 - The sign-in proves who signed in, not who types. Enter only the code of a console that you started.
-- A person with a shell on the host can still run `psql` as `weave` in the db container, or `bin/rails runner`. Do not use them to read or change member data.
+- A person with a shell on the host can still run `psql` as `weave` in the db container, or `bin/rails runner`. Do not use them to read or change member data. The one exception is the two-factor reset when no admin can sign in (see [TWO_FACTOR.md](TWO_FACTOR.md)).
 - From a console, a person can still write SQL that confirms a new request under another admin's name, because the web app and the console use the same database role. The SQL that does this is recorded in that person's own console session, under their own name, and they cannot remove it.
 
 ## Code

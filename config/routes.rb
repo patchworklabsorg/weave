@@ -353,6 +353,7 @@
 #                              admin_audits1984        /admin/console                                                                                    Audits1984::Engine
 #                                                      /admin/flipper                                                                                    Flipper::UI
 #                                  admin_blazer        /admin/blazer                                                                                     Blazer::Engine
+#                                               GET    /admin(/*path)(.:format)                                                                          two_factor#required
 #                                         admin GET    /admin(.:format)                                                                                  redirect(301, /login)
 #                                               GET    /admin/*path(.:format)                                                                            redirect(301, /login)
 #                             letter_opener_web        /letter_opener                                                                                    LetterOpenerWeb::Engine
@@ -1053,6 +1054,11 @@ Rails.application.routes.draw do
       # SQL on the whole database, so superadmins only.
       mount Blazer::Engine, at: "/blazer", constraints: AdminConstraint.new(:blazer?)
     end
+  end
+
+  # An admin who must set up two-factor sign-in first
+  constraints AdminConstraint.new(setup_due: true) do
+    get "admin(/*path)", to: "two_factor#required", as: nil
   end
 
   # Fallback redirect if adminconstraint fails

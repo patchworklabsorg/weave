@@ -16,24 +16,32 @@ async (page) => {
     widths: [1280, 390],
     schemes: ['light', 'dark'],
     // One entry per signed-in viewer. Tokens come from sign_in_links.rb and
-    // work once each.
+    // work once each. An admin also needs `code`, the backup code that
+    // sign_in_links.rb prints after the link.
     viewers: [
       { token: 'TOKEN', shots: [{ name: '1-example', path: '/profile' }] },
     ],
   };
 
-  const signIn = async (token) => {
+  const signIn = async ({ token, code }) => {
     await page.context().clearCookies();
     await page.goto(CONFIG.base + '/auth/magic_link/' + token);
     await Promise.all([
       page.waitForNavigation(),
       page.getByRole('button', { name: 'Sign in', exact: true }).click(),
     ]);
+    if (!page.url().includes('/login/attempts/')) return;
+    await page.getByText('Use a backup code').click();
+    await page.getByLabel('Backup code').fill(code);
+    await Promise.all([
+      page.waitForNavigation(),
+      page.getByRole('button', { name: 'Sign in with a backup code' }).click(),
+    ]);
   };
 
   const results = [];
   for (const viewer of CONFIG.viewers) {
-    await signIn(viewer.token);
+    await signIn(viewer);
     for (const shot of viewer.shots) {
       for (const scheme of CONFIG.schemes) {
         await page.emulateMedia({ colorScheme: scheme });

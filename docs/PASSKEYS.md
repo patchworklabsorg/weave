@@ -1,6 +1,6 @@
 # Passkeys
 
-Members can sign in with a passkey instead of an email link. A passkey is a WebAuthn credential that a device or a password manager keeps. Email links continue to work, so a member who loses a passkey can still sign in.
+Members can sign in with a passkey instead of an email link. A passkey is a WebAuthn credential that a device or a password manager keeps. Email links continue to work, so a member who loses a passkey can still sign in. Admins and some roles are different: for them a passkey is the second factor, and an email link alone is not enough (see [TWO_FACTOR.md](TWO_FACTOR.md)).
 
 ## Availability
 
@@ -41,6 +41,7 @@ A passkey sign-in ends in the same `complete_login` as a magic link: the session
 - A locked, suspended or deactivated account cannot sign in with a passkey.
 - Adding or removing a passkey needs a step-up (`docs/STEP_UP.md`). When the account has a working passkey, an emailed code cannot give it.
 - An admin cannot add or remove passkeys while impersonating a member.
+- An account that must have two-factor sign-in cannot remove its last passkey while it has no authenticator app.
 - The member gets an email when a passkey is added or removed.
 - `Rack::Attack` limits passkey requests to 20 a minute for each IP.
 

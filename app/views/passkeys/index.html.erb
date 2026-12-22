@@ -9,7 +9,7 @@
         <h2 class="card-title">Add a passkey</h2>
         <p class="card-lede">
           Your device or password manager keeps the passkey. You can add one for each device you use.
-          Email links still work if you lose a passkey.
+          <%= current_user.two_factor_required? || current_user.two_factor_on? ? "Keep your backup codes: an email link alone does not sign you in." : "Email links still work if you lose a passkey." %>
         </p>
       </div>
     </div>

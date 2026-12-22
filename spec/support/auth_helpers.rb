@@ -13,9 +13,14 @@ end
 # GET only renders the confirmation screen — so this issues a link and submits
 # it the way the button does.
 module RequestAuthHelpers
-  def sign_in_via_magic_link(user)
+  #
+  # Admins and some roles must have two-factor sign-in. For one with no app or
+  # passkey this marks the session as if they had done the setup. Pass
+  # two_factor: false to stop before it.
+  def sign_in_via_magic_link(user, two_factor: true)
     link = User::MagicLink.issue!(user)
     post confirm_magic_link_path(token: link.token)
+    TwoFactorHelpers.finish_sign_in(user) if two_factor
     link
   end
 end
@@ -29,6 +34,7 @@ module FeatureAuthHelpers
     link = User::MagicLink.issue!(user)
     visit magic_link_login_path(token: link.token)
     click_button "Sign in"
+    TwoFactorHelpers.finish_sign_in(user)
   end
 end
 

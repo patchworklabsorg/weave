@@ -7,6 +7,7 @@
 # admin impersonates the member, and the member gets an email each time.
 class PasskeysController < ApplicationController
   include PasskeyChallenges
+  include ShowsBackupCodes
 
   REGISTRATION_ERRORS = {
     expired: "The passkey request timed out. Try again.",
@@ -31,14 +32,22 @@ class PasskeysController < ApplicationController
 
   # Step two: the new credential, signed with the challenge from step one.
   def create
-    passkey = PasskeyAuthentication.register!(
-      current_user,
-      credential: params[:credential].to_s,
-      challenge: take_passkey_challenge(:registration),
-      nickname: params[:nickname]
-    )
+    challenge = take_passkey_challenge(:registration)
+    setup_due = current_user_session.two_factor_setup_due?
+    # One transaction: for an account that needs two-factor sign-in, the
+    # passkey ends every session that has one factor.
+    passkey, codes = User::Passkey.transaction do
+      added = PasskeyAuthentication.register!(
+        current_user, credential: params[:credential].to_s, challenge:, nickname: params[:nickname]
+      )
+      [added, TwoFactor.passkey_added!(current_user, current_session: current_user_session)]
+    end
+    rotate_session
     UserMailer.passkey_added(passkey).deliver_later
-    redirect_to passkeys_path, notice: "Passkey added. You can use it the next time you sign in."
+    return show_backup_codes(codes) if codes
+
+    next_path = take_destination if setup_due
+    redirect_to next_path || passkeys_path, notice: "Passkey added. You can use it the next time you sign in."
   rescue PasskeyAuthentication::Failure => e
     redirect_to passkeys_path, alert: REGISTRATION_ERRORS.fetch(e.reason, REGISTRATION_ERRORS[:invalid])
   end
@@ -50,6 +59,11 @@ class PasskeysController < ApplicationController
       return
     end
 
+    unless TwoFactor.may_remove_passkey?(passkey)
+      redirect_to passkeys_path, alert: "Your account needs two-factor sign-in. Add another passkey or an authenticator app before you remove this one."
+      return
+    end
+
     passkey.destroy!
     consume_step_up!
     UserMailer.passkey_removed(current_user, passkey.display_name).deliver_later
@@ -57,6 +71,8 @@ class PasskeysController < ApplicationController
   end
 
   private
+
+  def two_factor_setup_page? = true
 
   def refuse_while_impersonating
     return unless impersonating?

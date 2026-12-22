@@ -3,6 +3,18 @@
 <div class="page page-narrow space-y-6">
   <%= page_header("Two-factor sign-in", lede: "Ask for a code from your phone after your email link or password.") %>
 
+  <% if @setup_due %>
+    <div class="callout callout-warning">
+      <%= icon(:triangle_alert, size: 18) %>
+      <div class="callout-body">
+        <p>
+          Your role needs two-factor sign-in. Set up an app here, or
+          <%= link_to "add a passkey", passkeys_path, class: "link" %>. Then you can use the rest of Weave.
+        </p>
+      </div>
+    </div>
+  <% end %>
+
   <section class="card">
     <div class="card-header">
       <div>
@@ -22,9 +34,13 @@
     <div class="card-body">
       <% if impersonating? %>
         <p class="text-sm text-ink-faint">You can't change two-factor sign-in while impersonating a user.</p>
+      <% elsif @totp && !@may_turn_off %>
+        <p class="text-sm text-ink-soft">
+          Your role needs two-factor sign-in. To turn off this app, <%= link_to "add a passkey", passkeys_path, class: "link" %> first.
+        </p>
       <% elsif @totp %>
         <%= form_with url: totp_path, method: :delete, class: "space-y-4",
-              data: { turbo_confirm: "Turn off two-factor sign-in? Your backup codes stop working too." } do %>
+              data: { turbo_confirm: ("Turn off your authenticator app?" + (" Your backup codes stop working too." unless current_user.two_factor_required?).to_s) } do %>
           <%= render "code_field", id: "turn_off_code" %>
           <div class="form-actions">
             <%= submit_tag "Turn off", class: "btn btn-danger" %>
@@ -38,13 +54,14 @@
     </div>
   </section>
 
-  <% if @totp %>
+  <% if @second_step_on %>
     <section class="card">
       <div class="card-header">
         <div>
           <h2 class="card-title">Backup codes</h2>
           <p class="card-lede">
-            You have <%= pluralize(@backup_codes_left, "backup code") %> left. Each one signs you in once if you lose your app.
+            You have <%= pluralize(@backup_codes_left, "backup code") %> left. Each one signs you in once if you lose your app or passkey.
+            <%= "Make a set now, so that a lost device does not lock you out." if @backup_codes_left.zero? %>
           </p>
         </div>
       </div>
@@ -52,7 +69,7 @@
         <div class="card-body">
           <%= form_with url: backup_codes_path, method: :post, class: "space-y-4",
                 data: { turbo: false, controller: "submit-once", action: "submit-once#submit" } do %>
-            <%= render "code_field", id: "new_codes_code" %>
+            <%= render "code_field", id: "new_codes_code" if @totp %>
             <div class="form-actions">
               <%= submit_tag "Make new codes", class: "btn btn-secondary" %>
             </div>

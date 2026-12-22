@@ -76,9 +76,10 @@ class UserMailer < ApplicationMailer
 
   TWO_FACTOR_CHANGES = {
     "app_added"             => { subject: "Two-factor sign-in is on", text: "An authenticator app was added to your Patchwork Labs account. From now on, Weave asks for a code when you sign in without a passkey." },
-    "app_removed"           => { subject: "Two-factor sign-in is off", text: "The authenticator app was removed from your Patchwork Labs account. An email link signs in to your account without a code again." },
+    "app_removed"           => { subject: "Your authenticator app was removed", text: "The authenticator app was removed from your Patchwork Labs account. An email link signs in to your account without a code again, unless your role needs two-factor sign-in." },
     "backup_codes_replaced" => { subject: "Your backup codes were replaced", text: "New backup codes were made for your Patchwork Labs account. The old codes no longer work." },
-    "backup_code_used"      => { subject: "A backup code was used", text: "One of the backup codes of your Patchwork Labs account was used. It can't be used again." }
+    "backup_code_used"      => { subject: "A backup code was used", text: "One of the backup codes of your Patchwork Labs account was used. It can't be used again." },
+    "reset"                 => { subject: "Your two-factor sign-in was reset", text: "An administrator removed the authenticator app, backup codes and passkeys from your Patchwork Labs account, and signed it out everywhere. Sign in with an email link." }
   }.freeze
 
   # Sent on every change to two-factor sign-in (see TwoFactor), so the member
