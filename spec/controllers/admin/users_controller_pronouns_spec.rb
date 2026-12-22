@@ -35,6 +35,7 @@ RSpec.describe Admin::UsersController, type: :controller do
       let(:pronouns_params) do
         {
           id: regular_user.to_param,
+          reason: "Asked by email",
           user: {
             first_name: regular_user.first_name,
             last_name: regular_user.last_name,

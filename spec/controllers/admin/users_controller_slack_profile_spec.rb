@@ -12,7 +12,7 @@ RSpec.describe Admin::UsersController, type: :controller do
   end
 
   def update(user, attrs)
-    patch :update, params: { id: user.to_param, user: { first_name: user.first_name, **attrs } }
+    patch :update, params: { id: user.to_param, reason: "Asked by email", user: { first_name: user.first_name, **attrs } }
   end
 
   it "pushes an edited Slack profile field to Slack" do
