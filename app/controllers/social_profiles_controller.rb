@@ -11,6 +11,8 @@
 # Linking is refused while an admin impersonates the member, and the member
 # gets an email each time an account is linked.
 class SocialProfilesController < ApplicationController
+  helper_method :check_student_status?
+
   # The link form posts to /auth/:provider, which redirects to the site.
   # Chrome and Safari apply form-action to each hop of that redirect.
   content_security_policy only: :index do |policy|
@@ -21,6 +23,8 @@ class SocialProfilesController < ApplicationController
 
   def index
     @social_profiles = current_user.social_profiles.order(:provider)
+    # A status from before the flag was turned off is still kept, so say so.
+    @mention_student_status = check_student_status? || @social_profiles.any?(&:student_checked_at)
     @linkable_providers = SocialProfile.configured_providers - @social_profiles.map(&:provider)
   end
 
@@ -37,7 +41,7 @@ class SocialProfilesController < ApplicationController
       return
     end
 
-    student = GithubStudentStatus.fetch(auth.credentials&.token) if auth.provider == "github"
+    student = GithubStudentStatus.fetch(auth.credentials&.token) if auth.provider == "github" && check_student_status?
 
     # Linking again updates the handle and the student status, or replaces the
     # account with another.
@@ -70,6 +74,8 @@ class SocialProfilesController < ApplicationController
   end
 
   private
+
+  def check_student_status? = Flipper.enabled?(:github_student_status, current_user)
 
   def refuse_while_impersonating
     return unless impersonating?

@@ -1,0 +1,77 @@
+# Groups
+
+A group is a named set of users. This page is the reference for how groups work. The design and its reasons are in [designs/nested-groups.md](designs/nested-groups.md), and what apps see is in [OAUTH.md](OAUTH.md#group-claims).
+
+## Teams and access groups
+
+Each group has a `purpose`:
+
+| Purpose | What it is for | Apps |
+|---|---|---|
+| `team` | The org chart: who works together | Can't link to it, and never see it |
+| `access` | Who may use an app | Link to it with an access grant or an app role, and see its slug in the `groups` claim |
+
+Put people in teams, and put teams inside access groups. Then a change to the org chart can't change what an app sees, unless someone changes what is inside the access group.
+
+The system groups (`everyone`, `staff`, `admins` and the others, see `SystemGroups`) follow user attributes. They are always access groups.
+
+## Groups inside groups
+
+A group can be inside another group (`GroupNesting`). A member of the inner group counts as a member of every group above it.
+
+```mermaid
+flowchart BT
+  design[team: design] --> product[team: product]
+  product --> figma[access: figma-users]
+  staff[access, system: staff] --> eng[access: eng-tools]
+  figma -. linked .-> FigmaApp[(Figma app)]
+  eng -. linked .-> Tools[(Internal tools)]
+```
+
+- A team goes inside a team or an access group. An access group goes inside an access group, never inside a team.
+- A system group can go inside an access group. Nothing goes inside a system group.
+- A chain has at most 6 groups (`GroupGraph::MAX_LEVELS`), and a group is never inside itself.
+- A deleted group leaves the graph. Its nestings go too, and a recovered group does not get them back.
+
+## Direct or effective membership
+
+A **direct** member has a row in `group_memberships`. An **effective** member is a direct member of the group or of any group inside it (`effective_group_memberships`).
+
+| What reads membership | Uses |
+|---|---|
+| App access (`AppAccess`), access grants | effective |
+| `groups` claim and `roles` claim | effective |
+| Directory API, `?group=` and `?role=` | effective |
+| Patch roles, the `patches` claim and `?patch=` | direct |
+| Code of Conduct and Slack waivers | direct |
+| Webhooks `group.member_added` and `group.member_removed` | direct |
+
+Waivers and patch roles reach direct members only, so nobody gets one because of a change to another group.
+
+A membership with an `expires_at` in the past grants nothing at any level. When several ways lead to a group, the latest expiry counts.
+
+## How the tables stay right
+
+`group_closures` and `effective_group_memberships` are derived. Only `GroupGraph` writes them, in the same transaction as the change:
+
+```mermaid
+sequenceDiagram
+  participant C as Caller
+  participant G as GroupGraph.mutate!
+  participant DB as Postgres
+  participant J as RevokeLostAppAccessJob
+  C->>G: save or destroy a membership, a nesting or a group
+  G->>DB: advisory lock, then the change
+  G->>DB: rebuild the rows of the users and groups it touched
+  G->>DB: commit
+  G->>J: one job for each user who lost a group
+```
+
+- `Group::Membership`, `GroupNesting` and `Group` call it from their callbacks, so save and destroy them as usual.
+- Never use `update_all`, `delete_all`, `update_column` or raw SQL on these tables. They skip the callbacks, and someone keeps access they lost. `spec/security/group_graph_writes_spec.rb` looks for them.
+- To move a group, put the delete of the old nesting and the new nesting in one `GroupGraph.mutate!(graph: true)`. People who keep access through the move then keep their app sessions.
+- `GroupGraphCheckJob` rebuilds everything each night. It should find nothing. When it repairs a row, it fails with the row in the message: look for it in `/admin/jobs`, and find the code that wrote around `GroupGraph`.
+
+To go back to direct memberships in an emergency, take every group out of its parents: `GroupNesting.find_each(&:destroy!)` in the console.
+
+After you roll production back to an image from before these tables and then forward again, run `GroupGraph.rebuild_all!` in the console. The old code changes memberships without them, and the nightly check is up to a day away.

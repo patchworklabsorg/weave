@@ -22,6 +22,7 @@ class Identity::BreakGlassRecordsController < Identity::BaseController
   before_action :set_record, only: [:approval_options, :approve, :deny, :open]
 
   def index
+    set_keyboard_shortcut(:back, nil) # an opened image is shown once
     @pending = BreakGlassRecord.pending.includes(:requested_by, :approvers, :verification).order(:created_at)
     @ready = BreakGlassRecord.where(requested_by: current_user, opened_at: nil, denied_at: nil)
                              .where.not(granted_at: nil).where.not(handoff_sealed_key: nil)

@@ -78,7 +78,7 @@ RSpec.describe "OAuth access to restricted apps", type: :request do
 
   # Removes access without any callback that might revoke tokens, so these
   # tests show the endpoint's own check.
-  def remove_access = Group::Membership.where(user: user).delete_all
+  def remove_access = Group::Membership.where(user: user).destroy_all
 
   it "leaves an app that is open to everyone unchanged" do
     sign_in_via_magic_link(user)
@@ -278,7 +278,7 @@ RSpec.describe "OAuth access to restricted apps", type: :request do
 
     it "stops tokens when an open app is restricted" do
       application.update!(access_policy: "everyone")
-      Group::Membership.delete_all
+      Group::Membership.destroy_all
       tokens = obtain_tokens
 
       restrict!

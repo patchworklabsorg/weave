@@ -29,7 +29,7 @@
   <dialog class="cmdk" data-command-bar-target="dialog" data-action="click->command-bar#backdrop" aria-label="Search and commands">
     <div class="cmdk-input-row">
       <%= icon(:search, size: 18) %>
-      <input type="text" class="cmdk-input" placeholder="Search or jump to…" autocomplete="off" spellcheck="false"
+      <input type="text" class="cmdk-input" placeholder="<%= current_user.admin? ? "Search, paste an ID or jump to…" : "Search or jump to…" %>" autocomplete="off" spellcheck="false"
              id="command_bar_input" aria-label="Search or jump to"
              role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="command_bar_list"
              data-command-bar-target="input" data-action="input->command-bar#input keydown->command-bar#navigate">
@@ -95,6 +95,13 @@
   <template data-result-type="application" data-result-title="OAuth apps">
     <button type="button" class="cmdk-item" role="option" data-action="click->command-bar#choose mousemove->command-bar#hover">
       <%= icon(:app_window) %><span class="cmdk-item-label" data-label></span><span class="cmdk-item-hint" data-hint></span>
+    </button>
+  </template>
+
+  <%# Any other record, found by its public id (AdminPublicIdLookup) %>
+  <template data-result-type="record" data-result-title="Public ID">
+    <button type="button" class="cmdk-item" role="option" data-action="click->command-bar#choose mousemove->command-bar#hover">
+      <%= icon(:hash) %><span class="cmdk-item-label" data-label></span><span class="cmdk-item-hint" data-hint></span>
     </button>
   </template>
 

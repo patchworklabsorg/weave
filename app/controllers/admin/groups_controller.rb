@@ -7,6 +7,8 @@
 # is a grant of access, the same as an app permission. System groups follow
 # user attributes, so nobody may rename or delete them here.
 class Admin::GroupsController < Admin::BaseController
+  keyboard_hint :list, only: :index
+
   before_action :set_group, only: [:show, :edit, :update, :destroy]
   before_action :require_superadmin, except: [:index, :show]
   before_action :require_editable_group, only: [:edit, :update, :destroy]

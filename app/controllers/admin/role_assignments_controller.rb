@@ -9,6 +9,8 @@
 # patch lead) goes through the identity governance page. RoleGrants refuses
 # it here.
 class Admin::RoleAssignmentsController < Admin::BaseController
+  keyboard_hint :list, only: :index
+
   PAGE_ROLES = %w[staff contractor].freeze
 
   before_action :require_known_role, only: [:create, :revoke]

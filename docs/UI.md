@@ -13,8 +13,10 @@ Weave is the reference implementation of the Patchwork design system. The guide 
 | Icons (`icon(:name)`, Lucide through `lucide-rails`) | `app/helpers/icon_helper.rb` |
 | Layouts | `app/views/layouts/application.html.erb` (member), `admin.html.erb` (admin), `sessions.html.erb` and `doorkeeper/application.html.erb` (focus) |
 | Shared partials | `app/views/shared/`: `_head`, `_topbar`, `_account_tabs`, `_sidebar`, `_wordmark`, `_theme`, `_theme_toggle`, `_flash`, `_form_errors`, `_search_form`, `_command_bar`, `_impersonation_banner`, `_staging_badge` |
-| Stimulus controllers for the UI | `app/javascript/controllers/`: `flash`, `drawer`, `command_bar`, `clipboard`, `reveal`, `search`, `address_sync` |
+| Stimulus controllers for the UI | `app/javascript/controllers/`: `flash`, `drawer`, `command_bar`, `clipboard`, `reveal`, `search`, `address_sync`, `keynav` |
 | Command bar search | `app/controllers/admin/search_controller.rb`, `GET /admin/search.json?q=` |
+| Public ID to page (the prefix map) | `app/services/admin_public_id_lookup.rb` |
+| Keyboard shortcuts of the admin layout | `app/controllers/concerns/keyboard_hints.rb`, `app/views/shared/_keyboard_hints.html.erb`, `app/javascript/controllers/keynav_controller.js` |
 
 ## Which layout
 
@@ -33,7 +35,8 @@ Weave is the reference implementation of the Patchwork design system. The guide 
 4. Cards for each group of content. Tables in `card card-flush`. Lists of things with actions in `.record-list`.
 5. For a list that can grow, add `render "shared/search_form", url:, frame:, placeholder:` in the card header, `turbo_frame_tag` around the table, and `params[:search]` in the controller (see `Admin::GroupsController#index`).
 6. For an admin page, add it to `app/views/shared/_sidebar.html.erb` and to the `pages` list in `app/views/shared/_command_bar.html.erb`.
-7. Run the request spec. No rubocop on views, but keep the ERB tidy.
+7. For an admin list, add `data: { row_link: true }` to the link that opens each row, and `keyboard_hint :list, only: :index` to the controller. Then `j` and `k` move through the rows. On a page below another record, call `set_keyboard_shortcut(:back, path)` in the controller, or with `nil` on a page that shows something only once. A model with a public ID goes in `AdminPublicIdLookup`.
+8. Run the request spec. No rubocop on views, but keep the ERB tidy.
 
 ## Rules the audit enforces
 

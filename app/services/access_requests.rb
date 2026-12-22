@@ -115,6 +115,7 @@ module AccessRequests
 
     def decide!(request, by:, status:)
       AccessRequest.transaction do
+        GroupGraph.lock! if status == "approved"
         request.lock!
         raise Error, "This request was already decided." unless request.pending?
 

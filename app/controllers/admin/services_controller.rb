@@ -9,6 +9,8 @@
 class Admin::ServicesController < Admin::BaseController
   include RequiresServiceSuperadmin
 
+  keyboard_hint :list, only: :index
+
   before_action :set_service, only: [:show, :edit, :update, :destroy, :activate, :deactivate, :suspend]
   before_action :require_service_superadmin, except: [:index, :show]
 

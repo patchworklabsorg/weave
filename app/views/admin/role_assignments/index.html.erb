@@ -37,7 +37,7 @@
               <div class="record flex-col items-stretch">
                 <div class="record-main">
                   <p class="record-title">
-                    <%= link_to user.full_name, admin_user_path(user), class: "link-quiet" %>
+                    <%= link_to user.full_name, admin_user_path(user), class: "link-quiet", data: { row_link: true } %>
                     <span class="mono text-ink-faint font-normal">(<%= user.p_id %>)</span>
                   </p>
                   <p class="record-meta">

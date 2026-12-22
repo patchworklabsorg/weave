@@ -7,7 +7,8 @@
 # allowed scopes must list `directory`, so an admin has to turn the API on for
 # each app. A subclass can ask for another app scope (app_scope). The API
 # shows only what the app could already see in claims: users the app may
-# serve (AppAccess), and only the groups and roles linked to it.
+# serve (AppAccess), and only the groups and roles linked to it. The one
+# exception is the `slack_lookup` app scope (see UsersController).
 module Api
   module V1
     module Directory
