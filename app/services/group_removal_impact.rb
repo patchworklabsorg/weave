@@ -52,13 +52,20 @@ class GroupRemovalImpact
   def app_visible?(application)
     @app_visible.fetch(application.id) do |id|
       @app_visible[id] = @viewer.admin? ||
-                         @viewer.managed_groups.exists?(id: application.access_request_group_id) ||
+                         GroupPermissions.can?(@viewer, :manage_members, application.access_request_group) ||
                          AppAccess.permitted?(@viewer, application)
     end
   end
 
   # Only an admin learns who has not accepted the code of conduct.
   def waiver_visible? = @viewer.admin?
+
+  # Whether the user holds a permission on the group of their own (GroupGrant).
+  # It is not part of the membership, so it outlives it.
+  def keeps_permission?(user_id)
+    @permitted_ids ||= GroupGrant.active.covering(@group).where(grantee_type: "User").pluck(:grantee_id).to_set
+    @permitted_ids.include?(user_id)
+  end
 
   private
 

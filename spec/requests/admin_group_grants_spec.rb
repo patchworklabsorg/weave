@@ -62,11 +62,11 @@ RSpec.describe "Group grants in the admin panel", type: :request do
       create(:group_grant, group: parent, grantee: person, recursive: true)
       get admin_group_path(group)
       expect(Nokogiri::HTML(response.body).at_css("#grants").text).to include(person.email, "Through Product")
-      expect(response.body).not_to include("Only superadmins act on this group", "Their permission on this group stays")
+      expect(response.body).not_to include("Only superadmins act on this group", "Their own permission on this group stays")
 
       create(:group_membership, group: parent, user: person)
       get admin_group_path(parent)
-      expect(response.body).to include("Their permission on this group stays")
+      expect(response.body).to include("Their own permission on this group stays")
     end
 
     it "gives nobody the members of a system group" do

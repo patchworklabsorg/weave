@@ -8,6 +8,7 @@ module GroupRemovalHelper
     loss = impact.for_user(membership.user_id)
     lines = removal_lines(impact, [loss])
     lines << "They lose the Code of Conduct waiver. They can't use most apps until they accept the Code of Conduct." if loss.code_of_conduct_waiver && impact.waiver_visible?
+    lines << "Their own permission on this group stays. Only a superadmin can take it away." if impact.keeps_permission?(membership.user_id)
 
     ["Remove #{membership.user.full_name} from #{membership.group.name}?", lines.join("\n").presence].compact.join("\n\n")
   end
