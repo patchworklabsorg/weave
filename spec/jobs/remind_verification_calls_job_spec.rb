@@ -57,6 +57,27 @@ RSpec.describe RemindVerificationCallsJob do
     expect(recipients_at(call_at - 24.hours)).to contain_exactly(member.email, verifier.email, consent.guardian_email)
   end
 
+  it "tells the guardian at once when the call is booked or moved less than a day ahead" do
+    member.update!(birthday: 15.years.before(call_at).to_date)
+    consent = create(:guardian_consent, user: member, status: "granted", granted_at: 5.days.before(call_at), signed_name: "Grace Hopper")
+    run_at(call_at - 24.hours)
+    earlier = call_at - 4.hours
+    book(earlier, booked_at: call_at - 20.hours)
+
+    expect(recipients_at(call_at - 19.hours)).to eq([consent.guardian_email])
+    expect(recipients_at(call_at - 18.hours)).to be_empty
+    expect(recipients_at(earlier - 15.minutes)).to contain_exactly(member.email, verifier.email, consent.guardian_email)
+  end
+
+  it "keeps the event when an email can't be queued, so the emails already queued are not sent again each minute" do
+    allow(VerificationMailer).to receive(:call_reminder).and_raise(ActiveRecord::ConnectionNotEstablished)
+
+    travel_to(call_at - 24.hours) do
+      expect { described_class.perform_now }.to raise_error(ActiveRecord::ConnectionNotEstablished)
+    end
+    expect(verification.events.where(kind: "call_reminder_sent").count).to eq(1)
+  end
+
   it "does not email a guardian who did not consent, or the guardian of an adult" do
     create(:guardian_consent, user: member, status: "granted", granted_at: 5.days.before(call_at), signed_name: "Grace Hopper")
     expect(recipients_at(call_at - 24.hours)).to contain_exactly(member.email, verifier.email)

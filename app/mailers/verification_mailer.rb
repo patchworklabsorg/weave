@@ -34,8 +34,10 @@ class VerificationMailer < ApplicationMailer
   # guardian has no account, so they get no link. The verifier gets the
   # member's Weave ID and no name, as in the other team emails.
   def call_reminder(verification, recipient, reminder)
-    @data_page_url = Weave.data_page_url
     member = verification.user
+    # The email history of a guardian belongs to the member, so the deletion
+    # pipeline deletes it with the account.
+    @user = member if recipient.is_a?(GuardianConsent)
     party, to, zone =
       if recipient.is_a?(GuardianConsent) then ["guardian", recipient.guardian_email, member.time_zone]
       elsif recipient == member then [verification.digital_id_call? ? "member_digital_id" : "member", member.email, member.time_zone]

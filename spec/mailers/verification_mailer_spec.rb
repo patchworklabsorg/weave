@@ -90,6 +90,13 @@ RSpec.describe VerificationMailer do
       expect(mail.text_part.decoded).to include("Hi Grace Hopper", "Ada", "7:30 AM PST", "you must join the call")
       expect(mail.text_part.decoded).not_to include("/verification")
     end
+
+    it "keeps the guardian's email history under the member, so account deletion finds it" do
+      consent = create(:guardian_consent, user: member)
+
+      expect { described_class.call_reminder(verification, consent, "soon").deliver_now }
+        .to change { Ahoy::Message.where(user: member).count }.by(1)
+    end
   end
 
   describe "#escalated" do
