@@ -12,4 +12,10 @@ RSpec.describe ActiveSupport::ParameterFilter do # rubocop:disable RSpec/SpecFil
       user: { first_name: "John", legal_first_name: "[FILTERED]", legal_last_name: "[FILTERED]" }
     )
   end
+
+  it "filters the SAML messages, but not the admin's SAML fields" do
+    params = { "SAMLRequest" => "x", "RelayState" => "y", "saml_service_provider_attributes" => { "entity_id" => "https://sp.example.com" } }
+
+    expect(filter.filter(params)).to eq(params.merge("SAMLRequest" => "[FILTERED]", "RelayState" => "[FILTERED]"))
+  end
 end

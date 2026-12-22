@@ -1,0 +1,35 @@
+<%# The latest rows of the SAML sign-in log (see SamlSignIn). %>
+<div id="saml-sign-ins" class="card card-flush lg:col-span-2">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Sign-ins</h2>
+      <p class="card-lede">The last 50 answers that Weave sent to this app.</p>
+    </div>
+  </div>
+  <% if sign_ins.any? %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Member</th>
+            <th scope="col">Result</th>
+            <th scope="col">Reason</th>
+            <th scope="col">Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% sign_ins.each do |sign_in| %>
+            <tr>
+              <td class="font-medium"><%= link_to sign_in.user.full_name, admin_user_path(sign_in.user), class: "link-quiet" %></td>
+              <td><%= badge(sign_in.result.humanize, tone: sign_in.success? ? :success : :warning) %></td>
+              <td class="text-ink-soft"><%= sign_in.reason&.humanize %></td>
+              <td class="whitespace-nowrap text-ink-soft"><%= time_label(sign_in.created_at, :datetime) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <%= empty_state("No sign-ins yet", icon: :log_in) %>
+  <% end %>
+</div>

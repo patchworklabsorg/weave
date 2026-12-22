@@ -62,6 +62,21 @@ RSpec.describe "Admin SAML applications", type: :request do
       expect(response.body).not_to include(application.uid, "Client Secret", "Redirect URIs", "/oauth/token")
     end
 
+    it "lists the last answers to the app, with the reason" do
+      service_provider = create(:saml_service_provider)
+      create(:saml_sign_in, service_provider_row(service_provider))
+      create(:saml_sign_in, result: "success", user: create(:user, first_name: "Someone", last_name: "Else"))
+
+      get admin_oauth_application_path(service_provider.application)
+
+      rows = response.parsed_body.css("#saml-sign-ins tbody tr")
+      expect(rows.sole.text).to include("Ada Lovelace", "Refused", "No grant")
+    end
+
+    def service_provider_row(saml_service_provider)
+      { saml_service_provider:, result: "refused", reason: "no_grant", user: create(:user, first_name: "Ada", last_name: "Lovelace") }
+    end
+
     it "names the fields in the errors" do
       expect { create_saml(entity_id: "", acs_url: "http://hr.example.com/acs") }.not_to change(Doorkeeper::Application, :count)
 

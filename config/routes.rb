@@ -23,6 +23,9 @@
 #                          oauth_oauth_metadata GET    /oauth/.well-known/oauth-authorization-server(.:format)                                           oauth/discovery#oauth_authorization_server
 #                    oauth_openid_configuration GET    /oauth/.well-known/openid-configuration(.:format)                                                 doorkeeper/openid_connect/discovery#provider
 #                                 saml_metadata GET    /saml/metadata(.:format)                                                                          saml/metadata#show
+#                                      saml_sso GET    /saml/sso(.:format)                                                                               saml/sso#new
+#                                               POST   /saml/sso(.:format)                                                                               saml/sso#create
+#                               saml_sso_resume GET    /saml/sso/resume(.:format)                                                                        saml/sso#show
 #                                               GET    /(*path)                                                                                          redirect(302)
 #                                          root GET    /                                                                                                 home#index
 #       accept_code_of_conduct_slack_onboarding POST   /slack/code-of-conduct(.:format)                                                                  slack_onboarding#accept_code_of_conduct
@@ -567,6 +570,9 @@ Rails.application.routes.draw do
 
   # SAML 2.0, with Weave as the identity provider (docs/SAML.md).
   get "/saml/metadata", to: "saml/metadata#show", as: :saml_metadata
+  get "/saml/sso", to: "saml/sso#new", as: :saml_sso
+  post "/saml/sso", to: "saml/sso#create"
+  get "/saml/sso/resume", to: "saml/sso#show", as: :saml_sso_resume
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

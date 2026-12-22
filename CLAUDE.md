@@ -66,6 +66,8 @@ This application is a complete OAuth 2.0 authorization server built on Doorkeepe
 
 Supported flows: Authorization Code with PKCE, Client Credentials, Refresh Token
 
+Weave is also a SAML 2.0 identity provider for apps that accept only SAML: `GET /saml/metadata`, `GET` and `POST /saml/sso`. A SAML app is an `oauth_applications` row with a `saml_service_providers` row, behind the `saml_idp` flag. Read `docs/SAML.md`.
+
 ### Controller Organization
 - **Public Routes**: `auth_controller.rb`, `users_controller.rb`, `home_controller.rb`
 - **Admin Namespace** (`app/controllers/admin/`): User management, OAuth app management, services, webhooks

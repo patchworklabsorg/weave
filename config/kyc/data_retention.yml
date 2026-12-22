@@ -35,6 +35,10 @@ shared: &shared
     # funders below).
     keep_years: 7 # LOCKED
 
+  saml_sign_ins:
+    # Days Weave keeps the SAML sign-in log (SamlSignIn).
+    keep_days: 90 # Proposed; counsel to confirm
+
   # Amount bands for the delete-time aggregates, as the lower bound of each
   # band in whole currency units. An amount is never stored in an aggregate.
   # LOCKED (2026-10-13): $0 (stored as "none"), $1-99, $100-249, $250-499,

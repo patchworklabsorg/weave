@@ -36,6 +36,21 @@ RSpec.describe "App launcher", type: :request do
     expect(response.body).not_to include("Your apps")
   end
 
+  it "shows a SAML app only while the member can sign in to it" do
+    app = create(:saml_service_provider, app_attributes: { show_in_launcher: true, launch_url: "https://payroll.example.com" })
+
+    get root_path
+    expect(response.body).not_to include("https://payroll.example.com")
+
+    Flipper.enable_actor(:saml_idp, member)
+    get root_path
+    expect(response.body).to include("https://payroll.example.com")
+
+    app.update!(enabled: false)
+    get root_path
+    expect(response.body).not_to include("https://payroll.example.com")
+  end
+
   it "leaves out restricted apps that take no requests" do
     launcher_app("Secret App", access_policy: "restricted")
 

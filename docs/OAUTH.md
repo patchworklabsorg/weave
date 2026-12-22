@@ -2,6 +2,8 @@
 
 This Identity Provider (IDP) application uses [Doorkeeper](https://github.com/doorkeeper-gem/doorkeeper) to provide OAuth 2.0 authorization server functionality.
 
+An app signs members in through OAuth or through SAML 2.0, never both. This page is about OAuth apps. For SAML apps, see [SAML.md](SAML.md).
+
 ## Features
 
 - **OAuth 2.0 Compliance**: Full RFC 6749 compliant authorization server

@@ -36,6 +36,8 @@ class SamlServiceProvider < ApplicationRecord
 
   belongs_to :application, class_name: "Doorkeeper::Application", foreign_key: :oauth_application_id,
                            inverse_of: :saml_service_provider
+  has_many :saml_requests, dependent: :delete_all
+  has_many :saml_sign_ins, dependent: :delete_all
 
   normalizes :entity_id, :acs_url, with: ->(value) { value.strip }
   # The form sends an empty value with the checkboxes.

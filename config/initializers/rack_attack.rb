@@ -189,6 +189,12 @@ class Rack::Attack
     end
   end
 
+  # The SAML endpoints are public, and each request to /saml/sso writes a row.
+  # The same limit as OAuth.
+  throttle("saml/ip", limit: 20, period: 1.minute) do |req|
+    req.ip if req.path.start_with?("/saml/")
+  end
+
   ### Custom Response ###
 
   # Customize the response for throttled requests
