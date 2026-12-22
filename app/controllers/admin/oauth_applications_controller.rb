@@ -28,7 +28,7 @@ class Admin::OauthApplicationsController < Admin::BaseController
   def create
     @application = Doorkeeper::Application.new(application_params)
 
-    if introspect_change_allowed? && @application.save
+    if scope_changes_allowed? && @application.save
       show_secret_once("The OAuth application was created. Copy the client secret now. Weave shows it only once.")
     else
       render :new, status: :unprocessable_content
@@ -41,7 +41,7 @@ class Admin::OauthApplicationsController < Admin::BaseController
   def update
     @application.assign_attributes(application_params)
 
-    if introspect_change_allowed? && @application.save
+    if scope_changes_allowed? && @application.save
       redirect_to admin_oauth_application_path(@application), notice: "The OAuth application was updated."
     else
       render :edit, status: :unprocessable_content
@@ -187,16 +187,14 @@ class Admin::OauthApplicationsController < Admin::BaseController
     redirect_to admin_oauth_application_path(@application), alert: "Only a superadmin can regenerate a client secret."
   end
 
-  # The `introspect` scope lets an app read the tokens of other apps, so only a
-  # superadmin may add or remove it. Other scopes stay open to any admin.
-  def introspect_change_allowed?
+  # Any admin may change the other scopes (see OauthScope#superadmin?).
+  def scope_changes_allowed?
     return true if current_user.superadmin?
 
-    before = Doorkeeper::OAuth::Scopes.from_string(@application.scopes_was.to_s).exists?("introspect")
-    return true if before == @application.scopes.exists?("introspect")
-
-    @application.errors.add(:base, "Only a superadmin can add or remove the introspect scope.")
-    false
+    before = Doorkeeper::OAuth::Scopes.from_string(@application.scopes_was.to_s)
+    changed = OauthScope.superadmin_scopes.map(&:name).reject { |scope| before.exists?(scope) == @application.scopes.exists?(scope) }
+    changed.each { |scope| @application.errors.add(:base, "Only a superadmin can add or remove the #{scope} scope.") }
+    changed.empty?
   end
 
   # Finds the app by its public id only. A numeric database id is a 404.

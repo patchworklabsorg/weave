@@ -26,7 +26,7 @@ RSpec.describe RevokeLostAppAccessJob do
     lost_token = token_for(application)
     lost_code = code_for(application)
     kept_token = token_for(open_app)
-    Group::Membership.where(user: user).delete_all
+    Group::Membership.where(user: user).destroy_all
 
     described_class.perform_now(user_id: user.id)
 
@@ -48,7 +48,7 @@ RSpec.describe RevokeLostAppAccessJob do
     ApplicationAccessGrant.create!(application: application, grantee: other)
     kept = token_for(application, other)
     lost = token_for(application)
-    Group::Membership.where(user: user).delete_all
+    Group::Membership.where(user: user).destroy_all
 
     described_class.perform_now(application_id: application.id)
 

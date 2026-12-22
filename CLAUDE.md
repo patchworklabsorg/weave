@@ -107,6 +107,9 @@ Services register webhooks for the events in `Service::Webhook::EVENT_TYPES` (us
 
 Admins manage services, API keys and webhooks at `/admin/services` (changes and signing secrets: superadmin only). The webhook page shows the delivery log.
 
+### Groups
+A group is a `team` or an `access` group (apps link only to access groups), and groups can be inside groups. App access reads effective memberships (`user.effective_groups`); waivers and patch roles read direct ones (`user.groups`). `GroupGraph` keeps the derived tables right from model callbacks, so never use `update_all`, `delete_all` or `update_column` on group memberships or nestings. Details: `docs/GROUPS.md`.
+
 ### Database Migrations
 Uses `strong_migrations` gem to catch dangerous migration patterns. If a migration is flagged:
 - Read the error message carefully

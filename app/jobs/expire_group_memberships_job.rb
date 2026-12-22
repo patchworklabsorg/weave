@@ -3,7 +3,7 @@
 # Removes group memberships whose `expires_at` has passed.
 #
 # An expired membership already grants nothing, because every access check
-# uses Group::Membership.active. This job removes the rows so member lists stay
+# uses the active scope. This job removes the rows so member lists stay
 # accurate, and so that each removal leaves a PaperTrail version that records
 # who lost access and when. Running it twice removes nothing new.
 class ExpireGroupMembershipsJob < ApplicationJob

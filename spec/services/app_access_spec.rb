@@ -25,6 +25,37 @@ RSpec.describe AppAccess do
     expect(described_class.permitted?(user, application)).to be(false)
   end
 
+  describe "a group inside a group with access" do
+    let(:team) { create(:group, :team, name: "Design") }
+    let(:access_group) { create(:group, name: "Figma Users") }
+
+    before do
+      GroupNesting.create!(child_group: team, parent_group: access_group)
+      grant(access_group)
+    end
+
+    it "lets a member of the inner group in, and shows the app only the linked group" do
+      create(:group_membership, group: team, user:)
+      role = create(:application_role, application:, key: "editor")
+      create(:application_role_assignment, role:, assignee: access_group)
+
+      expect(described_class.explain(user, application).to_s).to eq("Member of Figma Users")
+      expect(described_class.group_slugs(user, application)).to eq(["figma-users"])
+      expect(described_class.role_keys(user, application)).to eq(["editor"])
+    end
+
+    it "never passes on a waiver or a patch role" do
+      access_group.update!(waives_code_of_conduct: true, waives_slack: true)
+      patch_role = PatchRole.create!(patch: create(:patch), key: "viewer", name: "Viewer")
+      PatchRoleAssignment.create!(role: patch_role, assignee: access_group)
+      create(:group_membership, group: team, user:)
+
+      expect(user.code_of_conduct_required?).to be(true)
+      expect(user.slack_required?).to be(true)
+      expect(PatchRoles.for(user)).to eq({})
+    end
+  end
+
   it "refuses a user with no grant" do
     decision = described_class.explain(user, application)
 
