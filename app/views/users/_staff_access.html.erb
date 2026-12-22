@@ -1,0 +1,26 @@
+<%# When staff saw the member's sensitive details, and why (see
+    SensitiveDataAccess). Never who: the admin user page shows that. %>
+<section class="card mt-6" id="staff-access">
+  <div class="card-header">
+    <div class="min-w-0 flex-1">
+      <h2 class="card-title"><%= t("data_handling.staff_access.title") %></h2>
+      <p class="card-lede"><%= t("data_handling.staff_access.intro") %></p>
+    </div>
+  </div>
+  <div class="card-body">
+    <% if accesses.any? %>
+      <div class="record-list">
+        <% accesses.each do |access| %>
+          <div class="record">
+            <div class="record-main">
+              <p class="record-title break-words"><%= access.reason %></p>
+              <p class="record-meta"><%= time_label(access.created_at, :datetime) %></p>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-sm text-ink-soft"><%= t("data_handling.staff_access.none") %></p>
+    <% end %>
+  </div>
+</section>

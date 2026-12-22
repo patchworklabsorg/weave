@@ -55,6 +55,7 @@ class UsersController < ApplicationController
 
   def show
     @user = current_user
+    @staff_accesses = @user.sensitive_data_accesses.recent_first.limit(10)
   end
 
   def sessions

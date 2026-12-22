@@ -1385,7 +1385,7 @@ Proposal section 06 ("Data handling") and issue #94. Each kind of data has a wri
 | --- | --- | --- | --- | --- |
 | `raw_id_images` | deleted | no | `Verification#id_document` | Purged 7 days after a pass. A stored image goes at once at deletion. |
 | `id_check_provider` | deleted | no | The session at the provider (`digital_id_session_id` on `Verification` and `GuardianConsent`) | Weave does not hold it. The provider deletes the photos, the selfie and the values after the result, and keeps a face template for `digital_id.face_template_days` (365) at most. Deletion erases the session and the templates. |
-| `account_profile` | deleted | yes | `User`, `EmailAddress`, `UserAddress`, sessions, magic links, Ahoy rows, group memberships, app grants and roles, OAuth tokens, takeouts, dormancy warnings, TC entries, PaperTrail rows | No obligation. |
+| `account_profile` | deleted | yes | `User`, `EmailAddress`, `UserAddress`, sessions, magic links, Ahoy rows, group memberships, app grants and roles, OAuth tokens, takeouts, dormancy warnings, TC entries, `SensitiveDataAccess`, PaperTrail rows | No obligation. |
 | `guardian_contact` | deleted | yes | `GuardianConsent` | Only while a minor takes part. Also deleted when the member turns 18. |
 | `demographics` | folded | no | `DemographicRecord` | `DemographicsVault.fold!`, then the sealed record goes. |
 | `verification_audit` | retained | yes | `Verification`, `VerificationEvent`, `BreakGlassRecord` | Fraud and compliance. 3 years after deletion, then destroyed. Fraud-evidence hold. |

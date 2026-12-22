@@ -1,6 +1,6 @@
 <%# A member's parent or guardian consent (see GuardianConsent), on the admin
     user page. Shown for members under 18 and for anyone with a consent on
-    file. %>
+    file. The guardian's name and email show only when the glass is broken. %>
 <% consents = user.guardian_consents.order(created_at: :desc).to_a %>
 <% if user.minor? || consents.any? %>
   <% current = consents.find { |consent| consent.pending? || consent.granted? } %>
@@ -11,9 +11,9 @@
       <% if !user.minor? %>
         Not needed: this member is 18 or older, or has no birthday on file.
       <% elsif current&.granted? %>
-        Granted <%= time_label(current.granted_at) %> by <%= current.signed_name %> (<%= current.guardian_email %>)<%= current.offline? ? ", recorded offline by #{current.recorded_by&.full_name || 'a deleted user'}" : "" %>.
+        Granted <%= time_label(current.granted_at) %> by <%= glass_broken? ? "#{current.signed_name} (#{current.guardian_email})" : "the guardian" %><%= current.offline? ? ", recorded offline by #{current.recorded_by&.full_name || 'a deleted user'}" : "" %>.
       <% elsif current&.pending? %>
-        Requested from <%= current.guardian_name %> (<%= current.guardian_email %>) on <%= time_label(current.sent_at) %>.
+        Requested from <%= glass_broken? ? "#{current.guardian_name} (#{current.guardian_email})" : "the guardian" %> on <%= time_label(current.sent_at) %>.
         <%= current.link_expired? ? "The link has expired." : "Waiting for the guardian." %>
         This member can't use apps that require guardian consent.
       <% else %>
@@ -47,7 +47,7 @@
                   aria: { label: "Where is the signed form, and how did you speak with the guardian?" },
                   class: "field field-sm" %>
             <%= form.submit "Record verified guardian", class: "btn btn-secondary btn-sm",
-                  data: { turbo_confirm: "Record that you have a signed form and spoke with #{current.guardian_name}?" } %>
+                  data: { turbo_confirm: "Record that you have a signed form and spoke with #{glass_broken? ? current.guardian_name : 'the guardian'}?" } %>
           <% end %>
         </details>
       <% end %>
@@ -104,7 +104,7 @@
         <summary class="link text-sm cursor-pointer">History</summary>
         <ul class="well mt-2 space-y-1 text-xs text-ink-soft">
           <% consents.each do |consent| %>
-            <li><%= time_label(consent.created_at) %>: <%= consent.status %>, <%= consent.guardian_email %></li>
+            <li><%= time_label(consent.created_at) %>: <%= consent.status %><%= ", #{consent.guardian_email}" if glass_broken? %></li>
           <% end %>
         </ul>
       </details>

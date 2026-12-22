@@ -25,13 +25,17 @@ class Identity::VerificationsController < Identity::BaseController
   def show
     load_page
     load_digital_id_reading if @verification.awaiting_call? && @verification.digital_id_hold == "details"
+    record_details_access if shows_member_details?
   end
 
   # The call page: the verifier opens it when the call starts. It shows the
   # account values to check and the outcome form, step by step.
   def call
     load_page
-    return load_digital_id_reading if can_run_call?
+    if can_run_call?
+      record_details_access
+      return load_digital_id_reading
+    end
 
     redirect_to identity_verification_path(@verification), alert: call_blocked_message
   end
@@ -169,6 +173,7 @@ class Identity::VerificationsController < Identity::BaseController
       flash.now[:alert] = mismatch_alert(@mismatch)
       load_page
       load_digital_id_reading
+      record_details_access if @user
       render :call, status: :unprocessable_content
     else
       back = @verification.reload.call_scheduled? ? call_identity_verification_path(@verification) : identity_verification_path(@verification)
@@ -200,6 +205,19 @@ class Identity::VerificationsController < Identity::BaseController
     @break_glass_records = @verification.break_glass_records.includes(:requested_by, :approvers).order(created_at: :desc)
     @residency_check = ResidencyFlow.check_for(@verification)
     @guardian_consent = call_guardian_consent
+  end
+
+  # Whether the attempt page shows the member's legal name and birthday (to the
+  # pre-reviewer), the guardian contact or what the provider read from the ID.
+  # The call page always does.
+  def shows_member_details?
+    return false if @user.nil? || @user == current_user
+
+    (@verification.pre_review? && @verification.pre_reviewer == current_user) || @guardian_consent.present? || @digital_id_reading.present?
+  end
+
+  def record_details_access
+    SensitiveDataAccess.record_routine!(admin: current_user, users: @user, reason: :identity_verification)
   end
 
   # Only a scheduled call of an account that exists, run by someone who is

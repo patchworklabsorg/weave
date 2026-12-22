@@ -121,6 +121,10 @@ module Takeout
           { "funder" => consent.profile&.name || consent.funder, "given_at" => consent.given_at.iso8601,
             "withdrawn_at" => consent.withdrawn_at&.iso8601
 }
+        end,
+        # When and why staff saw the sensitive details. Not who.
+        "staff_access"    => user.sensitive_data_accesses.order(:created_at).map do |access|
+          { "accessed_at" => access.created_at.iso8601, "reason" => access.reason }
         end
       }
     end
