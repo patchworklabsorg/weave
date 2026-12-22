@@ -17,7 +17,7 @@ RSpec.describe "Group nestings", type: :request do
 
   def sign_in_superadmin = sign_in_via_magic_link(create(:user, :superadmin, :verified))
 
-  def manage(*groups) = groups.each { |group| create(:group_membership, group:, user: manager, role: "manager") }
+  def manage(*groups) = groups.each { |group| create(:group_grant, group:, grantee: manager) }
 
   before { Flipper.enable(:group_nesting) }
 

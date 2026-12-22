@@ -7,10 +7,8 @@ require "rails_helper"
 RSpec.describe "Access policies" do # rubocop:disable RSpec/DescribeClass
   let(:superadmin) { create(:user, :superadmin) }
   let(:group) { create(:group) }
-  let(:manager_membership) { create(:group_membership, group:, user: create(:user), role: "manager") }
+  let(:manager) { create(:group_grant, group:).grantee }
   let(:member_membership) { create(:group_membership, group:, user: create(:user)) }
-
-  def manager = manager_membership.user
 
   def member = member_membership.user
 
@@ -51,16 +49,16 @@ RSpec.describe "Access policies" do # rubocop:disable RSpec/DescribeClass
   end
 
   describe Group::MembershipPolicy do
-    it "lets a manager remove plain members only" do
+    it "lets a manager or a superadmin remove members" do
       expect(described_class.new(manager, member_membership).destroy?).to be(true)
-      expect(described_class.new(manager, manager_membership).destroy?).to be(false)
+      expect(described_class.new(superadmin, member_membership).destroy?).to be(true)
       expect(described_class.new(member, member_membership).destroy?).to be(false)
     end
 
-    it "lets a superadmin remove anyone and change roles" do
-      expect(described_class.new(superadmin, manager_membership).destroy?).to be(true)
-      expect(described_class.new(superadmin, member_membership).update_role?).to be(true)
-      expect(described_class.new(manager, member_membership).update_role?).to be(false)
+    it "leaves the rows of the system group sync alone" do
+      system_membership = create(:group_membership, group: create(:group, :system, slug: "system-rows"), source: "system")
+
+      expect(described_class.new(superadmin, system_membership).destroy?).to be(false)
     end
   end
 

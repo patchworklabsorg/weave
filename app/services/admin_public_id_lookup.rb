@@ -37,6 +37,7 @@ class AdminPublicIdLookup
     "grp"     => ["Group", "Group", :group, :itself],
     "gmem"    => ["Group::Membership", "Group membership", :group, :group],
     "gnest"   => ["GroupNesting", "Group inside a group", :group, :parent_group],
+    "ggr"     => ["GroupGrant", "Permission on a group", :group, :group],
     "app"     => ["Doorkeeper::Application", "OAuth app", :application, :itself],
     "arole"   => ["ApplicationRole", "App role", :application, :application],
     "aras"    => ["ApplicationRoleAssignment", "App role assignment", :application, ->(assignment) { assignment.role&.application }],

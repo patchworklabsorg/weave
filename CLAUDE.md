@@ -111,7 +111,7 @@ Services register webhooks for the events in `Service::Webhook::EVENT_TYPES` (us
 Admins manage services, API keys and webhooks at `/admin/services` (changes and signing secrets: superadmin only). The webhook page shows the delivery log.
 
 ### Groups
-A group is a `team` or an `access` group (apps link only to access groups), and groups can be inside groups. App access reads effective memberships (`user.effective_groups`); waivers and patch roles read direct ones (`user.groups`). `GroupGraph` keeps the derived tables right from model callbacks, so never use `update_all`, `delete_all` or `update_column` on group memberships or nestings. Details: `docs/GROUPS.md`.
+A group is a `team` or an `access` group (apps link only to access groups), and groups can be inside groups. App access reads effective memberships (`user.effective_groups`); waivers and patch roles read direct ones (`user.groups`). `GroupGraph` keeps the derived tables right from model callbacks, so never use `update_all`, `delete_all` or `update_column` on group memberships or nestings. Who may see or manage a group is a `GroupGrant`: ask `GroupPermissions`. Details: `docs/GROUPS.md`.
 
 ### Session Revokers
 When a member loses access to an OAuth app, `AppSessionCheck` finds the open `AppSignIn` and `CallRevokerJob` tells the app to end its own session. `RevokeLostAppAccessJob` runs the check after a change, so start that job from any new place that can take access away. Use `AppAccess.usable?` (not `permitted?` alone) to ask if a member may use an app now. Outbound requests to an admin-typed URL go through `OutboundPost`. Details: `docs/SESSION_REVOKERS.md`.

@@ -24,7 +24,7 @@ RSpec.describe "Admin authorization", type: :request do
     when "account_merges" then { id: create(:account_merge).to_param }
     when "groups" then { id: group.to_param }
     when "group_memberships" then { group_id: group.to_param, id: create(:group_membership, group:, user: member).to_param }
-    when "group_nestings" then { group_id: group.to_param, id: 0 }
+    when "group_nestings", "group_grants" then { group_id: group.to_param, id: 0 }
     when "patches", "patch_roles", "patch_role_assignments" then patch_params(controller)
     when "services", "service_keys", "service_webhooks" then service_params(controller)
     when /\Aoauth_application/ then application_params(controller)

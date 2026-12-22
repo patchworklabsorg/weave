@@ -36,7 +36,8 @@ module AccountMerges
     "PatchRoleAssignment"       => { owner: "assignee", key: %w[role_id] },
     "UserAddress"               => { owner: "addressable", key: %w[address_type] },
     "SocialProfile"             => { owner: "user", key: %w[provider] },
-    "FunderConsent"             => { owner: "user", key: %w[funder] }
+    "FunderConsent"             => { owner: "user", key: %w[funder] },
+    "GroupGrant"                => { owner: "grantee", key: %w[group_id permission] }
   }.freeze
 
   # Empty fields of the survivor that take the duplicate's value.
@@ -254,6 +255,8 @@ module AccountMerges
       moved["EmailAddress"] = move_emails!(survivor, merged)
       moved["Group::Membership"] = move_memberships!(survivor, merged, by)
       moved["AccessRequest"] = move_access_requests!(survivor, merged)
+      # An expired row of the survivor holds the unique slot until its job runs.
+      GroupGrant.expired.where(grantee: survivor).find_each(&:destroy!)
       UNIQUE.each { |name, rule| moved[name] = move_unless_taken!(name.constantize, survivor, merged, **rule) }
       DemographicsVault.transfer!(from: merged, to: survivor)
       # The records and aliases of earlier merges into the duplicate.
@@ -331,8 +334,7 @@ module AccountMerges
       # An expired row of the survivor holds the unique slot until its job runs.
       own.where(group_id: moving.map(&:group_id)).find_each(&:destroy!)
       moving.map do |membership|
-        Group::Membership.create!(group: membership.group, user: survivor, role: membership.role,
-                                  expires_at: membership.expires_at, added_by: by).id
+        Group::Membership.create!(group: membership.group, user: survivor, expires_at: membership.expires_at, added_by: by).id
       end
     end
 

@@ -257,9 +257,10 @@
 #                                   admin_patch GET    /admin/patches/:id(.:format)                                                                      admin/patches#show
 #                                               PATCH  /admin/patches/:id(.:format)                                                                      admin/patches#update
 #                                               PUT    /admin/patches/:id(.:format)                                                                      admin/patches#update
-#                   role_admin_group_membership PATCH  /admin/groups/:group_id/memberships/:id/role(.:format)                                            admin/group_memberships#role
 #                       admin_group_memberships POST   /admin/groups/:group_id/memberships(.:format)                                                     admin/group_memberships#create
 #                        admin_group_membership DELETE /admin/groups/:group_id/memberships/:id(.:format)                                                 admin/group_memberships#destroy
+#                            admin_group_grants POST   /admin/groups/:group_id/grants(.:format)                                                          admin/group_grants#create
+#                             admin_group_grant DELETE /admin/groups/:group_id/grants/:id(.:format)                                                      admin/group_grants#destroy
 #                          admin_group_nestings POST   /admin/groups/:group_id/nestings(.:format)                                                        admin/group_nestings#create
 #                           admin_group_nesting PATCH  /admin/groups/:group_id/nestings/:id(.:format)                                                    admin/group_nestings#update
 #                                               PUT    /admin/groups/:group_id/nestings/:id(.:format)                                                    admin/group_nestings#update
@@ -687,7 +688,7 @@ Rails.application.routes.draw do
     end
   end
 
-  # Groups a member manages (see GroupPolicy). Superadmins also use the admin
+  # Groups a member may see or manage (see GroupPolicy). Superadmins also use the admin
   # panel.
   resources :groups, only: [:index, :show] do
     resources :members, controller: "group_members", only: [:create, :destroy]
@@ -966,9 +967,9 @@ Rails.application.routes.draw do
       end
 
       resources :groups do
-        resources :memberships, controller: "group_memberships", only: [:create, :destroy] do
-          patch :role, on: :member
-        end
+        resources :memberships, controller: "group_memberships", only: [:create, :destroy]
+        # Who may do something with the group (see GroupGrant).
+        resources :grants, controller: "group_grants", only: [:create, :destroy]
         # Groups inside the group (see GroupNesting).
         resources :nestings, controller: "group_nestings", only: [:create, :update, :destroy]
       end

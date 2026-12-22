@@ -80,6 +80,7 @@ RSpec.describe "Admin policies" do # rubocop:disable RSpec/DescribeClass
       expect(allowed(policy, record, :update?)).to eq(SUPERADMINS)
     end
     expect(allowed(Admin::GroupPolicy, create(:group, :system, slug: "system-policy"), :update?)).to be_empty
+    expect(allowed(Admin::GroupPolicy, create(:group, :system, slug: "system-grants"), :manage_grants?)).to eq(SUPERADMINS)
     expect(allowed(Admin::PatchPolicy, Patch.new, :remove_role_assignment?)).to eq(ADMINS)
   end
 

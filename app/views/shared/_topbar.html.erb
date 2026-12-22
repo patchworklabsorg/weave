@@ -1,10 +1,10 @@
 <%# The member-pages top bar (layouts/application).
-    Left: the sections (Home, Account, and Groups for group managers). Right: the
+    Left: the sections (Home, Account, and Groups for people with a permission on one). Right: the
     command bar, the theme switch and the account menu, which holds the
     rarer links (Admin, Verification) and Sign out. Below 64rem the section
     links move into the account menu too. On an account page a second row
     carries the account tabs (shared/_account_tabs). %>
-<% manages_groups = current_user&.managed_groups&.exists? %>
+<% sees_groups = current_user && GroupPermissions.groups(current_user, :view).exists? %>
 <header class="topbar">
   <div class="topbar-inner">
     <%= render "shared/wordmark" %>
@@ -13,7 +13,7 @@
       <nav class="topbar-nav" aria-label="Sections">
         <%= nav_link "Home", root_path, icon: :house %>
         <%= nav_link "Account", profile_path, icon: :user, active: account_section? %>
-        <% if manages_groups %>
+        <% if sees_groups %>
           <%= nav_link "Groups", groups_path, icon: :users, active: request.path.start_with?(groups_path) %>
         <% end %>
       </nav>
@@ -48,7 +48,7 @@
               <%= link_to profile_path, class: "menu-item", role: "menuitem" do %>
                 <%= icon(:user) %><span>Account</span>
               <% end %>
-              <% if manages_groups %>
+              <% if sees_groups %>
                 <%= link_to groups_path, class: "menu-item", role: "menuitem" do %>
                   <%= icon(:users) %><span>Groups</span>
                 <% end %>

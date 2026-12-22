@@ -16,4 +16,7 @@ class Admin::GroupPolicy < Admin::BasePolicy
 
   def manage_members? = update?
 
+  # Also on system groups: a grant can let someone see one or link it to an app.
+  def manage_grants? = superadmin?
+
 end

@@ -403,7 +403,7 @@ flowchart TD
 
 A member can ask for access to a restricted app. A superadmin turns this on for each app: on the app page, choose an access request group. The group must be a manual group that has access to the app through a grant or a role.
 
-A superadmin makes members of the group managers in `/admin/groups`. Managers decide requests on `/groups/<slug>`, and add and remove plain members there. Approval adds the member to the group, so `AppAccess` stays the only place that decides access.
+A superadmin gives people the "Manage members" permission on the group in `/admin/groups` (see [GROUPS.md](GROUPS.md#permissions)). These managers decide requests on `/groups/<slug>`, and add and remove members there. Approval adds the member to the group, so `AppAccess` stays the only place that decides access.
 
 ```mermaid
 sequenceDiagram
@@ -423,7 +423,7 @@ sequenceDiagram
 - A member has one pending request per app.
 - A group with no managers sends the email to the superadmins. A superadmin can also decide any request.
 - Nobody decides their own request. An admin who impersonates a manager can't decide or change members.
-- Pundit policies decide who may do what: `AccessRequestPolicy`, `GroupPolicy` and `Group::MembershipPolicy`. A manager can't remove another manager.
+- Pundit policies decide who may do what: `AccessRequestPolicy`, `GroupPolicy` and `Group::MembershipPolicy`.
 - Before a removal or a group delete, the confirm box lists what only that group gives: restricted apps, app roles and patch roles (`GroupRemovalImpact`). It counts, but does not name, the apps that the manager can't see. An admin also sees a lost Code of Conduct waiver.
 
 ### App launcher

@@ -65,6 +65,11 @@ RSpec.describe AdminPublicIdLookup do
     expect(find(create(:guardian_consent, user: member))).to have_attributes(noun: "Guardian consent", path: routes.admin_user_path(member))
   end
 
+  it "leads from a permission to the group it is on" do
+    grant = create(:group_grant)
+    expect(find(grant)).to have_attributes(path: routes.admin_group_path(grant.group))
+  end
+
   it "follows the user page rule for a user and everything on their page" do
     peer = create(:user, :admin, :verified)
     impersonation = Impersonation.create!(admin: create(:user, :owner), user: peer, started_at: Time.current)

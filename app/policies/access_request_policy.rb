@@ -14,7 +14,7 @@ class AccessRequestPolicy < ApplicationPolicy
   def decide?
     return false unless user && record.pending? && record.user_id != user.id
 
-    user.superadmin? || record.group.managed_by?(user)
+    GroupPermissions.can?(user, :manage_members, record.group)
   end
 
   # The requests a user may decide: those for groups they manage, or every
@@ -24,7 +24,7 @@ class AccessRequestPolicy < ApplicationPolicy
       return scope.none unless user
       return scope.all if user.superadmin?
 
-      scope.where(group_id: user.managed_groups.select(:id))
+      scope.where(group_id: GroupPermissions.groups(user, :manage_members).select(:id))
     end
 
   end

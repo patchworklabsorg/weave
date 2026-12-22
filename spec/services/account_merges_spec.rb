@@ -40,7 +40,7 @@ RSpec.describe AccountMerges do
         account_merges.completed_by_id account_merges.requested_by_id application_access_grants.created_by_id
         application_role_assignments.created_by_id application_roles.created_by_id break_glass_approvals.approver_id
         break_glass_decryptions.viewer_id break_glass_notices.delay_lifted_by_id break_glass_notices.delay_signed_off_by_id
-        break_glass_notices.delayed_by_id break_glass_records.denied_by_id break_glass_records.requested_by_id group_nestings.created_by_id
+        break_glass_notices.delayed_by_id break_glass_records.denied_by_id break_glass_records.requested_by_id group_grants.created_by_id group_nestings.created_by_id
         console_access_requests.user_id deletion_requests.reviewed_by_id guardian_consents.recorded_by_id
         guardian_consents.reviewed_by_id guardian_consents.revoked_by_id guardian_consents.verified_by_id
         identity_governance_approvals.approver_id identity_governance_events.actor_id identity_governance_events.subject_id
@@ -103,18 +103,28 @@ RSpec.describe AccountMerges do
       expect(EmailAddress.exists?(email: "unproven@example.com")).to be(false)
     end
 
-    it "moves groups with their role and expiry, and keeps the survivor's own membership" do
+    it "moves groups with their expiry, and keeps the survivor's own membership" do
       shared = create(:group)
       only_old = create(:group)
       create(:group_membership, group: shared, user: survivor)
-      create(:group_membership, group: shared, user: merged, role: "manager")
+      create(:group_membership, group: shared, user: merged)
       expires_at = 1.week.from_now.change(usec: 0)
-      create(:group_membership, group: only_old, user: merged, role: "manager", expires_at:)
+      create(:group_membership, group: only_old, user: merged, expires_at:)
 
       complete!
 
-      expect(shared.memberships.sole).to have_attributes(user: survivor, role: "member")
-      expect(only_old.memberships.sole).to have_attributes(user: survivor, role: "manager", expires_at:, added_by: admin)
+      expect(shared.memberships.sole).to have_attributes(user: survivor)
+      expect(only_old.memberships.sole).to have_attributes(user: survivor, expires_at:, added_by: admin)
+    end
+
+    it "moves permissions on groups, also over an expired one of the survivor" do
+      group = create(:group)
+      create(:group_grant, group:, grantee: survivor, expires_at: 1.hour.from_now).update_columns(expires_at: 1.minute.ago) # rubocop:disable Rails/SkipsModelValidations
+      create(:group_grant, group:, grantee: merged)
+
+      complete!
+
+      expect(GroupGrant.sole).to have_attributes(grantee: survivor, group:, expires_at: nil)
     end
 
     it "ends the sessions, tokens, passkeys and sign-in links of the duplicate" do
@@ -213,11 +223,11 @@ RSpec.describe AccountMerges do
     it "replaces an expired membership of the survivor with the live one of the duplicate" do
       group = create(:group)
       create(:group_membership, group:, user: survivor, expires_at: 1.hour.from_now).update_columns(expires_at: 1.minute.ago) # rubocop:disable Rails/SkipsModelValidations
-      create(:group_membership, group:, user: merged, role: "manager")
+      create(:group_membership, group:, user: merged)
 
       complete!
 
-      expect(group.memberships.sole).to have_attributes(user: survivor, role: "manager", expires_at: nil)
+      expect(group.memberships.sole).to have_attributes(user: survivor, expires_at: nil)
     end
 
     it "uses the Weave ID that the duplicate has at the merge" do

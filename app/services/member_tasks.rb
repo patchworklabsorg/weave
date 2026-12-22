@@ -25,7 +25,7 @@ module MemberTasks
   # Only group managers get this, and only while someone else's request waits
   # for them.
   def self.access_requests(user)
-    count = AccessRequest.pending.where(group_id: user.managed_groups.select(:id)).where.not(user_id: user.id).count
+    count = AccessRequest.pending.where(group_id: GroupPermissions.groups(user, :manage_members).select(:id)).where.not(user_id: user.id).count
     return if count.zero?
 
     Task.new(key: :access_requests, icon: :key_round,
