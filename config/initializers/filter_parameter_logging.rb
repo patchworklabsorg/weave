@@ -20,6 +20,8 @@ Rails.application.config.filter_parameters += [
   # Key custody: a key holder's share of the master key, the wrapped copies
   # and the WebAuthn answers must never reach the logs (see KeyCustody).
   :share, :ciphertext, :prf, :credential, :wrapped,
+  # Encrypted at rest on users, like :email above.
+  :phone, :birthday,
   # Postal addresses (shipping_address_attributes, billing_address_attributes)
   # are encrypted at rest, so they must not reach the logs either.
   :address_attributes,

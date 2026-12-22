@@ -305,7 +305,7 @@ class AuthController < ApplicationController
   end
 
   def reject_magic_link(reason, user)
-    Rails.logger.info "Magic link rejected for #{user.email}: #{reason}"
+    Rails.logger.info "Magic link rejected for #{user.p_id}: #{reason}"
     redirect_to login_path, alert: MAGIC_LINK_ERRORS.fetch(reason)
   end
 

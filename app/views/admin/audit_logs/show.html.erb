@@ -59,7 +59,7 @@
         </p>
       <% end %>
     <% elsif params[:search].present? %>
-      <%= empty_state("No changes match “#{params[:search]}”", body: "Search by the name, email or Weave ID of the user or the admin, or by the reason.", icon: :search) %>
+      <%= empty_state("No changes match “#{params[:search]}”", body: "Search by the name, full email or Weave ID of the user or the admin, or by the reason.", icon: :search) %>
     <% else %>
       <%= empty_state("No admin changes yet", body: "An edit to a user account shows here with its reason.", icon: :scroll_text) %>
     <% end %>
