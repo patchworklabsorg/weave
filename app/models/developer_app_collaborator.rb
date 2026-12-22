@@ -43,9 +43,10 @@ class DeveloperAppCollaborator < ApplicationRecord
   set_public_id_prefix :dcol
 
   # The address stays out of the versions: it can belong to someone who has no
-  # Weave account, and nothing would ever delete it there. The event names are
-  # the ones DeveloperAppInvitations sets.
-  has_paper_trail skip: [:email], ignore: [:updated_at]
+  # Weave account, and nothing would ever delete it there. So does the account
+  # id of the person who invited. The event names are the ones
+  # DeveloperAppInvitations sets.
+  has_paper_trail skip: [:email, :invited_by_id], ignore: [:updated_at]
 
   belongs_to :application, class_name: "Doorkeeper::Application", inverse_of: :collaborators
   belongs_to :user, optional: true

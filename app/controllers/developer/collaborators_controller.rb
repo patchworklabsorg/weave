@@ -20,12 +20,11 @@ class Developer::CollaboratorsController < Developer::BaseController
     collaborator = @app.collaborators.find_by_public_param!(params[:id])
     authorize collaborator
     leaving = collaborator.user_id == current_user.id
-    was_pending = collaborator.pending?
     DeveloperAppInvitations.end!(collaborator)
 
     if leaving
       redirect_to developer_apps_path, notice: "You left #{@app.name}."
-    elsif was_pending
+    elsif collaborator.cancelled?
       redirect_to developer_app_path(@app, anchor: "collaborators"), notice: "The invitation to #{collaborator.email} was cancelled."
     else
       redirect_to developer_app_path(@app, anchor: "collaborators"),

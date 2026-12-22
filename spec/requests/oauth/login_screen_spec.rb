@@ -71,7 +71,26 @@ RSpec.describe "OAuth login screen", type: :request do
 
       expect(response.body).to include(application.name)
       expect(response.body).to include("a central account")
+      expect(response.body).not_to include("third-party-notice")
     end
+  end
+
+  it "says that Patchwork Labs did not make a third-party app" do
+    application.update!(trust_level: "third_party")
+    get oauth_authorization_path, params: authorization_params
+    follow_redirect!
+
+    expect(response.body).to include("third-party-notice", "Patchwork Labs did not make this app")
+    expect(response.body).not_to include("Patchwork services")
+  end
+
+  it "still works when a registered redirect URI has a host that breaks a policy" do
+    application.update!(redirect_uri: "#{application.redirect_uri}\nhttps://a;b.example/cb")
+    get oauth_authorization_path, params: authorization_params.merge(redirect_uri: "https://client.example.com/callback")
+    follow_redirect!
+
+    expect(response).to have_http_status(:ok)
+    expect(response.headers["Content-Security-Policy"].to_s).not_to include("a;b.example")
   end
 
   it "encodes the client_id so it can't add parameters to the login URL" do

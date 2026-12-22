@@ -36,6 +36,36 @@ RSpec.describe DeveloperAppActivity, :versioning do
                                   ])
   end
 
+  it "keeps the names of a collaborator who left and was invited again" do # rubocop:disable RSpec/ExampleLength
+    app = create(:developer_app, owner:)
+    invitation = DeveloperAppInvitations.invite!(app, email: member.email, by: owner)
+    as(member) do
+      DeveloperAppInvitations.accept!(invitation, user: member)
+      DeveloperApps.rotate_secret!(app)
+      DeveloperAppInvitations.end!(invitation)
+    end
+    invitation.update!(invited_at: 2.hours.ago)
+    DeveloperAppInvitations.invite!(app, email: member.email, by: owner)
+    as(member) { DeveloperAppInvitations.decline!(invitation.reload) }
+
+    expect(log(app.reload).last(6)).to eq([
+                                            "Ada Owner invited #{member.email}",
+                                            "Grace Helper accepted the invitation to #{member.email}",
+                                            "Grace Helper regenerated the client secret",
+                                            "Grace Helper left the app",
+                                            "Ada Owner invited #{member.email} again",
+                                            "Grace Helper declined the invitation to #{member.email}"
+                                          ])
+  end
+
+  it "shows only the address of a person who declined and was never a collaborator" do
+    app = create(:developer_app, owner:)
+    invitation = DeveloperAppInvitations.invite!(app, email: member.email, by: owner)
+    as(member) { DeveloperAppInvitations.decline!(invitation) }
+
+    expect(log(app).last).to eq("#{member.email} declined the invitation to #{member.email}")
+  end
+
   it "never stores the secret or the invited address in a version" do
     app = DeveloperApps.create(owner:, attributes: { name: "Kite", redirect_uri: "https://a.example.com", scopes: %w[openid] })
     DeveloperApps.rotate_secret!(app)
@@ -47,5 +77,6 @@ RSpec.describe DeveloperAppActivity, :versioning do
     expect(stored).to include("Kite")
     expect(stored).not_to include("secret")
     expect(stored).not_to include("stranger@example.com")
+    expect(stored).not_to include("invited_by_id")
   end
 end

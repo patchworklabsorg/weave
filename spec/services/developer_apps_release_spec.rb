@@ -17,6 +17,30 @@ RSpec.describe DeveloperApps do
     expect(app.collaborators.accepted.pluck(:user_id)).not_to include(first.user_id)
   end
 
+  it "skips a collaborator who can't sign in, and deletes the app when no other is left" do
+    app = create(:developer_app, owner:)
+    suspended = create(:developer_app_collaborator, :accepted, application: app, accepted_at: 3.days.ago)
+    suspended.user.suspend!
+    active = create(:developer_app_collaborator, :accepted, application: app, accepted_at: 1.day.ago)
+    left = create(:developer_app, owner:)
+    create(:developer_app_collaborator, :accepted, application: left).user.lock!
+    owner.destroy!
+
+    expect(app.reload.owner).to eq(active.user)
+    expect(Doorkeeper::Application.exists?(left.id)).to be(false)
+  end
+
+  it "deletes the history of an app that goes with its owner", :versioning do
+    app = described_class.create(owner:, attributes: { name: "Kite", redirect_uri: "https://ada.example.com/cb", scopes: %w[openid] })
+    described_class.update(app, attributes: { name: "Kite 2", redirect_uri: "https://ada.example.com/cb", scopes: %w[openid] })
+    invitation = DeveloperAppInvitations.invite!(app, email: "stranger@example.com", by: owner)
+    owner.destroy!
+
+    versions = PaperTrail::Version.where(item_type: "Doorkeeper::Application", item_id: app.id)
+                                  .or(PaperTrail::Version.where(item_type: "DeveloperAppCollaborator", item_id: invitation.id))
+    expect(versions).to be_empty
+  end
+
   it "deletes an app with nobody left, and keeps an internal one" do
     alone = create(:developer_app, owner:)
     create(:developer_app_collaborator, application: alone)

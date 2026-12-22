@@ -73,6 +73,7 @@ class Admin::OauthApplicationsController < Admin::BaseController
     @application.renew_secret
 
     if @application.save
+      @application.record_event!("rotate_secret")
       Rails.logger.info "Secret regenerated for application #{@application.id}"
       show_secret_once("Client secret regenerated. Copy it now: Weave shows it only once. Update the app with it.")
     else
@@ -156,7 +157,7 @@ class Admin::OauthApplicationsController < Admin::BaseController
     end
     if updated
       redirect_to admin_oauth_application_path(@application),
-                  notice: @application.third_party? ? "This app is now a third-party app. Members must authorize it again." : "This app is now an internal app."
+                  notice: trust_level_notice
     else
       redirect_to admin_oauth_application_path(@application), alert: "#{@application.errors.full_messages.to_sentence}."
     end
@@ -181,6 +182,13 @@ class Admin::OauthApplicationsController < Admin::BaseController
   end
 
   private
+
+  def trust_level_notice
+    return "This app is now a third-party app. Members must authorize it again." if @application.third_party?
+    return "This app is now an internal app." if @application.owner_id.nil?
+
+    "This app is now an internal app. Its developers still have the client secret: regenerate it before you add scopes."
+  end
 
   # Renders the show page with the new plaintext secret. no-store keeps it
   # out of the browser and proxy caches.

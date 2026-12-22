@@ -23,9 +23,10 @@ module OauthClientRedirectOrigins
   # Only http(s) origins mean anything to form-action. Native clients register
   # custom schemes and the out-of-band URN, which belong in no CSP — dropping
   # them keeps a malformed or exotic entry from widening or breaking the header.
+  # So does the host check: "a;b.example" is a valid URI host.
   def redirect_origin_of(uri)
     parsed = URI.parse(uri)
-    return nil unless parsed.is_a?(URI::HTTP) && parsed.host.present?
+    return nil unless parsed.is_a?(URI::HTTP) && (OauthApplicationTrust::HOST.match?(parsed.host.to_s) || OauthApplicationTrust.loopback?(parsed))
 
     origin = "#{parsed.scheme}://#{parsed.host}"
     return origin if parsed.port.nil? || parsed.port == parsed.default_port

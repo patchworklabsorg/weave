@@ -292,8 +292,10 @@ They turn on developer mode there first (`users.developer_mode`).
   authorizations and read the activity log. Only the owner deletes the app and
   picks collaborators (`DeveloperAppPolicy`).
 - When a superadmin makes the app internal, its developers can only look at it.
+  They still have the client secret: regenerate it before you add scopes.
 - When the owner deletes their account, the collaborator who has been on the
-  app the longest becomes the owner. An app with no collaborators is deleted.
+  app the longest, and whose account is active, becomes the owner. An app with
+  no such collaborator is deleted.
 
 ```mermaid
 stateDiagram-v2
@@ -685,7 +687,7 @@ Rules:
 - `guardian_verified` is `true` for a minor whose guardian was checked beyond the email link: a Weave admin recorded a signed form and a call or video check, or the minor passed identity verification with the guardian on the call (a pass needs a granted consent). The email consent alone does not set it. A revoked consent or a pass that no longer stands ends it. Ask for it before your app gives a minor money or other risk. It is `false` for adults.
 - `age_band` is in the response only when the app's scopes list `age` and Weave knows the birthday (see "Age band claim").
 - `patches` is in the response only when the app's scopes list `patches` (see "Patch claims").
-- `demographics_answered` is `true` when the user saved answers to the demographics form. Weave never sends the answers. Ask for it before a user's first grant application. To send the user to the form, link to `/profile/demographics?return_to=<url>`. After a save, Weave sends the user back to `return_to` when its origin matches a redirect URI of a registered app. Weave ignores any other `return_to`.
+- `demographics_answered` is `true` when the user saved answers to the demographics form. Weave never sends the answers. Ask for it before a user's first grant application. To send the user to the form, link to `/profile/demographics?return_to=<url>`. After a save, Weave sends the user back to `return_to` when its origin matches a redirect URI of an internal app. Weave ignores any other `return_to`.
 - `?group=` works only for a group linked to the app. `?role=` works only for a role of the app. Other values give `404`.
 - Pass exactly one of `role`, `group` and `patch`, or the API answers `400`. `patch` needs `patch_role`, and `patch_role` needs `patch`.
 - `?patch=&patch_role=` needs `patches` in the app's scopes, or the API answers `403` with `insufficient_scope`. It works only for the patch the app belongs to (the Patch field on the app's edit page). Another patch, an app with no patch and an unknown role key give `404`, like `?role=`.

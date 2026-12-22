@@ -22,13 +22,17 @@ module DeveloperAppInvitations
       collaborator = application.collaborators.build(email: email.to_s, invited_by: by, invited_at: Time.current)
       raise Error, "You own this app already." if by.email_addresses.exists?(email: collaborator.email)
 
-      application.with_lock do
-        existing = application.collaborators.find_by(email: collaborator.email)
-        next collaborator = invite_again!(existing, by:) if existing
+      # The versions name the sender: check_limits! counts them.
+      PaperTrail.request(whodunnit: by.id.to_s) do
+        DeveloperApps.serialize_for(by) do
+          application.lock!
+          existing = application.collaborators.find_by(email: collaborator.email)
+          next collaborator = invite_again!(existing, by:) if existing
 
-        check_limits!(application, by:)
-        collaborator.paper_trail_event = "invite"
-        collaborator.save!
+          check_limits!(application, by:)
+          collaborator.paper_trail_event = "invite"
+          collaborator.save!
+        end
       end
       DeveloperAppMailer.invited(collaborator).deliver_later
       collaborator
@@ -47,6 +51,9 @@ module DeveloperAppInvitations
         change!(collaborator, :accept, user:, accepted_at: Time.current)
       end
       DeveloperMode.set!(user, enabled: true)
+    rescue ActiveRecord::RecordNotUnique
+      # The member accepted invitations to two of their addresses at once.
+      raise Error, "You manage this app already."
     end
 
     def decline!(collaborator) = collaborator.with_lock { change!(collaborator, :decline) }
@@ -71,8 +78,14 @@ module DeveloperAppInvitations
     def check_limits!(application, by:)
       raise Error, "An app can have at most #{MAX_COLLABORATORS} collaborators." if application.collaborators.current.count >= MAX_COLLABORATORS
 
-      today = DeveloperAppCollaborator.where(invited_by: by, invited_at: 1.day.ago..).count
-      raise Error, "You sent too many invitations today. Try again tomorrow." if today >= MAX_PER_DAY
+      raise Error, "You sent too many invitations today. Try again tomorrow." if sent_today(by) >= MAX_PER_DAY
+    end
+
+    # Counts the versions, not the rows: a row goes away with its app, and
+    # holds only the last invitation to an address.
+    def sent_today(member)
+      PaperTrail::Version.where(item_type: "DeveloperAppCollaborator", event: %w[invite reinvite],
+                                whodunnit: member.id.to_s, created_at: 1.day.ago..).count
     end
 
     def change!(collaborator, event, **attributes)

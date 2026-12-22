@@ -17,8 +17,8 @@ class DeveloperAppActivity
   end
 
   def entries
-    people = @application.collaborators.includes(:user).index_by(&:id)
-    names = people.values.filter_map(&:user).push(@application.owner).compact.to_h { |user| [user.id.to_s, user.full_name] }
+    people = @application.collaborators.index_by(&:id)
+    names = names_of(people)
 
     # A version holds the app before the change. The state after it is in the
     # version that follows, or is the app as it is now.
@@ -31,7 +31,7 @@ class DeveloperAppActivity
         text = app_text(version, before, after)
         after = before
       end
-      Entry.new(at: version.created_at, actor: actor(version, names), text:)
+      Entry.new(at: version.created_at, actor: actor(version, names, people), text:)
     end
   end
 
@@ -43,9 +43,19 @@ class DeveloperAppActivity
                        .reorder(id: :desc).limit(LIMIT).to_a
   end
 
-  # An admin who impersonates a member is the actor of the version.
-  def actor(version, names)
+  # The owner and everyone who was ever a collaborator, by account id. An
+  # invitation loses its user when the owner invites the person again, so the
+  # "accept" versions tell who that was.
+  def names_of(people)
+    accepted = PaperTrail::Version.where(item_type: "DeveloperAppCollaborator", item_id: people.keys, event: "accept").distinct.pluck(:whodunnit)
+    ids = [@application.owner_id, *people.values.map(&:user_id), *accepted].compact.map(&:to_i).uniq
+    User.where(id: ids).to_h { |user| [user.id.to_s, user.full_name] }
+  end
+
+  # A person who declined is known to the owner by the address only.
+  def actor(version, names, people)
     return "Deleted account" if version.whodunnit.nil?
+    return names.fetch(version.whodunnit, people[version.item_id].email) if version.event == "decline"
 
     names.fetch(version.whodunnit, "A Weave admin")
   end
@@ -79,13 +89,14 @@ class DeveloperAppActivity
 
   def collaborator_text(version, collaborator)
     email = collaborator.email
+    before = version.object ? PaperTrail.serializer.load(version.object) : {}
     case version.event
     when "invite" then "invited #{email}"
     when "reinvite" then "invited #{email} again"
     when "accept" then "accepted the invitation to #{email}"
     when "decline" then "declined the invitation to #{email}"
     when "cancel" then "cancelled the invitation to #{email}"
-    when "remove" then version.whodunnit == collaborator.user_id.to_s ? "left the app" : "removed #{email}"
+    when "remove" then version.whodunnit == before["user_id"].to_s ? "left the app" : "removed #{email}"
     else "changed the collaborator #{email}"
     end
   end

@@ -54,6 +54,7 @@ class AuthController < ApplicationController
     oauth_app = Doorkeeper::Application.find_by(uid: client_id)
     if oauth_app
       @oauth_client_name = oauth_app.name
+      @oauth_client_third_party = oauth_app.third_party?
     else
       # Invalid client_id, redirect to regular login
       redirect_to login_path

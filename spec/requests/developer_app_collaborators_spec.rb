@@ -103,7 +103,7 @@ RSpec.describe "Developer app collaborators", type: :request do
     expect(other.reload).to be_accepted
   end
 
-  it "refuses the owner, a second invitation, a bad address, and too many" do # rubocop:disable RSpec/ExampleLength
+  it "refuses the owner, a second invitation, a bad address, and too many", :versioning do # rubocop:disable RSpec/ExampleLength
     sign_in_via_magic_link(owner)
     { owner.email => "own this app", "not an email" => "Email", "" => "Email" }.each do |email, message|
       invite(email)

@@ -26,6 +26,21 @@ RSpec.describe "Admin OAuth application trust level", type: :request do
     expect(response.body).to include("Third-party", "Make internal")
   end
 
+  it "tells the superadmin that a member still has the secret of the app" do
+    application.update!(trust_level: "third_party", owner: member)
+    sign_in_via_magic_link(create(:user, :superadmin, :verified))
+    change_to("internal")
+
+    expect(flash[:notice]).to include("Its developers still have the client secret")
+  end
+
+  it "logs a regenerated secret for the developers of the app", :versioning do
+    sign_in_via_magic_link(create(:user, :superadmin, :verified))
+    patch regenerate_secret_admin_oauth_application_path(application)
+
+    expect(DeveloperAppActivity.new(application.reload).entries.first).to have_attributes(actor: "A Weave admin", text: "regenerated the client secret")
+  end
+
   it "keeps an app with a refused scope internal, with its tokens" do
     application.update!(scopes: "profile admin")
     sign_in_via_magic_link(create(:user, :superadmin, :verified))

@@ -16,7 +16,14 @@
 
         <%# Only set when an OAuth client sent them here, which is why this reads
             from local_assigns — /login renders the same partial with no client. %>
-        <% if local_assigns[:oauth_client_name].present? %>
+        <% if local_assigns[:oauth_client_name].present? && local_assigns[:oauth_client_third_party] %>
+          <div id="third-party-notice" class="callout callout-warning">
+            <%= icon(:triangle_alert, size: 18) %>
+            <div class="callout-body">
+              <p><strong><%= oauth_client_name %></strong> uses Weave to sign people in. Patchwork Labs did not make this app.</p>
+            </div>
+          </div>
+        <% elsif local_assigns[:oauth_client_name].present? %>
           <div class="callout callout-grape">
             <%= icon(:info, size: 18) %>
             <div class="callout-body">

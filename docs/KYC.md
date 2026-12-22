@@ -1101,7 +1101,7 @@ The rule: nobody can read one member's answers in the app. The only output is ag
 ### What the member sees
 
 - `/profile/demographics` has the form. Every question needs an answer. There is no "Prefer not to say" option. Records saved before this change can still hold `prefer_not_to_say` or no answer, and reports count them as before.
-- A member must answer before their first grant application. Krater reads `demographics_answered` in the directory API and sends the member to `/profile/demographics?return_to=<url>`. After a save, Weave sends the member back to `return_to` only when its origin matches a redirect URI of a registered OAuth app.
+- A member must answer before their first grant application. Krater reads `demographics_answered` in the directory API and sends the member to `/profile/demographics?return_to=<url>`. After a save, Weave sends the member back to `return_to` only when its origin matches a redirect URI of an internal OAuth app.
 - The form has no consent box. The legal basis is the funder reporting obligation of the grant, not consent: consent that a grant depends on is not freely given (GDPR Art. 7(4)). Counsel must confirm this basis and the required gender question before rollout.
 - The form always starts empty. Weave cannot show the answers back, not even to the member. The page shows only the date of the last answer.
 - To change the answers, the member answers again. The new answers replace the old ones. No version history is kept.

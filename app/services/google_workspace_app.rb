@@ -40,7 +40,8 @@ module GoogleWorkspaceApp
       end
       group.update!(purpose: "access") if group.purpose_team?
 
-      application = Doorkeeper::Application.find_or_initialize_by(name: NAME)
+      # owner_id: nil, because a member can give their own app this name.
+      application = Doorkeeper::Application.find_or_initialize_by(name: NAME, owner_id: nil)
       created = application.new_record?
       domains = email_domains || (created ? DEFAULT_EMAIL_DOMAINS : application.email_domains)
       domains_before = application.email_domains

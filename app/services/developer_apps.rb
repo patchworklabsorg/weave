@@ -17,10 +17,12 @@ module DeveloperApps
     def create(owner:, attributes:)
       application = Doorkeeper::Application.new(owner:, trust_level: "third_party")
       assign(application, attributes)
-      if owner.developer_apps.count >= MAX_APPS
-        application.errors.add(:base, "You can have at most #{MAX_APPS} apps. Delete one first.")
-      else
-        application.save
+      serialize_for(owner) do
+        if owner.developer_apps.count >= MAX_APPS
+          application.errors.add(:base, "You can have at most #{MAX_APPS} apps. Delete one first.")
+        else
+          application.save
+        end
       end
       application
     end
@@ -49,14 +51,26 @@ module DeveloperApps
       end
     end
 
+    # Runs the block alone for this member, so two requests at once can't pass a
+    # limit together. An advisory lock, because User#lock! locks the account.
+    def serialize_for(user)
+      Doorkeeper::Application.transaction do
+        Doorkeeper::Application.connection.execute(
+          Doorkeeper::Application.sanitize_sql_array(["SELECT pg_advisory_xact_lock(hashtext(?))", "developer_apps:#{user.id}"])
+        )
+        yield
+      end
+    end
+
     # Before an account is deleted: the collaborator who has been on an app the
-    # longest becomes its owner. An app with nobody left is deleted, so no app
-    # reads member data with nobody responsible for it. An internal app stays
-    # with the admins.
+    # longest, and can still sign in, becomes its owner. An app with nobody left
+    # is deleted, so no app reads member data with nobody responsible for it.
+    # An internal app stays with the admins.
     def release!(user)
       user.developer_apps.where.not(trust_level: "internal").find_each do |application|
-        heir = application.collaborators.accepted.where.not(user_id: user.id).order(:accepted_at, :id).first
-        next application.destroy! if heir.nil?
+        heir = application.collaborators.accepted.where.not(user_id: user.id)
+                          .joins(:user).where(users: { status: "active", locked_at: nil }).order(:accepted_at, :id).first
+        next delete_with_history!(application) if heir.nil?
 
         application.update_columns(owner_id: heir.user_id) # rubocop:disable Rails/SkipsModelValidations
         heir.destroy!
@@ -66,6 +80,14 @@ module DeveloperApps
     end
 
     private
+
+    # The versions of the app hold its old names and redirect URIs, which can
+    # name the person whose account goes.
+    def delete_with_history!(application)
+      items = { "DeveloperAppCollaborator" => application.collaborators.ids, application.class.polymorphic_name => [application.id] }
+      application.destroy!
+      items.each { |item_type, item_id| PaperTrail::Version.where(item_type:, item_id:).delete_all }
+    end
 
     def assign(application, attributes)
       attributes = attributes.to_h.symbolize_keys
