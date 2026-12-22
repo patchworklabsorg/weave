@@ -36,7 +36,7 @@ flowchart BT
 Change it on the page of a group, under "Groups inside this group" (`GroupNestingPolicy`):
 
 - A superadmin puts any group inside any other that the rules allow, at `/admin/groups`.
-- A manager does it between teams at `/groups`. They must manage the parent, the child and every group inside the child. They can't change what is directly inside an access group. But when their team is inside an access group, a team that they put in it gets that access too.
+- A manager does it between teams at `/groups`. They must manage the parent, the child and every group inside the child. They can't change what is directly inside an access group, or inside a team that holds a grant on another group. But when their team is inside an access group, a team that they put in it gets that access too.
 - New nestings and moves need the `group_nesting` feature flag. With the flag off, only a superadmin can take a group out. What is nested already stays in effect.
 - A move is one change, so people who keep their access through it keep their app sessions.
 
@@ -70,7 +70,7 @@ A superadmin can do everything with a group. Other people need a grant (`GroupGr
 - A grant names a user, or a group. A group's grant goes to all its effective members.
 - A recursive grant also covers every group inside the group.
 - A grant can have an end date. It is not a membership: the holder does not have to be in the group, and removing them as a member leaves the grant.
-- Only a superadmin adds a member to a group that waives onboarding steps or holds patch roles, and only a superadmin changes what is inside an access group.
+- Only a superadmin adds a member to a group that waives onboarding steps, holds patch roles, or holds a grant on another group (itself or through a group above it). Only a superadmin changes what is inside an access group.
 - Nobody manages the members of a system group by hand.
 
 `GroupPermissions` answers every question: `can?(user, permission, group)`, `groups(user, permission)` and `holders(permission, group)`.

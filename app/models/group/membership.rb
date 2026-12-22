@@ -71,7 +71,7 @@ class Group::Membership < ApplicationRecord
 
   validates :user_id, uniqueness: { scope: :group_id, message: "is already in this group" }
   validate :expires_in_the_future, if: -> { expires_at.present? && will_save_change_to_expires_at? }
-  validate :patch_role_group_added_by_superadmin, if: :joins_group?
+  validate :privileged_group_added_by_superadmin, if: -> { manual? && joins_group? }
 
   def expired? = expires_at.present? && expires_at <= Time.current
 
@@ -112,11 +112,13 @@ class Group::Membership < ApplicationRecord
 
   # Every path that adds a member (a group manager, an approved access
   # request, the admin panel, a rake task) passes here.
-  def patch_role_group_added_by_superadmin
-    return unless group&.holds_patch_roles?
-    return if added_by&.superadmin?
+  def privileged_group_added_by_superadmin
+    return if group.nil? || added_by&.superadmin?
 
-    errors.add(:base, "Only a superadmin can add a member to #{group.name}, because the group holds patch roles")
+    held = if group.holds_patch_roles? then "patch roles"
+           elsif group.passes_on_grants? then "permissions on other groups"
+           end
+    errors.add(:base, "Only a superadmin can add a member to #{group.name}, because the group holds #{held}") if held
   end
 
 end

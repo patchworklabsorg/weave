@@ -48,6 +48,27 @@ RSpec.describe "Group grants in the admin panel", type: :request do
       expect(GroupGrant.count).to eq(1)
     end
 
+    it "gives a permission again after it expired" do
+      create(:group_grant, group:, grantee: person).update_column(:expires_at, 1.minute.ago) # rubocop:disable Rails/SkipsModelValidations
+
+      give(email: person.email, permission: "manage_members")
+
+      expect(GroupGrant.sole.expires_at).to be_nil
+    end
+
+    it "shows a permission that comes from a group above, and warns that it outlives a membership" do
+      parent = create(:group, :team, name: "Product")
+      GroupNesting.create!(child_group: group, parent_group: parent)
+      create(:group_grant, group: parent, grantee: person, recursive: true)
+      get admin_group_path(group)
+      expect(Nokogiri::HTML(response.body).at_css("#grants").text).to include(person.email, "Through Product")
+      expect(response.body).not_to include("Only superadmins act on this group", "Their permission on this group stays")
+
+      create(:group_membership, group: parent, user: person)
+      get admin_group_path(parent)
+      expect(response.body).to include("Their permission on this group stays")
+    end
+
     it "gives nobody the members of a system group" do
       system_group = create(:group, :system)
 

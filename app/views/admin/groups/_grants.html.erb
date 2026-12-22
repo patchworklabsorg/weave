@@ -14,7 +14,7 @@
   </div>
 
   <div class="card-body space-y-4">
-    <% if @grants.any? %>
+    <% if @grants.any? || @inherited_grants.any? %>
       <div class="record-list">
         <% @grants.each do |grant| %>
           <div class="record flex-wrap">
@@ -40,6 +40,21 @@
                     data: { turbo_confirm: "Take this permission away?" } %>
               </div>
             <% end %>
+          </div>
+        <% end %>
+        <% @inherited_grants.each do |grant| %>
+          <div class="record flex-wrap">
+            <div class="record-main flex flex-wrap items-center gap-2 min-w-0">
+              <% if grant.grantee.is_a?(Group) %>
+                <%= link_to grant.grantee.name, admin_group_path(grant.grantee), class: "record-title link-quiet" %>
+                <%= badge "Group", tone: :teal %>
+              <% else %>
+                <%= link_to grant.grantee.full_name, admin_user_path(grant.grantee), class: "record-title link-quiet" %>
+                <span class="record-meta"><%= grant.grantee.email %></span>
+              <% end %>
+              <%= badge labels.fetch(grant.permission), tone: :grape %>
+              <span class="record-meta">Through <%= link_to grant.group.name, admin_group_path(grant.group, anchor: "grants"), class: "link" %></span>
+            </div>
           </div>
         <% end %>
       </div>

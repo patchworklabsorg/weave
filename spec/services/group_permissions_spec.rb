@@ -72,6 +72,26 @@ RSpec.describe GroupPermissions do
     expect(permitted?(:manage_members, design)).to be(false)
   end
 
+  it "lets only a superadmin add people or groups that then get the permission" do
+    leads, heads = create_list(:group, 2, :team)
+    GroupNesting.create!(child_group: heads, parent_group: leads)
+    [leads, heads, design].each { |group| give(group, "manage_members") }
+    grant = give(create(:group), "view", to: leads)
+
+    [leads, heads].each do |group|
+      expect(GroupPolicy.new(user, group).add_member?).to be(false)
+      expect(build(:group_membership, group:, added_by: user)).not_to be_valid
+      expect(build(:group_membership, group:, added_by: create(:user, :superadmin))).to be_valid
+    end
+    Flipper.enable(:group_nesting)
+    nesting = GroupNestingPolicy.new(user, GroupNesting.new(child_group: design, parent_group: heads))
+    expect(nesting.create?).to be(false)
+
+    grant.destroy!
+    expect(GroupPolicy.new(user, heads).add_member?).to be(true)
+    expect(nesting.create?).to be(true)
+  end
+
   it "stops at the expiry of the grant" do
     give(design, "view", expires_at: 1.hour.from_now)
     expect(permitted?(:view, design)).to be(true)

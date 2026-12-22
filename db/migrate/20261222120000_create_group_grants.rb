@@ -5,7 +5,8 @@
 #
 # Each manager gets one manage_members grant, which includes view, with the
 # expiry of the membership: an expired manager gets none. The role column
-# stays until no running code reads it.
+# stays until no running code reads it. After a rollback, that code reads the
+# managers of today again: check them against the grants.
 class CreateGroupGrants < ActiveRecord::Migration[8.1]
   def up
     create_table :group_grants do |t|

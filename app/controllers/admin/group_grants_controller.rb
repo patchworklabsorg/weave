@@ -13,7 +13,7 @@ class Admin::GroupGrantsController < Admin::BaseController
 
     grant = @group.grants.build(grantee:, permission: grant_params[:permission], recursive: grant_params[:recursive] == "1",
                                 expires_at: form_time(grant_params[:expires_at]), created_by: current_user)
-    if grant.save
+    if save_grant(grant)
       redirect_to grants_path, notice: "The permission was given to #{grantee_label(grantee)}."
     else
       redirect_to grants_path, alert: grant.errors.full_messages.to_sentence
@@ -27,6 +27,18 @@ class Admin::GroupGrantsController < Admin::BaseController
   end
 
   private
+
+  # An expired grant waits for ExpireGroupMembershipsJob. It must not stop a
+  # new one.
+  def save_grant(grant)
+    GroupGrant.transaction do
+      @group.grants.expired.where(grantee: grant.grantee, permission: grant.permission).find_each(&:destroy!)
+      grant.save
+    end
+  rescue ActiveRecord::RecordNotUnique
+    grant.errors.add(:base, "They already have this permission")
+    false
+  end
 
   def grants_path = admin_group_path(@group, anchor: "grants")
 

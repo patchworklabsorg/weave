@@ -28,6 +28,7 @@ class Admin::GroupsController < Admin::BaseController
     @membership = @group.memberships.build
     @removal_impact = GroupRemovalImpact.new(@group, viewer: current_user)
     @grants = @group.grants.includes(:grantee).order(:created_at)
+    @inherited_grants = GroupGrant.active.covering(@group).where.not(group_id: @group.id).includes(:grantee, :group).order(:created_at)
     @grantee_groups = Group.order(:name).where.not(id: @group.id)
     load_nestings
   end

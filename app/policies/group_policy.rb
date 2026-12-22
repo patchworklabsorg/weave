@@ -12,12 +12,12 @@ class GroupPolicy < ApplicationPolicy
   def manage? = GroupPermissions.can?(user, :manage_members, record)
 
   # A sponsored project group waives the code of conduct or the Slack for its
-  # members, and a group that holds a patch role gives that role to every
-  # member. So only a superadmin adds people to either (see Group).
+  # members, and a group that holds a patch role or a GroupGrant gives it to
+  # every member. So only a superadmin adds people to these (see Group).
   def add_member?
     return false unless manage?
 
-    user.superadmin? || !(record.waives_code_of_conduct || record.waives_slack || record.holds_patch_roles?)
+    user.superadmin? || !(record.waives_code_of_conduct || record.waives_slack || record.holds_patch_roles? || record.passes_on_grants?)
   end
 
   # The groups listed on /groups: the ones the user may see.

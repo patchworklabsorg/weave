@@ -125,6 +125,14 @@ class Group < ApplicationRecord
   # member to it (see Group::Membership and GroupPolicy#add_member?).
   def holds_patch_roles? = patch_role_assignments.exists?
 
+  # Whether a new member gets permissions on other groups, from a GroupGrant to
+  # this group or to a group it is inside. Only a superadmin gives those, so
+  # only a superadmin adds a member or a group to this one.
+  def passes_on_grants?
+    reached = GroupClosure.where(descendant_id: id).select(:ancestor_id)
+    GroupGrant.active.exists?(grantee_type: "Group", grantee_id: reached)
+  end
+
   # Every group this one is inside, at any depth.
   def ancestors = Group.where(id: GroupClosure.where(descendant_id: id, depth: 1..).select(:ancestor_id)).order(:name)
 

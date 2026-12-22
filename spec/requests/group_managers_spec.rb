@@ -31,6 +31,12 @@ RSpec.describe "Group managers", type: :request do
       expect(group.memberships.find_by(user: member)).to have_attributes(added_by: manager)
     end
 
+    it "adds a member until a date" do
+      post group_members_path(group), params: { group_membership: { email: member.email, expires_at: 2.days.from_now.strftime("%Y-%m-%dT%H:%M") } }
+
+      expect(group.memberships.find_by(user: member).expires_at).to be_within(2.minutes).of(2.days.from_now)
+    end
+
     it "removes a member" do
       membership = create(:group_membership, group:, user: member)
 
