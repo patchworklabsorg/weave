@@ -115,6 +115,12 @@
 #                                 backup_codes PATCH  /profile/two_factor/backup_codes(.:format)                                                        backup_codes#update
 #                                              PUT    /profile/two_factor/backup_codes(.:format)                                                        backup_codes#update
 #                                              POST   /profile/two_factor/backup_codes(.:format)                                                        backup_codes#create
+#                           email_code_step_up POST   /step_up/email_code(.:format)                                                                     step_up#email_code
+#                          verify_code_step_up POST   /step_up/verify_code(.:format)                                                                    step_up#verify_code
+#                           two_factor_step_up POST   /step_up/two_factor(.:format)                                                                     step_up#two_factor
+#                      passkey_options_step_up POST   /step_up/passkey_options(.:format)                                                                step_up#passkey_options
+#                              passkey_step_up POST   /step_up/passkey(.:format)                                                                        step_up#passkey
+#                                      step_up GET    /step_up(.:format)                                                                                step_up#show
 #                              social_profiles GET    /profile/social(.:format)                                                                         social_profiles#index
 #                               social_profile DELETE /profile/social/:id(.:format)                                                                     social_profiles#destroy
 #                      social_profile_callback GET    /auth/:provider/callback(.:format)                                                                social_profiles#create {provider: /github/}
@@ -128,6 +134,8 @@
 #                           rails_health_check GET    /up(.:format)                                                                                     rails/health#show
 #                                  ok_computer        /ok                                                                                               OkComputer::Engine
 #               stop_impersonating_admin_users DELETE /admin/users/stop_impersonating(.:format)                                                         admin/users#stop_impersonating
+#                               keyboard_hints PATCH  /keyboard_hints(.:format)                                                                         keyboard_hints#update
+#                                              PUT    /keyboard_hints(.:format)                                                                         keyboard_hints#update
 #       start_pre_review_identity_verification PATCH  /identity/verifications/:id/start_pre_review(.:format)                                            identity/verifications#start_pre_review
 #   take_over_pre_review_identity_verification PATCH  /identity/verifications/:id/take_over_pre_review(.:format)                                        identity/verifications#take_over_pre_review
 #                  image_identity_verification POST   /identity/verifications/:id/image(.:format)                                                       identity/verifications#image
@@ -677,6 +685,15 @@ Rails.application.routes.draw do
     resource :backup_codes, only: [:create, :update]
   end
 
+  # Fresh proof of identity before a sensitive action (see StepUpController).
+  resource :step_up, only: [:show], controller: "step_up" do
+    post :email_code
+    post :verify_code
+    post :two_factor
+    post :passkey_options
+    post :passkey
+  end
+
   # Social profiles (see SocialProfilesController). OmniAuth answers
   # POST /auth/:provider itself and sends the member back to the callback.
   # Keep the provider list in step with SocialProfile::PROVIDERS.
@@ -708,6 +725,9 @@ Rails.application.routes.draw do
       end
     end
   end
+
+  # "Got it" on the keyboard hints of the admin layout (see KeyboardHints)
+  resource :keyboard_hints, only: :update
 
   # The identity area (see Identity::BaseController). Not under /admin: the
   # identity team does not need the admin role, and the admin role alone does

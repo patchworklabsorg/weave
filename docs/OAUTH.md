@@ -82,15 +82,16 @@ The OAuth provider supports the following scopes:
 - `social`: the accounts the user linked on other sites (`social_profiles`, see "Social profile claims")
 - `patches`: the user's roles for each patch (`patches`, see "Patch claims")
 - `directory`: the directory API, for `client_credentials` tokens only (see "Directory API")
+- `slack_lookup`: the Slack ID of a user who may not use the app, next to `directory` (see "Directory API")
 - `fulfillment`: read a user's shipping address, for `client_credentials` tokens only (see "Shipping address API")
 - `quilt`: the Quilt patch API, for `client_credentials` tokens only (see "Resource servers")
 - `stash`: archive URLs in Stash, for `client_credentials` tokens only (see "Resource servers")
 - `introspect`: introspect the `client_credentials` tokens of other apps (see "Resource servers")
 
-`directory`, `fulfillment`, `quilt`, `stash` and `introspect` are app scopes. A
+`directory`, `slack_lookup`, `fulfillment`, `quilt`, `stash` and `introspect` are app scopes. A
 user can't grant them: the authorization endpoint answers `invalid_scope` for
 each one. Any admin can allow `directory`, `fulfillment`, `quilt` and `stash` on
-an app. Only a superadmin can add or remove `introspect`. An app gets an app
+an app. Only a superadmin can add or remove `introspect` and `slack_lookup`. An app gets an app
 scope only when its scopes field lists it: an empty scopes field allows the
 user scopes, not the app scopes.
 
@@ -115,8 +116,8 @@ http on `localhost` too.
 ### Who can change which scopes
 
 `OauthApplicationPolicy#allowed_scopes` gives the scopes that an editor can add
-or remove: every scope for a superadmin, and every scope but `introspect` for
-an admin. The other scopes are locked. Each edit saves:
+or remove: every scope for a superadmin, and every scope but `introspect` and
+`slack_lookup` for an admin (`superadmin: true` in `lib/oauth_scope.rb`). The other scopes are locked. Each edit saves:
 
 ```
 final = (submitted ∩ allowed) ∪ (existing − allowed)
@@ -375,7 +376,7 @@ Unlocking or reactivating the account doesn't bring old tokens back; the user si
 Each application has an access policy:
 
 - `everyone` (the default): every user who can sign in to Weave can use the app.
-- `restricted`: only users with an access grant or a role in the app can use the app. A grant or a role assignment names a user or a group. Group members count only while their membership is not expired.
+- `restricted`: only users with an access grant or a role in the app can use the app. A grant or a role assignment names a user or a group. Group members count only while their membership is not expired, and members of a group inside the group count too (see [GROUPS.md](GROUPS.md)). Only access groups can have a grant or a role, not teams.
 
 There is no admin bypass. An admin needs a grant like any other user. Only a superadmin can change the policy or the grants, on the app page in `/admin/oauth_applications`.
 
@@ -431,7 +432,9 @@ The account page (`/profile`) lists the apps that have **Show in the app launche
 Request the `groups` scope to get a `groups` claim in the ID token and the
 userinfo response. The value is a list of group slugs, for example
 `["engineering", "staff"]`. It holds only the user's groups that are linked to
-this app by an access grant or a role assignment. Weave never sends the full list of groups. An admin can
+this app by an access grant or a role assignment. A user counts as a member of a
+group when they are in it or in a group inside it (see [GROUPS.md](GROUPS.md)).
+Weave never sends the full list of groups. An admin can
 link a group to an app that is open to everyone, to send the claim without
 limiting access. The list is empty when no linked group matches. Slugs never
 change after a group is created, so clients can compare them safely.
@@ -640,6 +643,7 @@ Rules:
 
 - `sub` is the Patchwork Labs ID. Use it as the key for users. Do not use `slack_id` or `email` as the key.
 - A user that the app may not serve (see "Restricting an app to some users") gives `404`, the same as an unknown `sub`.
+- Exception: when the app's scopes also list `slack_lookup`, `GET /api/v1/directory/users/:sub` answers for such a user with only `{"sub": "...", "slack_id": "..."}`. A user with no Slack ID still gives `404`, and the lists still leave these users out. The other fields are missing, so read a missing `active` as "may not use this app". This is for Selvage, whose moderators also look up people who did not accept the code of conduct or are under the minimum age. Request the token with `scope=directory` as usual.
 - `groups` and `roles` hold only the groups and roles linked to the calling app.
 - `active` is `false` when the user can no longer sign in.
 - `slack_required` is `false` when the user is in a sponsored project's group that waives the Patchwork Slack. If your app asks for `slack_member`, skip that check when `slack_required` is `false`.

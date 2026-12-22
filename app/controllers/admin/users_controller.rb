@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Admin::UsersController < Admin::BaseController
+  keyboard_hint :list, only: :index
+
   # Shown and changed only after the admin breaks the glass (see
   # SensitiveDataAccess).
   SENSITIVE_FIELDS = %i[legal_first_name legal_last_name phone_number birthday].freeze
@@ -66,7 +68,10 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def update
-    @user.assign_attributes(glass_broken? ? user_params : user_params.reject { |key, _| sensitive_field?(key) })
+    attributes = glass_broken? ? user_params : user_params.reject { |key, _| sensitive_field?(key) }
+    # An admin changes their own email on their profile, where it needs a
+    # step-up (see EmailAddressesController).
+    @user.assign_attributes(@user == current_user ? attributes.except(:email) : attributes)
 
     if sensitive_fields_allowed? && assign_privileged_attributes && reason_given? && @user.valid? && reset_directory_password && save_with_activity
       # Pushed from here, not a model callback, so the Slack sync's own

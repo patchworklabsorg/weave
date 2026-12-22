@@ -6,6 +6,8 @@
 class Admin::DeletionRequestsController < Admin::BaseController
   include IdentityTeamAccess
 
+  keyboard_hint :list, only: :index
+
   RECENT_LIMIT = 20
 
   before_action :set_request, except: :index

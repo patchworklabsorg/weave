@@ -34,6 +34,9 @@ application.register("flash", FlashController)
 import KeyCustodyController from "./key_custody_controller"
 application.register("key-custody", KeyCustodyController)
 
+import KeynavController from "./keynav_controller"
+application.register("keynav", KeynavController)
+
 import LoginFormController from "./login_form_controller"
 application.register("login-form", LoginFormController)
 
@@ -42,6 +45,9 @@ application.register("menu", MenuController)
 
 import OnboardingStatusController from "./onboarding_status_controller"
 application.register("onboarding-status", OnboardingStatusController)
+
+import PasskeyConfirmController from "./passkey_confirm_controller"
+application.register("passkey-confirm", PasskeyConfirmController)
 
 import PasskeyRegisterController from "./passkey_register_controller"
 application.register("passkey-register", PasskeyRegisterController)

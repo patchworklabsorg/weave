@@ -506,6 +506,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.index ["user_id"], name: "index_dormancy_warnings_on_user_id"
   end
 
+  create_table "effective_group_memberships", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "group_id", null: false
+    t.datetime "expires_at"
+    t.boolean "direct", null: false
+    t.index ["expires_at"], name: "index_effective_group_memberships_on_expires_at"
+    t.index ["group_id", "user_id"], name: "index_effective_group_memberships_on_group_id_and_user_id"
+    t.index ["user_id", "group_id"], name: "index_effective_group_memberships_on_user_id_and_group_id", unique: true
+  end
+
   create_table "email_addresses", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "email", null: false
@@ -578,6 +588,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.index ["user_id"], name: "index_grant_disbursements_on_user_id"
   end
 
+  create_table "group_closures", force: :cascade do |t|
+    t.bigint "ancestor_id", null: false
+    t.bigint "descendant_id", null: false
+    t.integer "depth", null: false
+    t.index ["ancestor_id", "descendant_id"], name: "index_group_closures_on_ancestor_id_and_descendant_id", unique: true
+    t.index ["descendant_id"], name: "index_group_closures_on_descendant_id"
+  end
+
   create_table "group_memberships", force: :cascade do |t|
     t.bigint "group_id", null: false
     t.bigint "user_id", null: false
@@ -591,6 +609,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.index ["expires_at"], name: "index_group_memberships_on_expires_at", where: "(expires_at IS NOT NULL)"
     t.index ["group_id", "user_id"], name: "index_group_memberships_on_group_id_and_user_id", unique: true
     t.index ["user_id"], name: "index_group_memberships_on_user_id"
+  end
+
+  create_table "group_nestings", force: :cascade do |t|
+    t.bigint "child_group_id", null: false
+    t.bigint "parent_group_id", null: false
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["child_group_id", "parent_group_id"], name: "index_group_nestings_on_child_group_id_and_parent_group_id", unique: true
+    t.index ["created_by_id"], name: "index_group_nestings_on_created_by_id"
+    t.index ["parent_group_id"], name: "index_group_nestings_on_parent_group_id"
   end
 
   create_table "groups", force: :cascade do |t|
@@ -898,6 +927,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.datetime "revoked_at"
     t.string "code_challenge"
     t.string "code_challenge_method"
+    t.datetime "authenticated_at"
     t.index ["application_id"], name: "index_oauth_access_grants_on_application_id"
     t.index ["resource_owner_id"], name: "index_oauth_access_grants_on_resource_owner_id"
     t.index ["token"], name: "index_oauth_access_grants_on_token", unique: true
@@ -913,6 +943,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.datetime "created_at", null: false
     t.datetime "revoked_at"
     t.string "previous_refresh_token", default: "", null: false
+    t.datetime "authenticated_at"
     t.index ["application_id"], name: "index_oauth_access_tokens_on_application_id"
     t.index ["refresh_token"], name: "index_oauth_access_tokens_on_refresh_token", unique: true
     t.index ["resource_owner_id"], name: "index_oauth_access_tokens_on_resource_owner_id"
@@ -1347,6 +1378,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.datetime "expiry_notified_at"
     t.datetime "second_factor_at"
     t.datetime "revoked_at"
+    t.datetime "last_step_up_at"
+    t.string "last_step_up_action"
+    t.string "step_up_code_digest"
+    t.datetime "step_up_code_sent_at"
+    t.integer "step_up_code_attempts", default: 0, null: false
     t.index ["expiration_at"], name: "index_user_sessions_on_expiration_at"
     t.index ["impersonated_by_id"], name: "index_user_sessions_on_impersonated_by_id"
     t.index ["user_id"], name: "index_user_sessions_on_user_id"
@@ -1425,6 +1461,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.boolean "identity_team", default: false, null: false
     t.boolean "identity_key_holder", default: false, null: false
     t.boolean "identity_lead", default: false, null: false
+    t.string "seen_keyboard_hints", default: [], null: false, array: true
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["manager_id"], name: "index_users_on_manager_id"
@@ -1563,12 +1600,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
   add_foreign_key "deletion_runs", "deletion_requests", on_delete: :cascade
   add_foreign_key "demographic_records", "users", on_delete: :cascade
   add_foreign_key "dormancy_warnings", "users", on_delete: :cascade
+  add_foreign_key "effective_group_memberships", "groups", on_delete: :cascade
+  add_foreign_key "effective_group_memberships", "users", on_delete: :cascade
   add_foreign_key "email_addresses", "users"
   add_foreign_key "funder_consents", "users", on_delete: :cascade
   add_foreign_key "grant_disbursements", "users", on_delete: :nullify
+  add_foreign_key "group_closures", "groups", column: "ancestor_id", on_delete: :cascade
+  add_foreign_key "group_closures", "groups", column: "descendant_id", on_delete: :cascade
   add_foreign_key "group_memberships", "groups"
   add_foreign_key "group_memberships", "users"
   add_foreign_key "group_memberships", "users", column: "added_by_id", on_delete: :nullify
+  add_foreign_key "group_nestings", "groups", column: "child_group_id", on_delete: :cascade
+  add_foreign_key "group_nestings", "groups", column: "parent_group_id", on_delete: :cascade
+  add_foreign_key "group_nestings", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "groups", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "guardian_consents", "users", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "guardian_consents", "users", column: "reviewed_by_id", on_delete: :nullify

@@ -18,7 +18,7 @@
     <p class="mt-3"><%= heading %></p>
     <ul class="mt-1 space-y-1">
       <% scopes.each do |scope| %>
-        <li><code class="code-chip"><%= scope.name %></code> <%= scope.app? ? scope.description : scope.title %><%= ": the same as #{scope.includes.to_sentence}" if scope.includes.any? %><%= " (superadmin only)" if OauthAppScopes::SUPERADMIN_ONLY.include?(scope.name.to_s) %></li>
+        <li><code class="code-chip"><%= scope.name %></code> <%= scope.app? ? scope.description : scope.title %><%= ": the same as #{scope.includes.to_sentence}" if scope.includes.any? %><%= " (superadmin only)" if scope.superadmin? %></li>
       <% end %>
     </ul>
   <% end %>

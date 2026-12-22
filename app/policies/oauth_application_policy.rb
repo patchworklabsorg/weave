@@ -6,7 +6,7 @@ class OauthApplicationPolicy < ApplicationPolicy
   def allowed_scopes
     return [] unless user&.admin?
 
-    user.superadmin? ? OauthAppScopes.assignable : OauthAppScopes.assignable - OauthAppScopes::SUPERADMIN_ONLY
+    user.superadmin? ? OauthAppScopes.assignable : OauthAppScopes.assignable - OauthScope.superadmin_scopes.map { |scope| scope.name.to_s }
   end
 
 end

@@ -8,6 +8,7 @@ class Identity::KeyCeremoniesController < Identity::BaseController
   include KeyCustodyAccess
 
   def new
+    set_keyboard_shortcut(:back, nil) # the browser holds the new shares
     @blocker = KeyCustody::Ceremony.blocker
     @can_run = KeyCustody::Ceremony.can_run?(current_user)
     @holders = KeyCustody.holders.includes(:identity_hardware_keys).to_a

@@ -4,6 +4,8 @@
 # Counts and sums after the funder's own small-count threshold: nothing here
 # names or links to a member. There is no export and no send yet.
 class Admin::FunderReportsController < Admin::BaseController
+  keyboard_hint :list, only: :index
+
   def index
     @profiles = FunderProfiles.all
   end

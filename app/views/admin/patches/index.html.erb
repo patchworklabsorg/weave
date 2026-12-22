@@ -26,7 +26,7 @@
           <% @patches.each do |patch| %>
             <tr>
               <td>
-                <%= link_to patch.name, admin_patch_path(patch), class: "link-quiet font-medium" %>
+                <%= link_to patch.name, admin_patch_path(patch), class: "link-quiet font-medium", data: { row_link: true } %>
                 <% if patch.description.present? %>
                   <span class="table-sub"><%= patch.description %></span>
                 <% end %>

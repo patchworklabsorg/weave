@@ -43,7 +43,10 @@ class OauthScope
 
   # includes: names of other scopes that this one stands for. It gives all of
   # their fields and claims.
-  def initialize(name, title:, description:, icon: nil, fields: [], includes: [], app: false)
+  # superadmin: only a superadmin may add the scope to an app or remove it (see
+  # Admin::OauthApplicationsController), because it shows the app more than its
+  # own users and tokens.
+  def initialize(name, title:, description:, icon: nil, fields: [], includes: [], app: false, superadmin: false)
     @name = name
     @title = title
     @description = description
@@ -51,10 +54,13 @@ class OauthScope
     @own_fields = fields
     @includes = includes
     @app = app
+    @superadmin = superadmin
   end
 
   # For an app's own `client_credentials` token. A user can't grant it.
   def app? = @app
+
+  def superadmin? = @superadmin
 
   def fields = (includes.flat_map { |name| self.class.fetch(name).fields } + @own_fields).uniq(&:key)
 
@@ -237,6 +243,11 @@ class OauthScope
 
     # Call the directory API (Api::V1::Directory).
     new(:directory, app: true, title: "Directory API", description: "Look up users of this app"),
+    # With `directory`: the Slack ID of one user who may not use the app
+    # (Api::V1::Directory::UsersController). The API reads it from the app's
+    # scopes, not the token's.
+    new(:slack_lookup, app: true, superadmin: true, title: "Slack ID lookup",
+                       description: "Look up the Slack ID of anyone in Weave"),
     # Read a member's shipping address to print a label
     # (Api::V1::Directory::ShippingAddressesController).
     new(:fulfillment, app: true, title: "Shipping address API", description: "Read the shipping address of a user of this app"),
@@ -244,9 +255,8 @@ class OauthScope
     new(:quilt, app: true, title: "Quilt", description: "Call the Quilt patch API"),
     new(:stash, app: true, title: "Stash", description: "Archive URLs in Stash"),
     # Introspect the `client_credentials` tokens of other apps (see
-    # `allow_token_introspection` in doorkeeper.rb). Only a superadmin may allow
-    # it on an app (see Admin::OauthApplicationsController).
-    new(:introspect, app: true, title: "Introspection", description: "Check the app tokens of other apps")
+    # `allow_token_introspection` in doorkeeper.rb).
+    new(:introspect, app: true, superadmin: true, title: "Introspection", description: "Check the app tokens of other apps")
   ].freeze
 
   BY_NAME = ALL.index_by(&:name).freeze
@@ -257,6 +267,8 @@ class OauthScope
     def user_scopes = ALL.reject(&:app?)
 
     def app_scopes = ALL.select(&:app?)
+
+    def superadmin_scopes = ALL.select(&:superadmin?)
 
     # The scope and every composite scope that includes it. Use it where a
     # check for one scope must also accept those.

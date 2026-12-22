@@ -7,6 +7,8 @@
 #   requests they can sign off, decline or withdraw.
 # - show and the requests: the identity team only.
 class Admin::KnotsController < Admin::BaseController
+  keyboard_hint :list, only: :index
+
   before_action :require_identity_team, except: :index
   before_action :require_signer, only: :index
   before_action :set_knot, except: :index

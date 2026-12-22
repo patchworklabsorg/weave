@@ -26,6 +26,7 @@
 #  referral_source          :string
 #  referral_source_detail   :string
 #  role                     :integer          default("user"), not null
+#  seen_keyboard_hints      :string           default([]), not null, is an Array
 #  session_duration_seconds :integer          default(2592000), not null
 #  slack_birthday           :date
 #  slack_city               :string

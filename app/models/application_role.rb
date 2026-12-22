@@ -50,10 +50,11 @@ class ApplicationRole < ApplicationRecord
 
   scope :for_application, ->(application) { where(application_id: application.id) }
 
-  # Roles held by a user, directly or through an unexpired group membership.
+  # Roles held by a user, directly or through a group, nested groups included
+  # (see EffectiveGroupMembership).
   scope :held_by, lambda { |user|
     direct = ApplicationRoleAssignment.where(assignee: user)
-    via_group = ApplicationRoleAssignment.where(assignee_type: "Group", assignee_id: user.active_group_memberships.select(:group_id))
+    via_group = ApplicationRoleAssignment.where(assignee_type: "Group", assignee_id: user.effective_group_memberships.select(:group_id))
     where(id: direct.or(via_group).select(:role_id))
   }
 

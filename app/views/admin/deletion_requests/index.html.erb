@@ -40,7 +40,7 @@
               <div class="record flex-wrap">
                 <div class="record-main">
                   <p class="record-title">
-                    <%= link_to request.public_id, admin_deletion_request_path(request), class: "link mono" %>
+                    <%= link_to request.public_id, admin_deletion_request_path(request), class: "link mono", data: { row_link: true } %>
                     <%= request.user&.full_name || "A deleted account" %>
                   </p>
                   <p class="record-meta"><%= request.source %></p>

@@ -4,7 +4,7 @@
 #
 # An app's access_policy is "everyone" (any user who can sign in) or
 # "restricted" (only users with a matching ApplicationAccessGrant or a role in
-# the app, directly or through an unexpired group membership). Any value other than "everyone"
+# the app, directly or through a group they are in, nested groups included). Any value other than "everyone"
 # counts as restricted, so a bad value fails closed.
 #
 # There is no admin bypass: an admin needs a grant like anyone else.
@@ -94,7 +94,7 @@ module AppAccess
       grants = ApplicationAccessGrant.for_application(application)
       return decision(true, :direct) if grants.exists?(grantee: user)
 
-      groups = user.groups.where(id: grants.where(grantee_type: "Group").select(:grantee_id)).order(:name).to_a
+      groups = user.effective_groups.where(id: grants.where(grantee_type: "Group").select(:grantee_id)).order(:name).to_a
       return decision(true, :group, groups:) if groups.any?
 
       roles = ApplicationRole.for_application(application).held_by(user).order(:name).to_a
@@ -128,9 +128,10 @@ module AppAccess
       Group.where(id: granted).or(Group.where(id: assigned))
     end
 
-    # Slugs of the user's groups that are linked to the app, sorted.
+    # Slugs of the user's groups that are linked to the app, sorted. A group
+    # counts when the user is in it or in a group inside it.
     def group_slugs(user, application)
-      user.groups.where(id: linked_groups(application).select(:id)).order(:slug).pluck(:slug)
+      user.effective_groups.where(id: linked_groups(application).select(:id)).order(:slug).pluck(:slug)
     end
 
     # Keys of the app's roles that the user holds, sorted.

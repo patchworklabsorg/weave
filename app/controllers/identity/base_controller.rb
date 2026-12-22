@@ -8,10 +8,14 @@
 # An admin who impersonates a member can't use these pages, so nobody acts as
 # a verifier in another person's name.
 class Identity::BaseController < ApplicationController
+  include KeyboardHints
+
   before_action :refuse_impersonation
   before_action :require_identity_team
 
   layout "admin"
+
+  keyboard_hint :back
 
   private
 

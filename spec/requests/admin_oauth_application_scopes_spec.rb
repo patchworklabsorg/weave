@@ -2,8 +2,10 @@
 
 require "rails_helper"
 
-# The `introspect` scope lets an app read the app tokens of other apps, so only
-# a superadmin may add or remove it. Any admin may change the other scopes (see OauthApplicationPolicy).
+# The `introspect` scope lets an app read the app tokens of other apps, and
+# `slack_lookup` gives it the Slack ID of users who may not use it. Only a
+# superadmin may add or remove them. Any admin may change the other scopes (see
+# OauthApplicationPolicy).
 RSpec.describe "Admin OAuth application scopes", type: :request do
   let(:admin) { create(:user, :admin, :verified) }
   let(:superadmin) { create(:user, :superadmin, :verified) }
@@ -31,12 +33,14 @@ RSpec.describe "Admin OAuth application scopes", type: :request do
       expect(application.reload.scopes.to_a).to contain_exactly("profile", "quilt", "stash", "directory")
     end
 
-    it "can't allow the introspect scope, but saves the scopes that are theirs to change" do
-      update_scopes("profile email introspect")
+    %w[introspect slack_lookup].each do |scope|
+      it "can't allow the #{scope} scope, but saves the scopes that are theirs to change" do
+        update_scopes("profile email #{scope}")
 
-      expect(response).to redirect_to(admin_oauth_application_path(application))
-      expect(flash[:notice]).to include("not yours to change: introspect.")
-      expect(application.reload.scopes.to_a).to contain_exactly("profile", "email")
+        expect(response).to redirect_to(admin_oauth_application_path(application))
+        expect(flash[:notice]).to include("not yours to change: #{scope}.")
+        expect(application.reload.scopes.to_a).to contain_exactly("profile", "email")
+      end
     end
 
     it "can remove an unknown scope that the app already has" do
@@ -79,47 +83,51 @@ RSpec.describe "Admin OAuth application scopes", type: :request do
 
       chips = Nokogiri::HTML(response.body).css("code.code-chip").map(&:text)
       expect(chips).to include("directory", "admin")
-      expect(chips).not_to include("introspect")
+      expect(chips & %w[introspect slack_lookup]).to be_empty
     end
 
-    it "can't remove the introspect scope" do
-      application.update!(scopes: "profile introspect")
+    %w[introspect slack_lookup].each do |scope|
+      it "can't remove the #{scope} scope" do
+        application.update!(scopes: "profile #{scope}")
 
-      update_scopes("email")
+        update_scopes("email")
 
-      expect(flash[:notice]).to include("not yours to change: introspect.")
-      expect(application.reload.scopes.to_a).to contain_exactly("email", "introspect")
-    end
+        expect(flash[:notice]).to include("not yours to change: #{scope}.")
+        expect(application.reload.scopes.to_a).to contain_exactly("email", scope)
+      end
 
-    it "can change other scopes of an app that has the introspect scope" do
-      application.update!(scopes: "profile introspect")
+      it "can change other scopes of an app that has the #{scope} scope" do
+        application.update!(scopes: "profile #{scope}")
 
-      update_scopes("profile email introspect")
+        update_scopes("profile email #{scope}")
 
-      expect(application.reload.scopes.to_a).to contain_exactly("profile", "email", "introspect")
-    end
+        expect(application.reload.scopes.to_a).to contain_exactly("profile", "email", scope)
+      end
 
-    it "can't create an app with the introspect scope among others" do
-      expect { create_app("profile introspect") }.to change(Doorkeeper::Application, :count).by(1)
-      expect(Doorkeeper::Application.find_by!(name: "New").scopes.to_a).to eq(["profile"])
-      expect(response.body).to include("not yours to change: introspect.")
-    end
+      it "can't create an app with the #{scope} scope among others" do
+        expect { create_app("profile #{scope}") }.to change(Doorkeeper::Application, :count).by(1)
+        expect(Doorkeeper::Application.find_by!(name: "New").scopes.to_a).to eq(["profile"])
+        expect(response.body).to include("not yours to change: #{scope}.")
+      end
 
-    it "can't create an app with only the introspect scope" do
-      expect { create_app("introspect") }.not_to change(Doorkeeper::Application, :count)
-      expect(response).to have_http_status(:unprocessable_content)
+      it "can't create an app with only the #{scope} scope" do
+        expect { create_app(scope) }.not_to change(Doorkeeper::Application, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+      end
     end
   end
 
   context "when signed in as a superadmin" do
     before { sign_in_via_magic_link(superadmin) }
 
-    it "can allow and remove the introspect scope" do
-      update_scopes("profile introspect")
-      expect(application.reload.scopes.to_a).to contain_exactly("profile", "introspect")
+    %w[introspect slack_lookup].each do |scope|
+      it "can allow and remove the #{scope} scope" do
+        update_scopes("profile #{scope}")
+        expect(application.reload.scopes.to_a).to contain_exactly("profile", scope)
 
-      update_scopes("profile")
-      expect(application.reload.scopes.to_a).to eq(["profile"])
+        update_scopes("profile")
+        expect(application.reload.scopes.to_a).to eq(["profile"])
+      end
     end
 
     it "can't add or remove a scope that only the console may change" do
@@ -132,8 +140,10 @@ RSpec.describe "Admin OAuth application scopes", type: :request do
       expect(application.reload.scopes.to_a).to contain_exactly("email", "stash")
     end
 
-    it "can create an app with the introspect scope" do
-      expect { create_app("introspect") }.to change(Doorkeeper::Application, :count).by(1)
+    %w[introspect slack_lookup].each do |scope|
+      it "can create an app with the #{scope} scope" do
+        expect { create_app(scope) }.to change(Doorkeeper::Application, :count).by(1)
+      end
     end
   end
 end

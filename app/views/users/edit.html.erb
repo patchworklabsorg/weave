@@ -132,10 +132,10 @@
               <% unless email_address.confirmed? %>
                 <%= button_to "Resend confirmation", resend_confirmation_email_address_path(email_address), method: :post, class: "btn btn-quiet btn-sm" %>
               <% end %>
-              <% if email_address.confirmed? && !email_address.primary? %>
+              <% if email_address.confirmed? && !email_address.primary? && !impersonating? %>
                 <%= button_to "Make primary", make_primary_email_address_path(email_address), method: :patch, class: "btn btn-quiet btn-sm" %>
               <% end %>
-              <% unless email_address.primary? %>
+              <% unless email_address.primary? || impersonating? %>
                 <%= button_to "Remove", email_address_path(email_address), method: :delete,
                       data: { turbo_confirm: "Remove #{email_address.email} from your account?" },
                       class: "btn btn-danger btn-sm" %>
@@ -145,10 +145,14 @@
         <% end %>
       </div>
 
-      <%= form_with url: email_addresses_path, scope: :email_address, method: :post, class: "flex flex-wrap gap-2" do |email_form| %>
-        <%= email_form.label :email, "Add an email address", class: "sr-only" %>
-        <%= email_form.email_field :email, placeholder: "you@example.com", required: true, class: "field flex-1 min-w-0 basis-56" %>
-        <%= email_form.submit "Add email", class: "btn btn-secondary" %>
+      <% if step_up_required?(:email_change) && !impersonating? %>
+        <%= link_to "Confirm it's you to add an email", step_up_path(action_type: :email_change, return_to: edit_profile_path), class: "btn btn-secondary" %>
+      <% elsif !impersonating? %>
+        <%= form_with url: email_addresses_path, scope: :email_address, method: :post, class: "flex flex-wrap gap-2" do |email_form| %>
+          <%= email_form.label :email, "Add an email address", class: "sr-only" %>
+          <%= email_form.email_field :email, placeholder: "you@example.com", required: true, class: "field flex-1 min-w-0 basis-56" %>
+          <%= email_form.submit "Add email", class: "btn btn-secondary" %>
+        <% end %>
       <% end %>
     </div>
   </section>

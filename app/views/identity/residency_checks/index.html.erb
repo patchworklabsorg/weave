@@ -20,7 +20,7 @@
               <li class="record">
                 <div class="record-main">
                   <p class="record-title">
-                    <%= link_to check.public_id, identity_residency_check_path(check), class: "link mono" %>:
+                    <%= link_to check.public_id, identity_residency_check_path(check), class: "link mono", data: { row_link: true } %>:
                     <%= check.user&.full_name || "a deleted user" %>, <%= check.evidence_label.downcase %>, <%= time_label(check.created_at, :datetime) %>
                   </p>
                   <% if check.pre_review? %>
@@ -48,7 +48,7 @@
             <li class="record">
               <div class="record-main">
                 <p class="record-title">
-                  <%= link_to check.public_id, identity_residency_check_path(check), class: "link mono" %>:
+                  <%= link_to check.public_id, identity_residency_check_path(check), class: "link mono", data: { row_link: true } %>:
                   <%= check.status.humanize %><%= check.us_resident.nil? ? "" : (check.us_resident ? ", yes (#{check.us_state_name})" : ", no") %>
                 </p>
                 <p class="record-meta"><%= check.decided_by&.full_name %> <%= time_label(check.updated_at, :datetime) %></p>

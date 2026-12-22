@@ -39,6 +39,13 @@ RSpec.describe "Admin Selvage link", type: :request do
     end
   end
 
+  it "gives the action for a pasted public id too" do
+    add_to_group("selvage-moderators")
+
+    get admin_search_path(q: member.public_id, format: :json)
+    expect(response.parsed_body.pluck("type")).to eq(%w[user selvage])
+  end
+
   it "hides the link from an admin in no Selvage group" do
     add_to_group("engines")
 

@@ -7,6 +7,7 @@ RSpec.describe "Managing passkeys", type: :request do
   let(:client) { fake_passkey_client }
 
   def add_passkey(nickname: "Phone")
+    step_up_session(user, :add_passkey)
     post options_passkeys_path, as: :json
     challenge = response.parsed_body.fetch("challenge")
     credential = client.create(challenge: challenge, user_verified: true)
@@ -35,6 +36,7 @@ RSpec.describe "Managing passkeys", type: :request do
     end
 
     it "uses each registration challenge only once" do
+      step_up_session(user, :add_passkey)
       post options_passkeys_path, as: :json
       challenge = response.parsed_body.fetch("challenge")
       credential = client.create(challenge: challenge, user_verified: true).to_json
@@ -49,6 +51,7 @@ RSpec.describe "Managing passkeys", type: :request do
     it "removes a passkey and emails the user" do
       add_passkey(nickname: "Old phone")
       passkey = user.passkeys.sole
+      step_up_session(user, :remove_passkey)
 
       expect { delete passkey_path(passkey) }
         .to change { user.passkeys.count }.by(-1)
@@ -60,6 +63,7 @@ RSpec.describe "Managing passkeys", type: :request do
     it "does not remove another user's passkey" do
       other = create(:user, :verified)
       other_passkey = register_passkey(other)
+      step_up_session(user, :remove_passkey)
 
       expect { delete passkey_path(other_passkey) }.not_to(change(User::Passkey, :count))
 

@@ -83,6 +83,7 @@ class Admin::ServiceWebhooksController < Admin::BaseController
 
   def set_service
     @service = Service.find_by_public_param!(params[:service_id])
+    set_keyboard_shortcut(:back, admin_service_path(@service))
   end
 
   def set_webhook
