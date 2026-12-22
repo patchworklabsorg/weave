@@ -5,6 +5,8 @@ require "rails_helper"
 # Groups inside groups, from the admin panel (superadmins) and from the group
 # pages (managers, between their own teams). See GroupNestingPolicy.
 RSpec.describe "Group nestings", type: :request do
+  include ActiveJob::TestHelper
+
   let(:manager) { create(:user, :verified) }
   let(:designer) { create(:user, :verified, :accepted_code_of_conduct) }
   let(:design) { create(:group, :team, name: "Design") }
@@ -212,8 +214,13 @@ RSpec.describe "Group nestings", type: :request do
     create(:group_membership, group: design, user: designer)
     sign_in_superadmin
 
-    expect { patch admin_group_nesting_path(product, nesting), params: { parent_id: brand.public_id } }
-      .not_to have_enqueued_job(RevokeLostAppAccessJob).with(user_id: designer.id)
+    token = Doorkeeper::AccessToken.create!(application: app, resource_owner_id: designer.id, scopes: "openid", expires_in: 1.hour)
+
+    perform_enqueued_jobs(only: RevokeLostAppAccessJob) do
+      patch admin_group_nesting_path(product, nesting), params: { parent_id: brand.public_id }
+    end
+
+    expect(token.reload).not_to be_revoked
     expect(AppAccess.explain(designer, app).to_s).to eq("Member of Figma Users")
   end
 end
