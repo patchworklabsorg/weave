@@ -38,8 +38,8 @@ sequenceDiagram
 Any admin can see the revoker and its call log on the app's page in **Admin > OAuth applications**. Only a superadmin can change it.
 
 1. Turn on the `session_revokers` flag at `/admin/flipper`. While it is off, Weave sends no calls for any app, and calls that already wait stay on hold. They go out in the 3 hours after it is on again.
-2. On the app's page, in **Session revoker**, click **Set up**. Enter the URL and save.
-3. Copy the signing secret and give it to the app. Weave stores it encrypted and shows it only once. A new URL gets a new secret, and **Rotate** makes a new one at any time.
+2. On the app's page, in **Session revoker**, click **Set up**. Choose the type, enter the URL and save. Use Back-Channel Logout when the app's OpenID library supports it. Use the webhook for any other app.
+3. For a webhook, copy the signing secret and give it to the app. Weave stores it encrypted and shows it only once. A new URL gets a new secret, and **Rotate** makes a new one at any time.
 4. Sign in to the app, then click **Send test**. The app gets a real call for your own account, with the reason `test`. Your session in the app must end.
 
 The URL rules are the same as for webhooks: see "URL rules (SSRF guard)" in [WEBHOOKS.md](WEBHOOKS.md).
@@ -53,6 +53,17 @@ The URL rules are the same as for webhooks: see "URL rules (SSRF guard)" in [WEB
 A call can arrive more than once. To end a session that already ended is a success.
 
 Also keep your own sessions short. A call can fail for hours if your app is down.
+
+### Back-Channel Logout
+
+[OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html). Weave sends a form-encoded `POST` with one field, `logout_token`. It is a JWT that Weave signs with the same key as the ID tokens, so there is no secret to share. The discovery document says `backchannel_logout_supported: true` while the flag is on.
+
+Check the token as the specification says (section 2.6): the signature with the keys at `/oauth/discovery/keys`, `iss`, `aud` (your client ID), `exp`, and the logout event in `events`.
+
+- There is no `sid`. End every session of the `sub`.
+- The token is valid for 2 minutes.
+- Each attempt has its own `jti`. You can refuse one that you saw before.
+- The header has `typ: logout+jwt`. The token holds no reason and no email address.
 
 ### Webhook
 

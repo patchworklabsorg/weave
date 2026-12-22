@@ -9,6 +9,7 @@ class Admin::OauthApplicationRevokersController < Admin::BaseController
   before_action :set_application
   before_action :require_superadmin, except: [:show]
   before_action :require_saved_revoker, only: [:destroy, :test, :rotate_secret]
+  before_action :require_webhook, only: [:rotate_secret]
 
   def show
     load_calls
@@ -52,7 +53,7 @@ class Admin::OauthApplicationRevokersController < Admin::BaseController
   def set_application
     @application = Doorkeeper::Application.find_by_public_param!(params[:oauth_application_id])
     set_keyboard_shortcut(:back, admin_oauth_application_path(@application))
-    @revoker = @application.revoker || ApplicationRevoker.new(application: @application, adapter: "webhook")
+    @revoker = @application.revoker || ApplicationRevoker.new(application: @application)
   end
 
   def require_superadmin
@@ -65,6 +66,12 @@ class Admin::OauthApplicationRevokersController < Admin::BaseController
     return if @revoker.persisted?
 
     redirect_to admin_oauth_application_revoker_path(@application), alert: "This app has no session revoker."
+  end
+
+  def require_webhook
+    return if @revoker.webhook?
+
+    redirect_to admin_oauth_application_revoker_path(@application), alert: "Back-Channel Logout has no signing secret."
   end
 
   # Rendered in this response only, and kept out of every cache.
@@ -85,7 +92,7 @@ class Admin::OauthApplicationRevokersController < Admin::BaseController
   end
 
   def revoker_params
-    params.require(:revoker).permit(:url)
+    params.require(:revoker).permit(:adapter, :url)
   end
 
 end

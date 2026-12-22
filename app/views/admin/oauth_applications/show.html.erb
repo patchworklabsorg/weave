@@ -444,6 +444,7 @@
     <div class="card-body">
       <% if @revoker %>
         <dl class="dl">
+          <%= dl_row "Type", revoker_adapter_name(@revoker) %>
           <%= dl_row("URL") { tag.span(@revoker.url, class: "mono break-all") } %>
           <%= dl_row("Last call") do %>
             <% if @last_revoker_call %>
