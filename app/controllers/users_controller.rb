@@ -81,7 +81,7 @@ class UsersController < ApplicationController
       return
     end
 
-    user_session.update!(signed_out_at: Time.current, expiration_at: Time.current)
+    user_session.revoke!
     redirect_to profile_sessions_path, notice: "Session revoked."
   end
 
@@ -90,7 +90,7 @@ class UsersController < ApplicationController
     current = current_user_session
 
     current_user.user_sessions.not_expired.where.not(id: current&.id).find_each do |user_session|
-      user_session.update!(signed_out_at: Time.current, expiration_at: Time.current)
+      user_session.revoke!
     end
 
     redirect_to profile_sessions_path, notice: "Signed out of all other sessions."

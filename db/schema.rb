@@ -1345,6 +1345,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "updated_at", null: false
     t.datetime "expiry_notified_at"
     t.datetime "second_factor_at"
+    t.datetime "revoked_at"
     t.index ["expiration_at"], name: "index_user_sessions_on_expiration_at"
     t.index ["impersonated_by_id"], name: "index_user_sessions_on_impersonated_by_id"
     t.index ["user_id"], name: "index_user_sessions_on_user_id"

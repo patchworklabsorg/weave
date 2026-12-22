@@ -19,6 +19,7 @@
 #  latitude                 :float
 #  longitude                :float
 #  os_info                  :string
+#  revoked_at               :datetime
 #  second_factor_at         :datetime
 #  session_token_bidx       :string
 #  session_token_ciphertext :string

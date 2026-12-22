@@ -1,0 +1,17 @@
+New sign-in to your account
+
+Hi <%= @user.first_name %>,
+
+Someone signed in to your Patchwork Labs account on a device that we did not
+recognize.
+
+Device: <%= @device %>
+Approximate location: <%= @location %>
+Time: <%= @signed_in_at %>
+
+If this was you, you don't need to do anything.
+
+Review your sessions: <%= @sessions_url %>
+
+If this wasn't you, revoke the session from your sessions page and contact an
+administrator.
