@@ -18,7 +18,7 @@ RSpec.describe "Member top bar", type: :request do
 
     expect(sections).to eq(["Home", "Account"])
     expect(page.at_css('nav[aria-label="Sections"] a[aria-current="page"]').text.strip).to eq("Account")
-    expect(tabs).to eq(["Profile", "Sessions", "Passkeys", "Password", "Social profiles"])
+    expect(tabs).to eq(["Profile", "Sessions", "Passkeys", "Two-factor", "Password", "Social profiles"])
     expect(current_tab).to eq("Sessions")
     expect(menu_items).to eq(["Home", "Account", "Sign out"])
   end

@@ -860,6 +860,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["viewer_type", "viewer_id"], name: "index_lockbox_audits_on_viewer"
   end
 
+  create_table "login_attempts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "user_session_id"
+    t.string "aasm_state", default: "incomplete", null: false
+    t.jsonb "authentication_factors", default: {}, null: false
+    t.string "browser_token_digest", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_login_attempts_on_user_id"
+    t.index ["user_session_id"], name: "index_login_attempts_on_user_session_id"
+  end
+
   create_table "oauth_access_grants", force: :cascade do |t|
     t.bigint "resource_owner_id", null: false
     t.bigint "application_id", null: false
@@ -1230,6 +1243,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["user_id"], name: "index_thread_count_entries_on_user_id"
   end
 
+  create_table "user_backup_codes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "code_digest", null: false
+    t.datetime "activated_at"
+    t.datetime "used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_user_backup_codes_on_user_id"
+  end
+
   create_table "user_magic_links", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "token_digest", null: false
@@ -1305,9 +1328,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "expiry_notified_at"
+    t.datetime "second_factor_at"
     t.index ["expiration_at"], name: "index_user_sessions_on_expiration_at"
     t.index ["impersonated_by_id"], name: "index_user_sessions_on_impersonated_by_id"
     t.index ["user_id"], name: "index_user_sessions_on_user_id"
+  end
+
+  create_table "user_totps", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.text "secret_ciphertext", null: false
+    t.datetime "verified_at"
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_user_totps_on_user_id", unique: true
   end
 
   create_table "users", force: :cascade do |t|
@@ -1558,6 +1592,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "knot_change_requests", "verifications", on_delete: :cascade
   add_foreign_key "knot_hashes", "knots"
   add_foreign_key "knots", "users", on_delete: :nullify
+  add_foreign_key "login_attempts", "user_sessions", on_delete: :nullify
+  add_foreign_key "login_attempts", "users"
   add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id"
   add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id"
   add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id"
@@ -1596,6 +1632,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "thread_count_entries", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "thread_count_entries", "users", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "thread_count_entries", "users", on_delete: :cascade
+  add_foreign_key "user_backup_codes", "users"
   add_foreign_key "user_magic_links", "users"
   add_foreign_key "user_passkeys", "users"
   add_foreign_key "user_roles", "identity_governance_proposals", on_delete: :nullify
@@ -1605,6 +1642,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "user_roles", "users", on_delete: :nullify
   add_foreign_key "user_sessions", "users"
   add_foreign_key "user_sessions", "users", column: "impersonated_by_id"
+  add_foreign_key "user_totps", "users"
   add_foreign_key "users", "users", column: "manager_id"
   add_foreign_key "verification_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "verification_events", "users", on_delete: :nullify

@@ -21,10 +21,9 @@
 # docs/ACTIVE_DIRECTORY.md.
 #
 # Attempts are counted per user. Each password check (a bind, or a change
-# with the current password) reserves one attempt before Weave sends it, with
-# an atomic increment, so parallel requests can't all slip through. Only a
-# success clears the count. After MAX_FAILURES, Weave sends nothing more for
-# that user until FAILURE_WINDOW has passed with no attempt sent to AD (a
+# with the current password) reserves one attempt before Weave sends it (see
+# AttemptLimiter). Only a success clears the count. After MAX_FAILURES, Weave
+# sends nothing more for that user until FAILURE_WINDOW has passed with no attempt sent to AD (a
 # sliding window, like the AD lockout observation window). Rack::Attack adds limits per email
 # and per IP on top.
 module DirectoryPasswords
@@ -133,10 +132,10 @@ module DirectoryPasswords
 
       entry = lookup(user)
       return (linked?(user) ? :unlinked : :not_directory) if entry.nil?
-      return :throttled unless reserve_attempt(user)
+      return :throttled unless limiter(user).reserve
 
       status = sign_in_status(client.authenticate(entry, password))
-      clear_attempts(user) if status == :authenticated
+      limiter(user).clear if status == :authenticated
       status
     rescue LinkMismatch
       :unlinked
@@ -152,10 +151,10 @@ module DirectoryPasswords
       return :not_directory unless enabled?
 
       write(user) do |entry|
-        next :throttled unless reserve_attempt(user)
+        next :throttled unless limiter(user).reserve
 
         status = client.change_password(entry, current: current, new: new)
-        clear_attempts(user) if status == :ok
+        limiter(user).clear if status == :ok
         status
       end
     end
@@ -168,7 +167,7 @@ module DirectoryPasswords
       write(user) { |entry| client.reset_password(entry, new) }
     end
 
-    def throttled?(user) = attempts(user) >= MAX_FAILURES
+    def throttled?(user) = limiter(user).exhausted?
 
     # Every attempt store is shared by the app processes, except a
     # MemoryStore in production (Rack::Attack falls back to one when
@@ -236,37 +235,9 @@ module DirectoryPasswords
       Rails.logger.info("[active_directory] linked #{user.p_id} to #{entry.dn}")
     end
 
-    # The Rack::Attack store is shared by every app process (Redis in
-    # production) and reset between specs.
-    def store = Rack::Attack.cache.store
+    def store = AttemptLimiter.store
 
-    def attempt_key(user) = "#{Rack::Attack.cache.prefix}:directory-attempts:#{user.id}"
-
-    def active_key(user) = "#{attempt_key(user)}:active"
-
-    def attempts(user)
-      return 0 unless store.exist?(active_key(user))
-
-      store.read(attempt_key(user), raw: true).to_i
-    end
-
-    # The count goes up with an atomic increment, so N parallel requests get
-    # N different counts and at most MAX_FAILURES of them go through. A
-    # second key marks the window as active and moves forward with each
-    # attempt. When it has expired (FAILURE_WINDOW with no attempt), the count
-    # starts again. So the window slides, like the AD lockout observation
-    # window.
-    def reserve_attempt(user)
-      key = attempt_key(user)
-      store.delete(key) unless store.exist?(active_key(user))
-      store.write(active_key(user), 1, expires_in: FAILURE_WINDOW)
-      store.increment(key, 1, expires_in: 1.day).to_i <= MAX_FAILURES
-    end
-
-    def clear_attempts(user)
-      store.delete(attempt_key(user))
-      store.delete(active_key(user))
-    end
+    def limiter(user) = AttemptLimiter.new("directory-attempts", user, max: MAX_FAILURES, window: FAILURE_WINDOW)
 
   end
 end

@@ -67,6 +67,8 @@
 #                         check_password_login POST   /auth/check_password_login(.:format)                                                              auth#check_password_login
 #                      passkey_sign_in_options POST   /auth/passkey/options(.:format)                                                                   auth#passkey_options
 #                              passkey_sign_in POST   /auth/passkey(.:format)                                                                           auth#passkey_login
+#                                login_attempt GET    /login/attempts/:id(.:format)                                                                     login_attempts#show
+#                                              POST   /login/attempts/:id(.:format)                                                                     login_attempts#update
 #                                       logout DELETE /logout(.:format)                                                                                 auth#logout
 #                                           me GET    /auth/me(.:format)                                                                                auth#me
 #                                     password GET    /password(.:format)                                                                               passwords#show
@@ -111,6 +113,15 @@
 #                                     passkeys GET    /profile/passkeys(.:format)                                                                       passkeys#index
 #                                              POST   /profile/passkeys(.:format)                                                                       passkeys#create
 #                                      passkey DELETE /profile/passkeys/:id(.:format)                                                                   passkeys#destroy
+#                                   two_factor GET    /profile/two_factor(.:format)                                                                     two_factor#show
+#                                         totp GET    /profile/two_factor/app(.:format)                                                                 totps#show
+#                                              PATCH  /profile/two_factor/app(.:format)                                                                 totps#update
+#                                              PUT    /profile/two_factor/app(.:format)                                                                 totps#update
+#                                              DELETE /profile/two_factor/app(.:format)                                                                 totps#destroy
+#                                              POST   /profile/two_factor/app(.:format)                                                                 totps#create
+#                                 backup_codes PATCH  /profile/two_factor/backup_codes(.:format)                                                        backup_codes#update
+#                                              PUT    /profile/two_factor/backup_codes(.:format)                                                        backup_codes#update
+#                                              POST   /profile/two_factor/backup_codes(.:format)                                                        backup_codes#create
 #                              social_profiles GET    /profile/social(.:format)                                                                         social_profiles#index
 #                               social_profile DELETE /profile/social/:id(.:format)                                                                     social_profiles#destroy
 #                      social_profile_callback GET    /auth/:provider/callback(.:format)                                                                social_profiles#create {provider: /github/}
@@ -586,6 +597,9 @@ Rails.application.routes.draw do
   post "/auth/check_password_login", to: "auth#check_password_login", as: :check_password_login
   post "/auth/passkey/options", to: "auth#passkey_options", as: :passkey_sign_in_options
   post "/auth/passkey", to: "auth#passkey_login", as: :passkey_sign_in
+  # The second factor of a sign-in (see LoginAttempt).
+  get "/login/attempts/:id", to: "login_attempts#show", as: :login_attempt
+  post "/login/attempts/:id", to: "login_attempts#update"
   delete "/logout", to: "auth#logout", as: :logout
   get "/auth/me", to: "auth#me", as: :me
 
@@ -652,6 +666,13 @@ Rails.application.routes.draw do
     resources :passkeys, only: [:index, :create, :destroy] do
       post :options, on: :collection
     end
+  end
+
+  # Two-factor sign-in (see TwoFactor).
+  scope "/profile/two_factor" do
+    get "/", to: "two_factor#show", as: :two_factor
+    resource :totp, path: "app", only: [:create, :show, :update, :destroy]
+    resource :backup_codes, only: [:create, :update]
   end
 
   # Social profiles (see SocialProfilesController). OmniAuth answers

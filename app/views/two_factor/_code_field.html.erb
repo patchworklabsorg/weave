@@ -1,0 +1,7 @@
+<%# A code from the app or a backup code, to confirm a change. id keeps the
+    label right when a page has more than one. %>
+<div class="field-group">
+  <%= label_tag id, "Current code", class: "field-label" %>
+  <%= text_field_tag :otp_code, nil, id:, class: "field", required: true, autocomplete: "one-time-code", autocapitalize: "none", spellcheck: false %>
+  <p class="field-hint">A code from your app, or a backup code.</p>
+</div>

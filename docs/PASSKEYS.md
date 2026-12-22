@@ -57,4 +57,4 @@ A passkey sign-in ends in the same `complete_login` as a magic link: the session
 
 ## Later work
 
-Issue #86 covers TOTP, backup codes and the login-attempt factor model. Issue #87 covers step-up re-authentication. Adding a passkey does not ask for a step-up yet. The email to the member is the control until #87 lands.
+TOTP, backup codes and the login-attempt factor model are in [TWO_FACTOR.md](TWO_FACTOR.md). Issue #87 covers step-up re-authentication. Adding a passkey does not ask for a step-up yet. The email to the member is the control until #87 lands.
