@@ -122,6 +122,12 @@ sweep_pending_shares:
   class: SweepPendingSharesJob
   schedule: every minute
 
+# Email the member, the verifier and the guardian the day before a booked
+# identity call and 15 minutes before it (see RemindVerificationCallsJob).
+remind_verification_calls:
+  class: RemindVerificationCallsJob
+  schedule: every minute
+
 # Delete the rows of finished jobs after one day
 # (config.solid_queue.clear_finished_jobs_after). A finished row keeps the job
 # arguments, and for a magic link or a guardian consent email that includes

@@ -295,7 +295,7 @@ class Verification < ApplicationRecord
   # The call time as the member reads it: in their own time zone, with the
   # zone named, then in UTC, because some zone names (CST, IST) are ambiguous.
   # The email uses the member's zone. The member page passes the zone of the
-  # browser in use (Time.zone).
+  # browser in use (Time.zone). A call reminder passes the verifier's zone.
   def call_time_for_member(zone = user.time_zone)
     return "" if call_scheduled_for.blank?
 

@@ -1,0 +1,9 @@
+<%= @subject %>
+
+<%= @body %>
+
+<% if @action_url -%>
+<%= @action %>: <%= @action_url %>
+
+<% end -%>
+<%= t("verification.data_page_link") %>: <%= @data_page_url %>
