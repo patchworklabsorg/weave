@@ -195,7 +195,7 @@
             <% end %>
           </dl>
         <% end %>
-        <% if @verification.call_skippable? %>
+        <% if @verification.call_skippable? && !excluded %>
           <div class="space-y-1.5">
             <%= button_to "Skip the call", skip_call_identity_verification_path(@verification), method: :patch, class: "btn btn-secondary",
                   data: { turbo_confirm: "Skip the call? The member is verified now if nothing is missing." } %>

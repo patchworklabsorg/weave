@@ -253,12 +253,13 @@ module VerificationFlow
         next false unless verification.call_skippable?
 
         verification.update!(digital_id_hold: "call")
-        VerificationEvent.record!(verification, :call_skipped, actor: by)
+        VerificationEvent.record!(verification, :call_skip_requested, actor: by)
         true
       end
       return failure(verification, base: I18n.t("verification.team.not_waiting")) unless skipped
 
-      pass_waiting_or_retry(verification)
+      # The same reading decides, so the provider can't fail half way.
+      settle_waiting(verification, reading:)
       Result.new(verification:, errors: {})
     end
 
@@ -668,13 +669,13 @@ module VerificationFlow
     # pass, the hold that stays or is new, or :not_waiting. An attempt from
     # before the holds (nil) can pass, but it never gets a hold: the team may
     # be agreeing a call time.
-    def settle_waiting(verification, by: nil, **typed)
+    def settle_waiting(verification, by: nil, reading: nil, **typed)
       return :not_waiting unless verification&.digital_id_call? && verification.awaiting_call?
       return :not_waiting if verification.digital_id_hold == "requested_call"
       return :not_waiting if verification.digital_id_session_id.blank? || verification.digital_id_deleted_at.present?
 
       user = verification.user
-      reading = digital_id_reading(verification)
+      reading ||= digital_id_reading(verification)
       return :not_waiting if user.nil? || reading.nil? || account_mismatches(user, reading).any?
 
       hold = pass_or_hold(verification, user, reading, by:, **typed)

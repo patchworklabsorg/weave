@@ -305,6 +305,11 @@ RSpec.describe "Digital ID verification", type: :request do
         get identity_verification_path(verification)
         expect(response.body).to include("Skip the call", "Record the agreed call time")
 
+        provider.error = DigitalIdProvider::Error.new("down")
+        patch skip_call_identity_verification_path(verification)
+        expect(flash[:alert]).to include("Try again in a minute")
+        provider.error = nil
+
         patch skip_call_identity_verification_path(verification)
         expect(flash[:notice]).to eq("The member is verified. No call is needed.")
         expect(verification.reload).to be_verified
