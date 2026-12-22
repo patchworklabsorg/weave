@@ -36,6 +36,7 @@ gem "rotp" # Authenticator app codes (TwoFactor)
 gem "rqrcode" # QR code to set up an authenticator app
 gem "doorkeeper"                         # OAuth 2.0 provider
 gem "doorkeeper-openid_connect"          # OIDC id_tokens on top of Doorkeeper
+gem "saml_idp", "~> 1.0"                 # SAML 2.0 responses and metadata, signed (see docs/SAML.md)
 gem "pundit", "~> 2.5"                   # Authorization policies (fail-closed, see ApplicationPolicy)
 gem "omniauth"                           # Link social profiles (SocialProfile)
 gem "omniauth-github"                    # GitHub social profiles
@@ -159,6 +160,9 @@ group :test do
 
   # Enables `assigns` and `assert_template` in controller specs
   gem "rails-controller-testing"
+
+  # A SAML service provider for the specs: it checks what Weave signs
+  gem "ruby-saml", "~> 1.18"
 end
 
 # Analytics/ML gems - commented out to reduce bloat

@@ -594,12 +594,7 @@ work starts.
 
 #### 8. `config/routes.rb` (Modify, Phase 1 part)
 
-*   Keep the Doorkeeper `applications` routes, but make
-    `Doorkeeper::ApplicationsController` refuse SAML rows: add
-    `app/controllers/doorkeeper_applications_saml_guard.rb` (Create), a
-    `before_action` that redirects to the admin app page for a `saml?`
-    record, included from `config/initializers/doorkeeper.rb` in a
-    `to_prepare` block.
+*   Nothing to do: the Doorkeeper `applications` routes are off since #335.
 
 #### 9. `app/services/saml/attributes.rb` (Create)
 

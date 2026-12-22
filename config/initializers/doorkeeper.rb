@@ -377,6 +377,9 @@ Doorkeeper.configure do
   # allow_blank_redirect_uri do |grant_flows, client|
   #   client.superapp?
   # end
+  #
+  # Only a SAML app has no redirect URI (see OauthApplicationSaml).
+  allow_blank_redirect_uri { |_grant_flows, application| application.saml? }
 
   # Specify how authorization errors should be handled.
   # By default, doorkeeper renders json errors when access token
@@ -472,6 +475,11 @@ Doorkeeper.configure do
   #
   #   client.grant_flows.include?(grant_flow)
   # end
+  #
+  # A SAML app gets no OAuth flow: the authorize endpoint and
+  # client_credentials refuse it (see OauthApplicationSaml). It never has a
+  # code or a refresh token, so those grants fail with invalid_grant.
+  allow_grant_flow_for_client { |_grant_flow, application| !application&.saml? }
 
   # If you need arbitrary Resource Owner-Client authorization you can enable this option
   # and implement the check your need. Config option must respond to #call and return

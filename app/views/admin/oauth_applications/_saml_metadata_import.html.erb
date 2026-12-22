@@ -1,0 +1,27 @@
+<%# Fills the entity ID and the ACS URL from the app's metadata. Its own form,
+    so Enter in the main form creates the app. Saves nothing. %>
+<details class="card mb-6" <%= "open" if params[:import].present? && @application.errors.any? %>>
+  <summary class="card-header">
+    <div>
+      <h2 class="card-title">Fill in from metadata</h2>
+      <p class="card-lede">Read the entity ID and the ACS URL from the app's SAML metadata.</p>
+    </div>
+    <%= icon(:chevron_down, class: "text-ink-faint") %>
+  </summary>
+  <%= form_with url: admin_oauth_applications_path, multipart: true, data: { turbo: false }, class: "card-body space-y-5" do |form| %>
+    <%= form.hidden_field :protocol, value: "saml", id: nil %>
+    <%= form.hidden_field :import, value: "1", id: nil %>
+    <div class="field-group">
+      <%= form.label :metadata_file, class: "field-label" do %>Metadata file <span class="optional">(optional)</span><% end %>
+      <%= form.file_field :metadata_file, accept: ".xml,application/xml,text/xml,application/samlmetadata+xml", class: "field" %>
+    </div>
+    <div class="field-group">
+      <%= form.label :metadata_xml, class: "field-label" do %>Metadata XML <span class="optional">(optional)</span><% end %>
+      <%= form.text_area :metadata_xml, rows: 5, class: "field", placeholder: "<EntityDescriptor …>" %>
+      <p class="field-hint">Weave uses the file if you choose one. It saves nothing until you create the app.</p>
+    </div>
+    <div class="form-actions">
+      <%= form.submit "Fill in the form", class: "btn btn-secondary" %>
+    </div>
+  <% end %>
+</details>

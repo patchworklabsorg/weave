@@ -5,11 +5,21 @@ class Admin::OauthApplicationsController < Admin::BaseController
 
   before_action :set_application, only: [:show, :edit, :update, :destroy, :regenerate_secret, :access_policy, :code_of_conduct, :guardian_consent, :email_domains, :verification, :access_request_group, :trust_level]
   before_action { authorize @application || Doorkeeper::Application }
+  # A SAML app has no consent screen and no client secret: a changed ACS URL
+  # sends signed member data to that URL. So only a superadmin may set these.
+  before_action -> { authorize Doorkeeper::Application, :create_saml? }, only: [:new, :create], if: :saml_requested?
+  before_action -> { authorize @application, :update_saml? }, only: [:update], if: :saml_fields_sent?
+  helper_method :saml_requested?
+
+  PROTOCOLS = %w[oauth saml].freeze
 
   helper_method :allowed_scopes
 
   def index
-    @applications = policy_scope(Doorkeeper::Application).order(created_at: :desc)
+    @protocol = params[:protocol].presence_in(PROTOCOLS)
+    @applications = policy_scope(Doorkeeper::Application).includes(:saml_service_provider).order(created_at: :desc)
+    @applications = @applications.saml if @protocol == "saml"
+    @applications = @applications.without_saml if @protocol == "oauth"
     return if params[:search].blank?
 
     term = "%#{Doorkeeper::Application.sanitize_sql_like(params[:search].to_s.strip)}%"
@@ -22,9 +32,12 @@ class Admin::OauthApplicationsController < Admin::BaseController
 
   def new
     @application = Doorkeeper::Application.new
+    @application.build_saml_service_provider if saml_requested?
   end
 
   def create
+    return create_saml if saml_requested?
+
     @application = Doorkeeper::Application.new
     assign_application_params
 
@@ -65,6 +78,10 @@ class Admin::OauthApplicationsController < Admin::BaseController
   # this response; never redirect, and never show the stored value, which is
   # the hash and does not work as a secret.
   def regenerate_secret
+    if @application.saml?
+      return redirect_to(admin_oauth_application_path(@application), alert: "A SAML app has no client secret.")
+    end
+
     unless @application.confidential?
       return redirect_to(admin_oauth_application_path(@application), alert: "A public app has no client secret.")
     end
@@ -182,6 +199,49 @@ class Admin::OauthApplicationsController < Admin::BaseController
 
   private
 
+  # A new SAML app starts restricted: a superadmin opens it with a grant or a
+  # policy change.
+  def create_saml
+    return import_saml_metadata if params[:import].present?
+
+    @application = Doorkeeper::Application.new(access_policy: "restricted", confidential: true)
+    @application.build_saml_service_provider
+    @application.assign_attributes(application_params)
+
+    if @application.save
+      redirect_to admin_oauth_application_path(@application),
+                  notice: "The SAML app was created. Nobody can use it until you add an access grant or open it to everyone."
+    else
+      render :new, status: :unprocessable_content
+    end
+  end
+
+  # Fills the form from the metadata and saves nothing.
+  def import_saml_metadata
+    @application = Doorkeeper::Application.new
+    imported = Saml::MetadataImport.call(saml_metadata_xml)
+    @application.build_saml_service_provider(**imported.to_h)
+    flash.now[:notice] = "Check the values from the metadata, then create the app."
+    render :new
+  rescue Saml::MetadataImport::Error => error
+    @application.build_saml_service_provider
+    @application.errors.add(:base, error.message)
+    render :new, status: :unprocessable_content
+  end
+
+  # Reads one byte more than the limit, so a larger file is refused and never
+  # held in memory.
+  def saml_metadata_xml
+    file = params[:metadata_file]
+    return file.read(Saml::MetadataImport::MAX_BYTES + 1) if file.respond_to?(:read)
+
+    params[:metadata_xml].to_s
+  end
+
+  def saml_requested? = params[:protocol] == "saml"
+
+  def saml_fields_sent? = params.dig(:doorkeeper_application, :saml_service_provider_attributes).present?
+
   # Renders the show page with the new plaintext secret. no-store keeps it
   # out of the browser and proxy caches.
   def show_secret_once(notice)
@@ -251,16 +311,28 @@ class Admin::OauthApplicationsController < Admin::BaseController
 
   # Only a superadmin links an app to a patch: introspection names the patch,
   # and a resource server such as Quilt may trust it to tell which patch calls.
+  #
+  # An app keeps its protocol: a SAML app never takes the OAuth fields, and an
+  # OAuth app never takes the SAML ones.
   def application_params
-    permitted = [:name, :redirect_uri, :scopes, :confidential,
-                 :show_in_launcher, :launch_url, :launcher_icon_url, :launcher_description]
+    permitted = [:name, :show_in_launcher, :launch_url, :launcher_icon_url, :launcher_description]
+    permitted += if @application&.saml?
+                   [{ saml_service_provider_attributes: [:entity_id, :acs_url, :enabled, { attribute_keys: [] }] }]
+                 else
+                   [:redirect_uri, :scopes, :confidential]
+                 end
     permitted << :patch_id if policy(@application || Doorkeeper::Application).link_patch?
     params.require(:doorkeeper_application).permit(*permitted)
   end
 
   def refusal(query)
+    if query == :create_saml?
+      return [new_admin_oauth_application_path, "Only a superadmin can add a SAML app, and only when the saml_idp flag is on."]
+    end
+
     message = case query
               when :destroy? then "Only an owner can delete an app."
+              when :update_saml? then "Only a superadmin can change the SAML settings of an app."
               when :regenerate_secret? then "Only a superadmin can regenerate a client secret."
               else "Only a superadmin can change who can use an app."
               end

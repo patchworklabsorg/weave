@@ -1063,7 +1063,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.string "name", null: false
     t.string "uid", null: false
     t.string "secret", null: false
-    t.text "redirect_uri", null: false
+    t.text "redirect_uri"
     t.string "scopes", default: "", null: false
     t.boolean "confidential", default: true, null: false
     t.datetime "created_at", null: false
@@ -1246,6 +1246,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.jsonb "dimensions", default: {}, null: false
     t.float "value"
     t.index ["name", "interval", "time", "dimensions"], name: "index_rollups_on_name_and_interval_and_time_and_dimensions", unique: true
+  end
+
+  create_table "saml_service_providers", force: :cascade do |t|
+    t.bigint "oauth_application_id", null: false
+    t.string "entity_id", null: false
+    t.string "acs_url", null: false
+    t.string "attribute_keys", default: [], null: false, array: true
+    t.boolean "enabled", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_saml_service_providers_on_entity_id", unique: true
+    t.index ["oauth_application_id"], name: "index_saml_service_providers_on_oauth_application_id", unique: true
   end
 
   create_table "sealed_id_documents", force: :cascade do |t|
@@ -1822,6 +1834,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
   add_foreign_key "residency_checks", "verifications", on_delete: :nullify
   add_foreign_key "revoker_calls", "app_sign_ins", on_delete: :nullify
   add_foreign_key "revoker_calls", "application_revokers", on_delete: :cascade
+  add_foreign_key "saml_service_providers", "oauth_applications", on_delete: :cascade
   add_foreign_key "sealed_id_documents", "key_custody_key_sets", column: "key_set_id"
   add_foreign_key "sealed_id_documents", "verifications"
   add_foreign_key "sealed_residency_documents", "key_custody_key_sets", column: "key_set_id"
