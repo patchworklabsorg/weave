@@ -30,7 +30,7 @@ RSpec.describe GroupGraphCheckJob do
 
     expect { described_class.perform_now }.to raise_error(described_class::Drift)
     expect(GroupNesting.count).to eq(0)
-    expect(user.effective_groups).to contain_exactly(lower)
+    expect(user.effective_groups.manual).to contain_exactly(lower)
     expect { create(:group).destroy! }.not_to raise_error
   end
 
