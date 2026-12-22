@@ -92,6 +92,10 @@ class Group < ApplicationRecord
   # A deleted group decides no more access requests.
   after_destroy_commit :cancel_access_requests
 
+  # Whether an app may link to the group. The row lock makes a link and a
+  # change of the purpose wait for each other (see #team_has_no_app_links).
+  def self.access_for_link?(id) = lock("FOR SHARE").where(id:).pick(:purpose) == "access"
+
   def to_param = slug
 
   # Hand edits (rename, delete, member changes) are allowed on manual groups
@@ -143,6 +147,7 @@ class Group < ApplicationRecord
   end
 
   def team_has_no_app_links
+    Group.lock.where(id:).pick(:id)
     return unless linked_to_apps?
 
     errors.add(:purpose, "can't be a team while an app uses the group: remove it from the app first")

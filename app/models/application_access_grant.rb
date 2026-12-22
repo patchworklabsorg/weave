@@ -54,7 +54,7 @@ class ApplicationAccessGrant < ApplicationRecord
   # Apps link only to access groups, so a change to a team can't change what
   # an app sees (see Group).
   def group_is_for_access
-    return unless grantee.is_a?(Group) && !grantee.purpose_access?
+    return unless grantee.is_a?(Group) && !Group.access_for_link?(grantee_id)
 
     errors.add(:base, "#{grantee.name} is a team. Apps use only access groups")
   end

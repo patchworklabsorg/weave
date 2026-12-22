@@ -38,6 +38,7 @@ module GoogleWorkspaceApp
         new_group.kind = "manual"
         new_group.purpose = "access"
       end
+      group.update!(purpose: "access") if group.purpose_team?
 
       application = Doorkeeper::Application.find_or_initialize_by(name: NAME)
       created = application.new_record?

@@ -63,9 +63,10 @@ RSpec.describe "Admin groups", type: :request do
       post admin_groups_path, params: { group: { name: "Brand" } }
       expect(Group.find_by!(slug: "brand")).to be_purpose_team
 
-      get admin_oauth_application_path(create(:oauth_application))
+      # The role adds a second list of groups to the page.
+      get admin_oauth_application_path(create(:application_role).application)
 
-      expect(response.body).to include(Group.find_by!(slug: "figma-users").public_id)
+      expect(response.body.scan(Group.find_by!(slug: "figma-users").public_id).size).to eq(2)
       expect(response.body).not_to include(Group.find_by!(slug: "brand").public_id)
     end
 
