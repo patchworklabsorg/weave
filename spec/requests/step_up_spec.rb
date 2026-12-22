@@ -139,7 +139,7 @@ RSpec.describe "Step-up", type: :request do
       delete logout_path
       sign_in_via_magic_link(admin)
 
-      expect { patch admin_user_path(admin), params: { user: { first_name: "Ada", email: "new@example.com" } } }
+      expect { patch admin_user_path(admin), params: { reason: "Typo", user: { first_name: "Ada", email: "new@example.com" } } }
         .not_to(change { admin.reload.email })
       expect(admin.first_name).to eq("Ada")
     end
