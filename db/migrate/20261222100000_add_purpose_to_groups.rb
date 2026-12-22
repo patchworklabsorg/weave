@@ -18,12 +18,10 @@ class AddPurposeToGroups < ActiveRecord::Migration[8.1]
            OR id IN (SELECT assignee_id FROM application_role_assignments WHERE assignee_type = 'Group')
       SQL
       add_check_constraint :groups, "purpose IN ('team', 'access')", name: "groups_purpose_known"
-      add_check_constraint :groups, "kind <> 'system' OR purpose = 'access'", name: "groups_system_is_access"
     end
   end
 
   def down
-    remove_check_constraint :groups, name: "groups_system_is_access"
     remove_check_constraint :groups, name: "groups_purpose_known"
     remove_column :groups, :purpose
   end
