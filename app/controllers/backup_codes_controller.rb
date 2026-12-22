@@ -5,7 +5,9 @@
 class BackupCodesController < ApplicationController
   include ManagesTwoFactor
 
-  before_action :require_code, only: [:create]
+  # Someone with only a passkey has no code to enter. They get this page when
+  # two-factor sign-in is required, so the session has two factors.
+  before_action :require_code, only: [:create], unless: -> { passkey_only? }
 
   def create
     show_backup_codes(User::BackupCode.generate_set!(current_user), replaces: true)
@@ -18,5 +20,9 @@ class BackupCodesController < ApplicationController
       redirect_to two_factor_path, alert: "There are no new backup codes to turn on. Make new codes first."
     end
   end
+
+  private
+
+  def passkey_only? = !current_user.two_factor_on? && current_user.needs_second_factor?
 
 end

@@ -2,6 +2,7 @@
 
 class HomeController < ApplicationController
   skip_before_action :authenticate_user!, only: [:index]
+  before_action :require_two_factor_setup, only: [:index], if: -> { current_user&.email_verified? }
   layout "sessions"
 
   def index

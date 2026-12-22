@@ -3,6 +3,18 @@
 <div class="page page-narrow space-y-6">
   <%= page_header("Two-factor sign-in", lede: "Ask for a code from your phone after your email link or password.") %>
 
+  <% if @setup_due %>
+    <div class="callout callout-warning">
+      <%= icon(:triangle_alert, size: 18) %>
+      <div class="callout-body">
+        <p>
+          Your role needs two-factor sign-in. Set up an app here, or
+          <%= link_to "add a passkey", passkeys_path, class: "link" %>. Then you can use the rest of Weave.
+        </p>
+      </div>
+    </div>
+  <% end %>
+
   <section class="card">
     <div class="card-header">
       <div>
@@ -24,7 +36,7 @@
         <p class="text-sm text-ink-faint">You can't change two-factor sign-in while impersonating a user.</p>
       <% elsif @totp %>
         <%= form_with url: totp_path, method: :delete, class: "space-y-4",
-              data: { turbo_confirm: "Turn off two-factor sign-in? Your backup codes stop working too." } do %>
+              data: { turbo_confirm: ("Turn off your authenticator app?" + (" Your backup codes stop working too." unless current_user.two_factor_required?).to_s) } do %>
           <%= render "code_field", id: "turn_off_code" %>
           <div class="form-actions">
             <%= submit_tag "Turn off", class: "btn btn-danger" %>
@@ -38,13 +50,13 @@
     </div>
   </section>
 
-  <% if @totp %>
+  <% if @totp || @backup_codes_left.positive? %>
     <section class="card">
       <div class="card-header">
         <div>
           <h2 class="card-title">Backup codes</h2>
           <p class="card-lede">
-            You have <%= pluralize(@backup_codes_left, "backup code") %> left. Each one signs you in once if you lose your app.
+            You have <%= pluralize(@backup_codes_left, "backup code") %> left. Each one signs you in once if you lose your app or passkey.
           </p>
         </div>
       </div>
@@ -52,7 +64,7 @@
         <div class="card-body">
           <%= form_with url: backup_codes_path, method: :post, class: "space-y-4",
                 data: { turbo: false, controller: "submit-once", action: "submit-once#submit" } do %>
-            <%= render "code_field", id: "new_codes_code" %>
+            <%= render "code_field", id: "new_codes_code" if @totp %>
             <div class="form-actions">
               <%= submit_tag "Make new codes", class: "btn btn-secondary" %>
             </div>

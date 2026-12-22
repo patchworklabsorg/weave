@@ -7,6 +7,9 @@
 # password is not enough to sign in: LoginAttempt asks for a code too. A
 # passkey is two factors, so it still signs in alone.
 #
+# Admins and some roles must have an app or a passkey
+# (User#two_factor_required?). For them a passkey also turns the second step on.
+#
 # Every change ends in an email to the member.
 module TwoFactor
   # Wrong codes for one user before Weave stops looking at codes for them,
@@ -19,7 +22,8 @@ module TwoFactor
   class << self
     # Checks a code from the app or a backup code, and uses it up. Returns
     # :totp or :backup_code, or :invalid or :throttled.
-    def check(user, code)
+    # setup: true also takes a code from an app that is not verified yet.
+    def check(user, code, setup: false)
       code = User::BackupCode.normalize(code)
       return :invalid if code.blank?
 
@@ -27,7 +31,7 @@ module TwoFactor
       # Checked first, so a refused code does not keep the window open.
       return :throttled if limiter.exhausted? || !limiter.reserve
 
-      kind = match(user, code)
+      kind = match(user, code, setup:)
       return :invalid if kind.nil?
 
       limiter.clear
@@ -64,12 +68,12 @@ module TwoFactor
         next :already_on if totp&.verified?
         next :expired unless totp&.setup_open?
 
-        kind = check(user, code)
+        kind = check(user, code, setup: true)
         next kind unless kind == :totp
 
         user.totp.update!(verified_at: Time.current)
         current_session&.update!(second_factor_at: Time.current)
-        end_one_factor_sessions(user)
+        end_sessions(user.user_sessions.not_expired.where(second_factor_at: nil))
         User::BackupCode.generate_set!(user, active: true)
       end
       notify(user, :app_added) if result.is_a?(Array)
@@ -80,31 +84,62 @@ module TwoFactor
       User::BackupCode.activate_pending!(user).tap { |done| notify(user, :backup_codes_replaced) if done }
     end
 
-    # Turns two-factor sign-in off. The caller has checked a code. An operator
-    # also runs this from the console, for a member who lost everything (see
-    # docs/TWO_FACTOR.md).
+    # Removes the app. The caller has checked a code. Returns false when the
+    # account needs two-factor sign-in and has no passkey to keep it on.
     def turn_off!(user)
+      return false if user.two_factor_required? && user.passkeys.active.none?
+
+      User::Totp.transaction do
+        user.reload_totp&.destroy!
+        user.backup_codes.delete_all unless user.needs_second_factor?
+      end
+      notify(user, :app_removed)
+      true
+    end
+
+    # Adding a passkey proves it, so the session that added it has two factors
+    # now. Returns the first backup codes for someone who must have two-factor
+    # sign-in, or nil.
+    def passkey_added!(user, current_session:)
+      current_session&.update!(second_factor_at: Time.current)
+      return if !user.two_factor_required? || user.backup_codes.active.exists?
+
+      User::BackupCode.generate_set!(user, active: true)
+    end
+
+    # The last way to do the second step stays when the account needs one.
+    def may_remove_passkey?(passkey)
+      user = passkey.user
+      !user.two_factor_required? || user.two_factor_on? || user.passkeys.active.where.not(id: passkey.id).exists?
+    end
+
+    # Removes every second factor and signs the member out everywhere. For an
+    # operator in the console, when a member lost everything (see
+    # docs/TWO_FACTOR.md).
+    def reset!(user)
       User::Totp.transaction do
         user.reload_totp&.destroy!
         user.backup_codes.delete_all
+        user.passkeys.find_each(&:destroy!)
+        end_sessions(user.user_sessions.not_expired)
       end
-      notify(user, :app_removed)
+      notify(user, :reset)
     end
 
     private
 
-    # An unverified app counts here too, for finish_setup!. Sign-in never
-    # comes here with one: it asks for a code only when the app is on.
-    def match(user, code)
+    def match(user, code, setup:)
       case code
-      when TOTP_CODE then :totp if user.reload_totp&.verify(code)
+      when TOTP_CODE
+        totp = user.reload_totp
+        :totp if totp && (setup || totp.verified?) && totp.verify(code)
       when /\A[a-z0-9]{#{User::BackupCode::LENGTH}}\z/o
         :backup_code if user.backup_codes.active.find { |backup| backup.authenticate_code(code) }&.consume!
       end
     end
 
-    def end_one_factor_sessions(user)
-      user.user_sessions.not_expired.where(second_factor_at: nil).find_each do |session|
+    def end_sessions(sessions)
+      sessions.find_each do |session|
         session.update!(signed_out_at: Time.current, expiration_at: Time.current)
       end
     end

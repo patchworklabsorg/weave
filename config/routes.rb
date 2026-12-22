@@ -1014,6 +1014,11 @@ Rails.application.routes.draw do
     end
   end
 
+  # An admin who must set up two-factor sign-in first
+  constraints AdminConstraint.new(setup_due: true) do
+    get "admin(/*path)", to: "two_factor#required", as: nil
+  end
+
   # Fallback redirect if adminconstraint fails
   get "admin", to: redirect("/login")
   get "admin/*path", to: redirect("/login")

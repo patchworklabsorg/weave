@@ -96,6 +96,11 @@ class User
     # right after the lookup: the table keeps the coordinates, not the name.
     attr_accessor :approximate_location
 
+    # True when the account must have two-factor sign-in and this session has
+    # one factor. The only thing it may do is the setup (see
+    # ApplicationController#authenticate_user!).
+    def two_factor_setup_due? = second_factor_at.nil? && user.two_factor_required?
+
     # Location display helper
     def location_name
       if latitude.present? && longitude.present?

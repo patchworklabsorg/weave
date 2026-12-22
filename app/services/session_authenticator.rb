@@ -25,6 +25,18 @@ class SessionAuthenticator
   # valid. Callers that own the session should reset it on nil when
   # session[:user_id] was present (see ApplicationController#load_authenticated_user).
   def user
+    return @user if defined?(@user)
+
+    @user = find_user
+  end
+
+  # True when the session is valid, but may only set up two-factor sign-in
+  # (see User::Session#two_factor_setup_due?).
+  def two_factor_setup_due? = user.present? && @record.two_factor_setup_due?
+
+  private
+
+  def find_user
     return nil if @session[:user_id].blank?
 
     user = User.find_by(id: @session[:user_id])
@@ -65,15 +77,15 @@ class SessionAuthenticator
   end
 
   # A live user_sessions row must back the cookie: present, not signed out, not
-  # past its expiration, and with a second factor when the user has one.
+  # past its expiration, and with a second factor when the user needs one.
   def valid_session_record?(user)
-    record = session_record(user)
+    @record = record = session_record(user)
     return false if record.nil?
 
     return false if record.signed_out_at.present? || record.expired?
 
-    # A session from one factor ends when the account needs two.
-    record.second_factor_at.present? || !user.two_factor_on?
+    # A session from one factor ends when the account can do two.
+    record.second_factor_at.present? || !user.needs_second_factor?
   end
 
 end

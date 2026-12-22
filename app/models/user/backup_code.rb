@@ -49,7 +49,7 @@ class User
       def generate_set!(user, active: false)
         plain = Array.new(SET_SIZE) { Array.new(LENGTH) { ALPHABET.sample(random: SecureRandom) }.join }
         transaction do
-          user.backup_codes.pending.delete_all
+          (active ? user.backup_codes : user.backup_codes.pending).delete_all
           activated_at = (Time.current if active)
           plain.each { |code| user.backup_codes.create!(code:, activated_at:) }
         end

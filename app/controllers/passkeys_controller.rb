@@ -7,6 +7,7 @@
 # admin impersonates the member, and the member gets an email each time.
 class PasskeysController < ApplicationController
   include PasskeyChallenges
+  include ShowsBackupCodes
 
   REGISTRATION_ERRORS = {
     expired: "The passkey request timed out. Try again.",
@@ -38,6 +39,9 @@ class PasskeysController < ApplicationController
       nickname: params[:nickname]
     )
     UserMailer.passkey_added(passkey).deliver_later
+    codes = TwoFactor.passkey_added!(current_user, current_session: current_user_session)
+    return show_backup_codes(codes) if codes
+
     redirect_to passkeys_path, notice: "Passkey added. You can use it the next time you sign in."
   rescue PasskeyAuthentication::Failure => e
     redirect_to passkeys_path, alert: REGISTRATION_ERRORS.fetch(e.reason, REGISTRATION_ERRORS[:invalid])
@@ -50,6 +54,11 @@ class PasskeysController < ApplicationController
       return
     end
 
+    unless TwoFactor.may_remove_passkey?(passkey)
+      redirect_to passkeys_path, alert: "Your account needs two-factor sign-in. Add another passkey or an authenticator app before you remove this one."
+      return
+    end
+
     passkey.destroy!
     consume_step_up!
     UserMailer.passkey_removed(current_user, passkey.display_name).deliver_later
@@ -57,6 +66,8 @@ class PasskeysController < ApplicationController
   end
 
   private
+
+  def two_factor_setup_page? = true
 
   def refuse_while_impersonating
     return unless impersonating?

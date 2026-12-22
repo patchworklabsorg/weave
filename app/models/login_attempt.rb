@@ -90,7 +90,7 @@ class LoginAttempt < ApplicationRecord
 
   def two_factors? = factor?(FULL_FACTORS) || (factor?(FIRST_FACTORS) && factor?(SECOND_FACTORS))
 
-  def enough_factors? = two_factors? || (factor?(FIRST_FACTORS) && !user.two_factor_on?)
+  def enough_factors? = two_factors? || (factor?(FIRST_FACTORS) && !user.needs_second_factor?)
 
   def started_in_browser?(token)
     ActiveSupport::SecurityUtils.secure_compare(browser_token_digest, self.class.digest_for(token))

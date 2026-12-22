@@ -35,8 +35,11 @@ class TotpsController < ApplicationController
   end
 
   def destroy
-    TwoFactor.turn_off!(current_user)
-    redirect_to two_factor_path, notice: "Two-factor sign-in is off."
+    if TwoFactor.turn_off!(current_user)
+      redirect_to two_factor_path, notice: "The authenticator app is off."
+    else
+      redirect_to two_factor_path, alert: "Your account needs two-factor sign-in. Add a passkey before you turn off your app."
+    end
   end
 
 end

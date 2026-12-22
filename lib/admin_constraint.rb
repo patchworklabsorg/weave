@@ -8,16 +8,22 @@
 #
 # Admin::PagePolicy says who gets in: AdminConstraint.new(:blazer?) asks
 # another of its rules than the default.
+#
+# An admin who signed in with one factor does not get in either. With
+# setup_due: true it matches only those admins, for the route that sends them
+# to the setup.
 class AdminConstraint
-  def initialize(query = :engine?)
+  def initialize(query = :engine?, setup_due: false)
     @query = query
+    @setup_due = setup_due
   end
 
   def matches?(request)
-    user = SessionAuthenticator.new(request.session).user
-    return false unless user
+    authenticator = SessionAuthenticator.new(request.session)
+    return false unless authenticator.user
+    return false unless Admin::PagePolicy.new(authenticator.user, :page).public_send(@query)
 
-    Admin::PagePolicy.new(user, :page).public_send(@query)
+    authenticator.two_factor_setup_due? == @setup_due
   end
 
 end
