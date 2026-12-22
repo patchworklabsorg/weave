@@ -61,6 +61,28 @@ RSpec.describe User do
     expect { loaded.save! }.not_to change(PaperTrail::Version, :count)
   end
 
+  it "encrypts a value that changed in place or through []=" do
+    loaded = described_class.find(user.id)
+    loaded.phone_number << "0"
+    loaded.slack_phone = +"1"
+    loaded.slack_phone << "2"
+    loaded[:email] = "other@patchworklabs.org"
+    loaded[:birthday] = Date.new(2002, 1, 1)
+    loaded.save!(validate: false)
+
+    expect(described_class.find_by(email: "other@patchworklabs.org"))
+      .to have_attributes(id: user.id, phone_number: "+180255501000", slack_phone: "12", birthday: Date.new(2002, 1, 1))
+  end
+
+  it "replaces a value that can't be read" do
+    described_class.where(id: user.id).update_all(phone_number_ciphertext: "broken") # rubocop:disable Rails/SkipsModelValidations
+    loaded = described_class.find(user.id)
+    loaded.phone_number = "+18025550122"
+    loaded.save!
+
+    expect(described_class.find(user.id).phone_number).to eq("+18025550122")
+  end
+
   it "clears a value" do
     described_class.find(user.id).update!(birthday: nil, phone_number: "")
 

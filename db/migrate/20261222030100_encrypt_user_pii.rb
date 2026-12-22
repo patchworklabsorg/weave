@@ -31,6 +31,8 @@ class EncryptUserPii < ActiveRecord::Migration[8.1]
     MODELS.each do |model|
       model.reset_column_information
       model.connection.execute("LOCK TABLE #{model.quoted_table_name} IN SHARE ROW EXCLUSIVE MODE")
+      # A blind index from before a rollback can belong to another row now.
+      model.update_all(email_bidx: nil)
       # restart: the plain text is right until this commits, also when an
       # earlier rollback left ciphertext behind.
       without_timestamps(model) { Lockbox.migrate(model, restart: true) }

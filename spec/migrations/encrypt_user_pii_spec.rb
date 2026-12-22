@@ -8,7 +8,7 @@ require Rails.root.join("db/migrate/20261222030100_encrypt_user_pii")
 RSpec.describe EncryptUserPii do
   delegate :connection, to: :'ActiveRecord::Base'
 
-  let(:user) { create(:user, :verified) }
+  let!(:user) { create(:user, :verified) }
 
   def migrate(direction) = ActiveRecord::Migration.suppress_messages { described_class.new.migrate(direction) }
 
@@ -58,6 +58,19 @@ RSpec.describe EncryptUserPii do
 
     expect(User.find(user.id)).to have_attributes(email: "new@patchworklabs.org", birthday: Date.new(2000, 1, 1), phone_number: nil)
     expect(User.find_by(email: "new@patchworklabs.org")).to eq(user)
+  end
+
+  it "runs again after a rollback when two users swapped emails in between" do
+    other = create(:user, :verified)
+    emails = [user.email, other.email]
+    migrate(:down)
+    connection.execute("UPDATE users SET email = 'swap@patchworklabs.org' WHERE id = #{other.id}")
+    connection.execute("UPDATE users SET email = '#{emails.last}' WHERE id = #{user.id}")
+    connection.execute("UPDATE users SET email = '#{emails.first}' WHERE id = #{other.id}")
+    migrate(:up)
+
+    expect([User.find(user.id).email, User.find(other.id).email]).to eq(emails.reverse)
+    expect(User.find_by(email: emails.last)).to eq(user)
   end
 
   it "rolls back when a stale plain-text email belongs to another user now" do

@@ -5,6 +5,10 @@
 # row, move updated_at (the OIDC updated_at claim) and add a PaperTrail version.
 # This skips an assignment that changes nothing.
 #
+# Lockbox itself assigns the current object again to encrypt a value that
+# changed in place or through self[name]=, so the same object always goes
+# through.
+#
 # Call it after has_encrypted and blind_index.
 module UnchangedCiphertext
   extend ActiveSupport::Concern
@@ -14,7 +18,12 @@ module UnchangedCiphertext
       prepend(Module.new do
         names.each do |name|
           define_method(:"#{name}=") do |value|
-            super(value) unless self.class.type_for_attribute(name).cast(value) == public_send(name)
+            current = begin
+              public_send(name)
+            rescue Lockbox::DecryptionError
+              nil # A new value can still replace one that Weave can't read.
+            end
+            super(value) if value.equal?(current) || self.class.type_for_attribute(name).cast(value) != current
           end
         end
       end)
