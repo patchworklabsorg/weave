@@ -16,4 +16,9 @@ class UserMailerPreview < ActionMailer::Preview
     UserMailer.code_of_conduct_request(user, deadline: 3.weeks.from_now.to_date)
   end
 
+  # Preview this email at http://localhost:3000/rails/mailers/user_mailer/new_device_sign_in
+  def new_device_sign_in
+    UserMailer.new_device_sign_in(User::Session.last, "Boston, Massachusetts, US")
+  end
+
 end

@@ -107,4 +107,32 @@ class UserMailer < ApplicationMailer
     )
   end
 
+  # Sent when a session starts on a device the account did not use lately (see
+  # User::Session#new_device?).
+  def new_device_sign_in(session, location)
+    @user = session.user
+    @device = device_text(session)
+    @location = location.presence || "Unknown"
+    # Not the zone of the new sign-in, which may be someone else's.
+    @signed_in_at = Time.use_zone(@user.time_zone(except: session)) { TimeHelper.time_text(session.created_at) }
+    @sessions_url = profile_sessions_url
+
+    mail(
+      to: @user.email,
+      subject: env_subject("New sign-in to your account")
+    )
+  end
+
+  private
+
+  # The browsers the email names, as a session stores them: "<name> <major version>".
+  RECOGNIZED_BROWSER = /\A(Chrome|Safari|Firefox|Microsoft Edge|Opera|Samsung Browser|DuckDuckGo|Yandex|Electron) \d{1,4}\z/
+
+  # For a browser it does not know, a session stores the raw user agent. The
+  # person who signs in writes that text, so it must not go into the email.
+  def device_text(session)
+    browser = session.device_info.to_s[RECOGNIZED_BROWSER] || "Unrecognized browser"
+    [browser, session.os_info.presence].compact.join(" on ")
+  end
+
 end

@@ -115,6 +115,8 @@ Uses `strong_migrations` gem to catch dangerous migration patterns. If a migrati
 
 After migrations, always run: `bundle exec annotaterb models`
 
+Two migrations with the same version or the same name stop the staging deploy. `bin/check-migration-versions` finds them, and CI runs it on the merge with `main`. If it fails, change the migration that is not on `main`: roll it back first if your database ran it, then merge `main`, rename the file and migrate.
+
 ### Security Considerations
 - All user passwords use BCrypt hashing
 - Sensitive data encrypted with Lockbox

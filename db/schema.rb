@@ -1212,6 +1212,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.string "username", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "student"
+    t.datetime "student_checked_at"
     t.index ["provider", "uid"], name: "index_social_profiles_on_provider_and_uid", unique: true
     t.index ["user_id", "provider"], name: "index_social_profiles_on_user_id_and_provider", unique: true
   end
@@ -1346,6 +1348,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "updated_at", null: false
     t.datetime "expiry_notified_at"
     t.datetime "second_factor_at"
+    t.datetime "revoked_at"
     t.index ["expiration_at"], name: "index_user_sessions_on_expiration_at"
     t.index ["impersonated_by_id"], name: "index_user_sessions_on_impersonated_by_id"
     t.index ["user_id"], name: "index_user_sessions_on_user_id"

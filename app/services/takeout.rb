@@ -108,7 +108,8 @@ module Takeout
         "two_factor"      => { "app_added_at" => user.totp&.verified_at&.iso8601, "backup_codes_left" => user.backup_codes.active.count },
         "social_profiles" => user.social_profiles.order(:provider).map do |profile|
           { "provider" => profile.provider, "id" => profile.uid, "username" => profile.username,
-            "linked_at" => profile.created_at.iso8601
+            "linked_at" => profile.created_at.iso8601, "student" => profile.student,
+            "student_checked_at" => profile.student_checked_at&.iso8601
 }
         end,
         "activity"        => MemberActivity.for(user, limit: nil).map do |entry|

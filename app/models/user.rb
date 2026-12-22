@@ -582,9 +582,10 @@ class User < ApplicationRecord
 
   # The member's time zone for email and Slack: the browser time zone of
   # their newest own sign-in (not an impersonation) with a zone Weave knows.
-  # UTC when there is none.
-  def time_zone
-    names = user_sessions.not_impersonated.where.not(timezone: [nil, ""]).order(created_at: :desc).limit(20).pluck(:timezone)
+  # UTC when there is none. A session the member revoked does not count, nor
+  # does except: a sign-in that may not be theirs.
+  def time_zone(except: nil)
+    names = user_sessions.not_impersonated.where(revoked_at: nil).where.not(id: except).where.not(timezone: [nil, ""]).order(created_at: :desc).limit(20).pluck(:timezone)
     names.lazy.filter_map { |name| TimeHelper.find_zone(name) }.first || ActiveSupport::TimeZone["UTC"]
   end
 

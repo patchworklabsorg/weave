@@ -11,14 +11,6 @@
 #                                  oauth_token POST   /oauth/token(.:format)                                                                            oauth/tokens#create
 #                                 oauth_revoke POST   /oauth/revoke(.:format)                                                                           oauth/tokens#revoke
 #                             oauth_introspect POST   /oauth/introspect(.:format)                                                                       oauth/tokens#introspect
-#                           oauth_applications GET    /oauth/applications(.:format)                                                                     doorkeeper/applications#index
-#                                              POST   /oauth/applications(.:format)                                                                     doorkeeper/applications#create
-#                        new_oauth_application GET    /oauth/applications/new(.:format)                                                                 doorkeeper/applications#new
-#                       edit_oauth_application GET    /oauth/applications/:id/edit(.:format)                                                            doorkeeper/applications#edit
-#                            oauth_application GET    /oauth/applications/:id(.:format)                                                                 doorkeeper/applications#show
-#                                              PATCH  /oauth/applications/:id(.:format)                                                                 doorkeeper/applications#update
-#                                              PUT    /oauth/applications/:id(.:format)                                                                 doorkeeper/applications#update
-#                                              DELETE /oauth/applications/:id(.:format)                                                                 doorkeeper/applications#destroy
 #                oauth_authorized_applications GET    /oauth/authorized_applications(.:format)                                                          doorkeeper/authorized_applications#index
 #                 oauth_authorized_application DELETE /oauth/authorized_applications/:id(.:format)                                                      doorkeeper/authorized_applications#destroy
 #                             oauth_token_info GET    /oauth/token/info(.:format)                                                                       doorkeeper/token_info#show
@@ -473,7 +465,12 @@ Rails.application.routes.draw do
   # it is Doorkeeper's, inherited unchanged, including the views under
   # app/views/doorkeeper/authorizations/ (still found via the parent's view
   # prefixes). See app/controllers/oauth/authorizations_controller.rb.
+  #
+  # Doorkeeper's own application pages (/oauth/applications) stay off. Apps
+  # are managed only at /admin/oauth_applications, which checks who may set
+  # which scope and who may see a client secret.
   use_doorkeeper do
+    skip_controllers :applications
     controllers authorizations: "oauth/authorizations", tokens: "oauth/tokens"
   end
 

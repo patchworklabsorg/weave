@@ -24,6 +24,7 @@ class Admin::GroupsController < Admin::BaseController
     @memberships = @group.memberships.includes(:user, :added_by).order(:created_at)
     @memberships = @memberships.where(user_id: User.search(params[:search]).select(:id)) if params[:search].present?
     @membership = @group.memberships.build
+    @removal_impact = GroupRemovalImpact.new(@group, viewer: current_user)
   end
 
   def new
