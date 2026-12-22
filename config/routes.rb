@@ -97,6 +97,10 @@
 #                            new_access_request GET    /access_requests/new(.:format)                                                                    access_requests#new
 #                                 group_members POST   /groups/:group_id/members(.:format)                                                               group_members#create
 #                                  group_member DELETE /groups/:group_id/members/:id(.:format)                                                           group_members#destroy
+#                                group_nestings POST   /groups/:group_id/nestings(.:format)                                                              group_nestings#create
+#                                 group_nesting PATCH  /groups/:group_id/nestings/:id(.:format)                                                          group_nestings#update
+#                                               PUT    /groups/:group_id/nestings/:id(.:format)                                                          group_nestings#update
+#                                               DELETE /groups/:group_id/nestings/:id(.:format)                                                          group_nestings#destroy
 #                                        groups GET    /groups(.:format)                                                                                 groups#index
 #                                         group GET    /groups/:id(.:format)                                                                             groups#show
 #                            email_confirmation GET    /email_confirmation(.:format)                                                                     email_confirmations#show
@@ -256,6 +260,10 @@
 #                   role_admin_group_membership PATCH  /admin/groups/:group_id/memberships/:id/role(.:format)                                            admin/group_memberships#role
 #                       admin_group_memberships POST   /admin/groups/:group_id/memberships(.:format)                                                     admin/group_memberships#create
 #                        admin_group_membership DELETE /admin/groups/:group_id/memberships/:id(.:format)                                                 admin/group_memberships#destroy
+#                          admin_group_nestings POST   /admin/groups/:group_id/nestings(.:format)                                                        admin/group_nestings#create
+#                           admin_group_nesting PATCH  /admin/groups/:group_id/nestings/:id(.:format)                                                    admin/group_nestings#update
+#                                               PUT    /admin/groups/:group_id/nestings/:id(.:format)                                                    admin/group_nestings#update
+#                                               DELETE /admin/groups/:group_id/nestings/:id(.:format)                                                    admin/group_nestings#destroy
 #                                  admin_groups GET    /admin/groups(.:format)                                                                           admin/groups#index
 #                                               POST   /admin/groups(.:format)                                                                           admin/groups#create
 #                               new_admin_group GET    /admin/groups/new(.:format)                                                                       admin/groups#new
@@ -682,6 +690,7 @@ Rails.application.routes.draw do
   # panel.
   resources :groups, only: [:index, :show] do
     resources :members, controller: "group_members", only: [:create, :destroy]
+    resources :nestings, controller: "group_nestings", only: [:create, :update, :destroy]
   end
 
   # Email confirmation routes
@@ -959,6 +968,8 @@ Rails.application.routes.draw do
         resources :memberships, controller: "group_memberships", only: [:create, :destroy] do
           patch :role, on: :member
         end
+        # Groups inside the group (see GroupNesting).
+        resources :nestings, controller: "group_nestings", only: [:create, :update, :destroy]
       end
 
       # Demographics aggregates for funder reports. Counts only, never a

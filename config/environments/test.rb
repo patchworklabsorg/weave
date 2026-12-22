@@ -14,6 +14,9 @@ Rails.application.configure do
     # Lockbox copy of an ID image at the seal (IdDocumentVault.seal!). That
     # preload is inside Active Storage, not in Weave.
     Bullet.add_safelist(type: :unused_eager_loading, class_name: "ActiveStorage::Attachment", association: :record)
+    # A group with one nesting: Bullet misses that the page reads its group.
+    Bullet.add_safelist(type: :unused_eager_loading, class_name: "GroupNesting", association: :child_group)
+    Bullet.add_safelist(type: :unused_eager_loading, class_name: "GroupNesting", association: :parent_group)
   end
 
   # Settings specified here will take precedence over those in config/application.rb.

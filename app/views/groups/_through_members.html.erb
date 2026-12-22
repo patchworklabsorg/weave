@@ -1,0 +1,52 @@
+<%# People who are in @group only through a group inside it (GroupThroughMembers).
+    Local user_url: a lambda from a user to their page, or nil for no link. %>
+<% if @through_members.count.positive? %>
+  <section id="through" class="card card-flush mb-6">
+    <div class="card-header">
+      <div class="min-w-0 flex-1">
+        <h2 class="card-title flex flex-wrap items-center gap-2">Through other groups <%= badge(@through_members.count.to_s) %></h2>
+        <p class="card-lede">Change the group they are in to change these.</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">User</th>
+            <th scope="col">Through</th>
+            <th scope="col">Expires</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @through_members.rows.each do |row| %>
+            <tr>
+              <td>
+                <% if (url = user_url.call(row.user)) %>
+                  <%= link_to row.user.full_name, url, class: "link-quiet font-medium" %>
+                <% else %>
+                  <span class="font-medium"><%= row.user.full_name %></span>
+                <% end %>
+                <span class="table-sub"><%= row.user.email %></span>
+              </td>
+              <td>
+                <% row.ways.each do |way| %>
+                  <span class="block"><%= way.join(", inside ") %></span>
+                <% end %>
+              </td>
+              <td class="whitespace-nowrap">
+                <% if row.expires_at %>
+                  <%= time_label(row.expires_at, :datetime) %>
+                <% else %>
+                  <span class="text-ink-faint">Never</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if @through_members.count > GroupThroughMembers::LIMIT %>
+      <p class="px-5 py-3 text-sm text-ink-soft">Only the first <%= GroupThroughMembers::LIMIT %> are shown.</p>
+    <% end %>
+  </section>
+<% end %>

@@ -126,6 +126,45 @@ RSpec.describe GroupRemovalImpact do
     end
   end
 
+  describe "with groups inside groups" do
+    before do
+      GroupNesting.create!(child_group: group, parent_group: figma)
+      grant(krater, figma)
+    end
+
+    def figma = Group.find_or_create_by!(name: "Figma Users", purpose: "access")
+
+    def deleted = described_class.new(group, viewer: user).for_all.map(&:apps)
+
+    it "lists an app that a group above gives" do
+      expect(loss.apps).to eq([krater])
+      expect(deleted).to eq([[krater]])
+    end
+
+    it "leaves it out when another group of the member is inside that group" do
+      create(:group_membership, group: other_group, user:)
+      GroupNesting.create!(child_group: other_group, parent_group: figma)
+
+      expect(loss.apps).to be_empty
+      expect(deleted).to eq([[]])
+    end
+
+    it "keeps the way through a group inside this one, until this one is deleted" do
+      create(:group_membership, group: other_group, user:)
+      GroupNesting.create!(child_group: other_group, parent_group: group)
+
+      expect(loss.apps).to be_empty
+      expect(deleted).to eq([[krater]])
+    end
+
+    it "counts the members of a group inside this one for a delete" do
+      create(:group_membership, group: other_group, user: create(:user, :verified))
+      GroupNesting.create!(child_group: other_group, parent_group: group)
+
+      expect(deleted).to eq([[krater], [krater]])
+    end
+  end
+
   it "runs the same number of queries for any number of members" do
     grant(krater, group)
     count = lambda do

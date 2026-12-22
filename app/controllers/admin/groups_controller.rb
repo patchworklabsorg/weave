@@ -8,6 +8,7 @@
 # user attributes, so nobody may rename or delete them here.
 class Admin::GroupsController < Admin::BaseController
   keyboard_hint :list, only: :index
+  include ShowsGroupNestings
 
   before_action :set_group, only: [:show, :edit, :update, :destroy]
   before_action { authorize @group || Group }
@@ -26,6 +27,7 @@ class Admin::GroupsController < Admin::BaseController
     @memberships = @memberships.where(user_id: User.search(params[:search]).select(:id)) if params[:search].present?
     @membership = @group.memberships.build
     @removal_impact = GroupRemovalImpact.new(@group, viewer: current_user)
+    load_nestings
   end
 
   def new

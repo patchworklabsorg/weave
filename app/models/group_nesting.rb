@@ -47,6 +47,22 @@ class GroupNesting < ApplicationRecord
   validates :child_group_id, uniqueness: { scope: :parent_group_id, message: "is already in this group" }
   validate :pair_allowed, if: -> { child_group && parent_group }
 
+  # The groups that the rules allow inside `parent`, and the groups that
+  # `child` may go inside. GroupGraph still checks the depth when one is saved.
+  def self.child_candidates(parent)
+    return Group.none if parent.system?
+
+    groups = Group.where.not(id: GroupClosure.where(descendant_id: parent.id).select(:ancestor_id))
+                  .where.not(id: parent.child_nestings.select(:child_group_id))
+    parent.purpose_team? ? groups.purpose_team : groups
+  end
+
+  def self.parent_candidates(child)
+    groups = Group.manual.where.not(id: GroupClosure.where(ancestor_id: child.id).select(:descendant_id))
+                  .where.not(id: child.parent_nestings.select(:parent_group_id))
+    child.purpose_access? ? groups.purpose_access : groups
+  end
+
   private
 
   def pair_allowed
