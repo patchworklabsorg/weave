@@ -11,9 +11,11 @@
 # - The consent page: the title, the icon and the values the app receives.
 # - The scopes hint on the admin application forms.
 #
-# A claim always belongs to a consent field, and the field shows the value of
-# its first claim. So an app can't get a claim that the consent page leaves
-# out, and the page can't show another value than the app gets.
+# A claim always belongs to a consent field, and the page shows the value of the
+# field's first claim. The field's other claims are not on the page, so they may
+# only say the same thing in another form (given_name next to name). Give a claim
+# that says something new its own field.
+# spec/lib/oauth_scope_spec.rb lists the claims that are not shown.
 #
 # The initializers require this file by hand, so Zeitwerk ignores it (see
 # config/application.rb). Name app classes only inside the lambdas, and restart

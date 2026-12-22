@@ -108,6 +108,19 @@ RSpec.describe "OAuth authorization consent screen", type: :request do
         expect(shown["email"]).to eq("Email" => "robin@patchworklabs.org")
       end
 
+      it "shows dates, lists and missing values as text" do
+        application.update!(scopes: "openid profile residency social patches slack")
+        user.social_profiles.create!(provider: "github", uid: "583231", username: "octocat")
+        user.update_columns(updated_at: Time.utc(2026, 12, 1, 12)) # rubocop:disable Rails/SkipsModelValidations
+        get oauth_authorization_path, params: authorization_params(scope: "openid profile residency social patches slack")
+
+        expect(shown["profile"]).to include("Last updated" => "Dec 1, 2026")
+        expect(shown["social"]).to eq("Accounts" => "GitHub: octocat (ID 583231)")
+        expect(shown["patches"]).to eq("Patches" => "None")
+        expect(shown["slack"]).to include("Slack ID" => "Not set")
+        expect(shown["residency"]).to eq("Lives in the US" => "Not set", "Checked on" => "Not set")
+      end
+
       it "escapes a value that holds HTML" do
         user.update!(pronouns: "<b>x</b>")
         get oauth_authorization_path, params: authorization_params(scope: "openid profile")

@@ -70,7 +70,7 @@ en:
         title: 'Authorization required'
         prompt: 'Authorize %{client_name} to use your account?'
         able_to: 'This application will get'
-        live_values: 'These are your values now. %{client_name} gets the new value when one changes.'
+        live_values: 'These are your values now. %{client_name} can get the new value when one changes.'
       show:
         title: 'Authorization code'
       form_post:

@@ -113,15 +113,18 @@ flowchart LR
   R --> A[Admin application forms]
 ```
 
-A claim always belongs to a consent field, and the page shows the claim's own
-value. So a new claim also appears on the consent page.
+A claim always belongs to a consent field, and the page shows the value of the
+field's first claim. A field's other claims (for example `given_name` next to
+`name`) say the same thing in another form and are not on the page. A claim that
+says something new needs its own field.
 
 A composite scope has `includes`: it stands for other scopes and gives their
 claims. `basic_info` includes `profile` and `email`. When an app asks for a
 composite scope and a scope it includes, the consent page shows each value one
 time. An app's scopes field must list the composite scope by name: an app with
 `profile email` can't ask for `basic_info`, and an app with only `basic_info`
-can't ask for `email`.
+can't ask for `email`. An app without `profile` in its scopes field must send
+`scope` in the authorization request, because the default scope is `profile`.
 
 To add a scope, add it to `OauthScope::ALL`, add it to the list above and
 restart the server.

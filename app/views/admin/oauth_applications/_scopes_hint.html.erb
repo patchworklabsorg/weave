@@ -1,7 +1,7 @@
 <%# The scopes an app can have, from the registry (lib/oauth_scope.rb). %>
-<p class="field-hint">Space-separated list of scopes. Leave empty to use the default (profile).</p>
+<p class="field-hint">Space-separated list of scopes. Leave empty to let the app ask for any scope the user can agree to. A request without a scope gets profile.</p>
 <details class="field-hint">
-  <summary class="cursor-pointer">Available scopes</summary>
+  <summary class="link w-fit cursor-pointer">Available scopes</summary>
   <% { "The user agrees to these:" => OauthScope.user_scopes, "App tokens only (client_credentials):" => OauthScope.app_scopes }.each do |heading, scopes| %>
     <p class="mt-3"><%= heading %></p>
     <ul class="mt-1 space-y-1">

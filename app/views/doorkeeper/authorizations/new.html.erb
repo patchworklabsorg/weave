@@ -1,7 +1,7 @@
 <% content_for :title, t(".title") %>
 
 <div class="min-h-full flex items-center justify-center p-6">
-  <div class="patch patch-bound patch-tilt-r w-full max-w-md">
+  <div class="patch patch-bound w-full max-w-md">
     <div class="quilt-binding"></div>
     <div class="p-8 sm:p-9 space-y-6">
       <div class="text-center space-y-2">
@@ -23,10 +23,10 @@
                 <div class="min-w-0 flex-1">
                   <p class="font-medium text-ink"><%= consent.scope.title %></p>
                   <p class="text-ink-soft"><%= consent.scope.description %></p>
-                  <dl class="mt-2 space-y-1">
+                  <dl class="mt-2 space-y-2 sm:space-y-1">
                     <% consent.values.each do |label, value| %>
-                      <div class="flex gap-3">
-                        <dt class="w-28 shrink-0 text-ink-faint"><%= label %></dt>
+                      <div class="sm:flex sm:gap-3">
+                        <dt class="shrink-0 text-ink-faint sm:w-28"><%= label %></dt>
                         <dd class="min-w-0 wrap-anywhere text-ink"><%= consent_value(value) %></dd>
                       </div>
                     <% end %>

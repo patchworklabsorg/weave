@@ -28,6 +28,15 @@ RSpec.describe OauthScope do
     expect(names).to eq(names.uniq)
   end
 
+  # An app gets these, but the consent page does not show them. Add a claim here
+  # only when the field's first claim already tells the user the same thing.
+  it "shows every claim but the known secondary ones" do
+    known = %i[given_name family_name email_verified phone_number_verified]
+    secondary = described_class.user_scopes.flat_map(&:fields).uniq(&:key).flat_map { |field| field.claims.keys.drop(1) }
+
+    expect(secondary).to match_array(known)
+  end
+
   it "keeps a composite scope to the scopes it includes, for users only" do
     expect(described_class.fetch(:basic_info).fields.map(&:key))
       .to match_array((described_class.fetch(:profile).fields + described_class.fetch(:email).fields).map(&:key))
