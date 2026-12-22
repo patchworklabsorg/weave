@@ -42,10 +42,21 @@ class ApplicationAccessGrant < ApplicationRecord
 
   validates :grantee_type, inclusion: { in: GRANTEE_TYPES }
   validates :grantee_id, uniqueness: { scope: [:application_id, :grantee_type], message: "already has access" }
+  validate :group_is_for_access
 
   scope :for_application, ->(application) { where(application_id: application.id) }
 
   # Removing a grant can end access for the user, or for every group member.
   after_destroy_commit -> { RevokeLostAppAccessJob.perform_later(application_id: application_id) }
+
+  private
+
+  # Apps link only to access groups, so a change to a team can't change what
+  # an app sees (see Group).
+  def group_is_for_access
+    return unless grantee.is_a?(Group) && !Group.access_for_link?(grantee_id)
+
+    errors.add(:base, "#{grantee.name} is a team. Apps use only access groups")
+  end
 
 end

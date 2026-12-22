@@ -45,7 +45,7 @@ RSpec.describe "Admin OAuth application public ids", type: :request do
   end
 
   it "accepts a group public id and rejects the numeric group id when granting access" do
-    group = Group.create!(name: "Testers", slug: "testers")
+    group = Group.create!(name: "Testers", slug: "testers", purpose: "access")
 
     post admin_oauth_application_access_grants_path(application), params: { access_grant: { group_id: group.id } }
     expect(ApplicationAccessGrant.count).to eq(0)

@@ -306,6 +306,7 @@
               <%= form.label :group_id, "Add a group", class: "field-label" %>
               <%= form.select :group_id, @grantable_groups.map { |group| [group.name, group.public_id] },
                   { include_blank: "Choose a group" }, required: true, class: "field" %>
+              <p class="field-hint">Only access groups are in this list. A team can't be linked to an app.</p>
             </div>
             <%= form.submit "Add", class: "btn btn-secondary" %>
           <% end %>

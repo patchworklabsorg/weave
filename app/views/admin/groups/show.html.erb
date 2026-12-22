@@ -26,6 +26,7 @@
     <div class="card-body">
       <dl class="dl">
         <%= dl_row("Type") { render "kind_badge", group: @group } %>
+        <%= dl_row("Purpose") { render "purpose_badge", group: @group } %>
         <% if @group.description.present? %>
           <%= dl_row "Description", @group.description %>
         <% end %>

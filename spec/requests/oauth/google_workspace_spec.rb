@@ -43,6 +43,13 @@ RSpec.describe "Google Workspace sign-in", type: :request do
   end
 
   describe "the app" do
+    it "turns an old group that no app used into an access group" do
+      group = create(:group, :team, name: "Google Workspace")
+
+      expect(google_group).to eq(group)
+      expect(google_group).to be_purpose_access
+    end
+
     it "is restricted to the google-workspace group, with the OIDC scopes Google uses" do
       expect(google_app.access_policy).to eq("restricted")
       expect(google_app.requires_code_of_conduct).to be(false)

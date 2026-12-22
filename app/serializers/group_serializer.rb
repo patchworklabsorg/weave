@@ -10,6 +10,7 @@
 #  description            :text
 #  kind                   :string           default("manual"), not null
 #  name                   :string           not null
+#  purpose                :string           default("team"), not null
 #  slug                   :string           not null
 #  waives_code_of_conduct :boolean          default(FALSE), not null
 #  waives_slack           :boolean          default(FALSE), not null
