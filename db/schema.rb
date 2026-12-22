@@ -523,8 +523,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
 
   create_table "email_change_requests", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.string "old_email", null: false
-    t.string "new_email", null: false
+    t.text "old_email_ciphertext", null: false
+    t.text "new_email_ciphertext", null: false
     t.text "old_email_token_ciphertext", null: false
     t.string "old_email_token_bidx", null: false
     t.text "new_email_token_ciphertext"

@@ -52,7 +52,7 @@ class EmailChangeRequest < ApplicationRecord
 
   belongs_to :user
 
-  has_encrypted :old_email_token, :new_email_token
+  has_encrypted :old_email, :new_email, :old_email_token, :new_email_token
   blind_index :old_email_token, :new_email_token
 
   validates :old_email, :new_email, :expires_at, presence: true
@@ -64,7 +64,7 @@ class EmailChangeRequest < ApplicationRecord
     def start!(user, new_email:, requested_from_ip: nil)
       request = transaction do
         # Not user.lock!: that locks the account (see User#lock!).
-        old_email = User.where(id: user.id).lock.pick(:email)
+        old_email = User.lock.find(user.id).email
         user.email_change_requests.unfinished.update_all(cancelled_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
         create!(user:, old_email:, new_email:, requested_from_ip:, old_email_token: new_token, expires_at: EXPIRATION.from_now)
       end

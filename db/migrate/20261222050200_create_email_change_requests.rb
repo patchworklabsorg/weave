@@ -6,8 +6,8 @@ class CreateEmailChangeRequests < ActiveRecord::Migration[8.1]
   def change
     create_table :email_change_requests do |t|
       t.references :user, null: false, foreign_key: true
-      t.string :old_email, null: false
-      t.string :new_email, null: false
+      t.text :old_email_ciphertext, null: false
+      t.text :new_email_ciphertext, null: false
       t.text :old_email_token_ciphertext, null: false
       t.string :old_email_token_bidx, null: false
       t.text :new_email_token_ciphertext

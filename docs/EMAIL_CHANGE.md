@@ -17,7 +17,7 @@ Sign-in links go to the primary email, so control of that address is control of 
 - Sign-in links that were sent before the change stop working when it completes.
 - `PATCH /profile` ignores `email`.
 - An admin cannot start a change while impersonating a member. An admin can still set a member's email in the admin panel. That is the path for a member who lost the old inbox.
-- The tokens are encrypted with Lockbox and found through a blind index. `LinkTokenPath` keeps them out of the logs.
+- The addresses and the tokens are encrypted with Lockbox. A token is found through a blind index. `LinkTokenPath` keeps them out of the logs.
 - `Rack::Attack` limits each IP to 3 requests an hour, and to 10 page loads or steps in 5 minutes.
 
 ## Code
