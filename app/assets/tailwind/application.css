@@ -774,7 +774,7 @@
   @media (min-width: 40rem) {
     .dl-row { grid-template-columns: 11rem minmax(0, 1fr); align-items: baseline; }
   }
-  .dl-stack .dl-row { grid-template-columns: 1fr; }
+  .dl-stack .dl-row { grid-template-columns: minmax(0, 1fr); }
 
   /* ── Stats ──────────────────────────────────────────────── */
 

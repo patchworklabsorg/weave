@@ -45,8 +45,9 @@ class DeveloperAppCollaborator < ApplicationRecord
   # The address stays out of the versions: it can belong to someone who has no
   # Weave account, and nothing would ever delete it there. So does the account
   # id of the person who invited. The event names are the ones
-  # DeveloperAppInvitations sets.
-  has_paper_trail skip: [:email, :invited_by_id], ignore: [:updated_at]
+  # DeveloperAppInvitations sets. No times: PaperTrail can't load one from its
+  # YAML (DeveloperAppActivity reads the object).
+  has_paper_trail skip: [:email, :invited_by_id, :invited_at, :accepted_at, :created_at, :updated_at]
 
   belongs_to :application, class_name: "Doorkeeper::Application", inverse_of: :collaborators
   belongs_to :user, optional: true
