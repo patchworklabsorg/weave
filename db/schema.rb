@@ -1431,6 +1431,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.boolean "identity_team", default: false, null: false
     t.boolean "identity_key_holder", default: false, null: false
     t.boolean "identity_lead", default: false, null: false
+    t.string "seen_keyboard_hints", default: [], null: false, array: true
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["manager_id"], name: "index_users_on_manager_id"

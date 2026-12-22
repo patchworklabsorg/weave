@@ -19,7 +19,7 @@
           <div class="record flex-wrap">
             <div class="record-main">
               <p class="record-title">
-                <%= link_to profile.name, admin_funder_report_path(profile.key), class: "link" %>
+                <%= link_to profile.name, admin_funder_report_path(profile.key), class: "link", data: { row_link: true } %>
                 <span class="mono text-ink-faint font-normal">(<%= profile.key %>)</span>
               </p>
               <p class="record-meta">

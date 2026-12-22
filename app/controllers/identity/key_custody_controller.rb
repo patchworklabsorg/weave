@@ -8,6 +8,7 @@ class Identity::KeyCustodyController < Identity::BaseController
   LOG_LIMIT = 50
 
   def show
+    set_keyboard_shortcut(:back, nil) # a key step may be running in the browser
     @current = KeyCustody.current_key_set
     @pending = KeyCustody.pending_key_set
     @key_sets = KeyCustodyKeySet.includes(shares: :holder).order(id: :desc).limit(10)

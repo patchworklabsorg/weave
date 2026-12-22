@@ -24,6 +24,7 @@ class Admin::UserThreadCountsController < Admin::BaseController
 
   def set_user
     @user = User.find_by!(p_id: params[:user_id])
+    set_keyboard_shortcut(:back, admin_user_path(@user))
   end
 
   def ensure_can_view_user

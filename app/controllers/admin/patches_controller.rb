@@ -12,6 +12,8 @@
 # Admin::PatchRolesController and Admin::PatchRoleAssignmentsController
 # (superadmin only).
 class Admin::PatchesController < Admin::BaseController
+  keyboard_hint :list, only: :index
+
   before_action :set_patch, only: [:show, :edit, :update]
   before_action :require_superadmin, except: [:index, :show]
 

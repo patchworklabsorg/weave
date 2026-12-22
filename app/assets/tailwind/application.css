@@ -623,6 +623,35 @@
     color: var(--color-ink-faint);
   }
 
+  /* The keyboard hints strip of the admin layout. It sticks to the bottom of
+     the window and sits in the flow at the end of the page, so it never covers
+     the last row. No strip on touch screens. */
+  .key-hints {
+    position: sticky;
+    bottom: 1rem;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    margin: 0 auto 1rem;
+    padding: 0.625rem 0.75rem 0.625rem 1rem;
+    border: 1px dashed var(--color-seam);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper);
+    box-shadow: var(--shadow-patch);
+    font-size: 0.8125rem;
+    color: var(--color-ink-soft);
+  }
+  .key-hints[hidden] { display: none; }
+  /* A row focused with j or k scrolls clear of the top bar and the strip. */
+  [data-row-link] { scroll-margin-block: 5rem 9rem; }
+  .key-hints-list { display: flex; flex-wrap: wrap; gap: 0.375rem 1.25rem; }
+  .key-hints form { flex: none; }
+  @media (hover: none) and (pointer: coarse) { .key-hints { display: none; } }
+
   /* ── Callouts ───────────────────────────────────────────── */
 
   .callout {
@@ -682,6 +711,7 @@
   }
   .table tbody tr:last-child td { border-bottom: 0; }
   .table tbody tr:hover td { background-color: color-mix(in oklab, var(--color-grape-soft) 45%, transparent); }
+  .table tbody tr:has([data-row-link]:focus-visible) td { background-color: var(--color-grape-soft); }
   .table tr.is-current td { background-color: color-mix(in oklab, var(--color-teal-soft) 55%, transparent); }
   .table .num { text-align: right; font-variant-numeric: tabular-nums; }
   .table .actions { text-align: right; white-space: nowrap; }

@@ -134,6 +134,8 @@
 #                           rails_health_check GET    /up(.:format)                                                                                     rails/health#show
 #                                  ok_computer        /ok                                                                                               OkComputer::Engine
 #               stop_impersonating_admin_users DELETE /admin/users/stop_impersonating(.:format)                                                         admin/users#stop_impersonating
+#                               keyboard_hints PATCH  /keyboard_hints(.:format)                                                                         keyboard_hints#update
+#                                              PUT    /keyboard_hints(.:format)                                                                         keyboard_hints#update
 #       start_pre_review_identity_verification PATCH  /identity/verifications/:id/start_pre_review(.:format)                                            identity/verifications#start_pre_review
 #   take_over_pre_review_identity_verification PATCH  /identity/verifications/:id/take_over_pre_review(.:format)                                        identity/verifications#take_over_pre_review
 #                  image_identity_verification POST   /identity/verifications/:id/image(.:format)                                                       identity/verifications#image
@@ -722,6 +724,9 @@ Rails.application.routes.draw do
       end
     end
   end
+
+  # "Got it" on the keyboard hints of the admin layout (see KeyboardHints)
+  resource :keyboard_hints, only: :update
 
   # The identity area (see Identity::BaseController). Not under /admin: the
   # identity team does not need the admin role, and the admin role alone does

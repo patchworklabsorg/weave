@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
-# Live results for the ⌘K command bar: users, groups and OAuth apps that
-# match the query. JSON only. The shape is the Patchwork standard for a
-# command bar search endpoint (see internal-docs design/components.md):
-# a flat list of { type, label, hint, path }.
+# Live results for the ⌘K command bar. A public id (AdminPublicIdLookup) gives
+# the one record it names; any other text gives the users, groups and OAuth
+# apps that match, within what this admin may open (app/policies/admin). JSON
+# only. The shape is the Patchwork standard for a command bar search endpoint
+# (see internal-docs design/components.md): a flat list of
+# { type, label, hint, path }.
 #
 # For a Selvage moderator, each user found also gives an "Open in Selvage"
 # action (see SelvageLink).
@@ -12,28 +14,50 @@ class Admin::SearchController < Admin::BaseController
 
   def index
     query = params[:q].to_s.strip
-    return render json: [] if query.length < 2
-
-    found = users(query)
-    render json: user_results(found) + selvage_results(found) + groups(query) + applications(query)
+    render json: query.length >= 2 ? results(query) : []
   end
 
   private
 
-  def users(query)
+  def results(query)
+    match = AdminPublicIdLookup.new(current_user, impersonating: impersonating?).find(query)
+    return public_id_results(match) if match
+
     term = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
-    # Only users this admin may open (Admin::UsersController#show checks the
-    # same thing), so no result is a dead end.
-    User.where("first_name ILIKE :t OR last_name ILIKE :t OR email ILIKE :t OR p_id ILIKE :t", t: term)
-        .order(:first_name, :last_name).limit(LIMIT * 3)
-        .select { |user| UserAdminPermissions.new(current_user, user).view? }
-        .first(LIMIT)
+    found = users(term)
+    found.map { |user| user_result(user) } + selvage_results(found) + groups(term) + applications(term)
   end
 
-  def user_results(users)
-    users.map do |user|
-      { type: "user", label: user.full_name, hint: "#{user.email} · #{user.p_id}", path: admin_user_path(user) }
+  def public_id_results(match)
+    record = match.record
+    case record
+    when User then [user_result(record), *selvage_results([record])]
+    when Group then [group_result(record)]
+    when Doorkeeper::Application then [application_result(record)]
+    else [{ type: "record", label: "#{match.noun}: #{match.name}", hint: record.public_id, path: match.path }]
     end
+  end
+
+  def users(term)
+    Admin::UserPolicy::Scope.new(current_user, User).resolve
+                            .where("first_name ILIKE :t OR last_name ILIKE :t OR email ILIKE :t OR p_id ILIKE :t", t: term)
+                            .order(:first_name, :last_name).limit(LIMIT).to_a
+  end
+
+  def groups(term)
+    Admin::RecordPolicy::Scope.new(current_user, Group).resolve
+                              .where("name ILIKE :t OR slug ILIKE :t", t: term)
+                              .order(:name).limit(LIMIT).map { |group| group_result(group) }
+  end
+
+  def applications(term)
+    Admin::RecordPolicy::Scope.new(current_user, Doorkeeper::Application).resolve
+                              .where("name ILIKE :t OR uid ILIKE :t", t: term)
+                              .order(:name).limit(LIMIT).map { |application| application_result(application) }
+  end
+
+  def user_result(user)
+    { type: "user", label: user.full_name, hint: "#{user.email} · #{user.p_id}", path: admin_user_path(user) }
   end
 
   def selvage_results(users)
@@ -45,18 +69,12 @@ class Admin::SearchController < Admin::BaseController
     end
   end
 
-  def groups(query)
-    term = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
-    Group.where("name ILIKE :t OR slug ILIKE :t", t: term).order(:name).limit(LIMIT).map do |group|
-      { type: "group", label: group.name, hint: group.slug, path: admin_group_path(group) }
-    end
+  def group_result(group)
+    { type: "group", label: group.name, hint: group.slug, path: admin_group_path(group) }
   end
 
-  def applications(query)
-    term = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
-    Doorkeeper::Application.where("name ILIKE :t OR uid ILIKE :t", t: term).order(:name).limit(LIMIT).map do |application|
-      { type: "application", label: application.name, hint: application.uid, path: admin_oauth_application_path(application) }
-    end
+  def application_result(application)
+    { type: "application", label: application.name, hint: application.uid, path: admin_oauth_application_path(application) }
   end
 
 end
