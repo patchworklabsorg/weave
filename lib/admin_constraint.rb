@@ -6,17 +6,18 @@
 # SessionAuthenticator rather than trusting session[:user_id]: otherwise a
 # signed-out or expired admin cookie, or a suspended admin, still gets in.
 #
-# AdminConstraint.new(role: :superadmin) lets only superadmins and owners in.
+# Admin::PagePolicy says who gets in: AdminConstraint.new(:blazer?) asks
+# another of its rules than the default.
 class AdminConstraint
-  def initialize(role: :admin)
-    @role = role
+  def initialize(query = :engine?)
+    @query = query
   end
 
   def matches?(request)
     user = SessionAuthenticator.new(request.session).user
     return false unless user
 
-    @role == :superadmin ? user.superadmin? : user.admin?
+    Admin::PagePolicy.new(user, :page).public_send(@query)
   end
 
 end

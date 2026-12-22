@@ -104,6 +104,10 @@ RSpec.describe "Admin policies" do # rubocop:disable RSpec/DescribeClass
     expect(Admin::KnotPolicy.new(plain_team, Knot).show?).to be(false)
   end
 
+  it "keeps Blazer, which runs SQL on the whole database, for superadmins and owners" do
+    expect(allowed(Admin::PagePolicy, :page, :blazer?)).to eq(%i[superadmin owner])
+  end
+
   it "keeps the break-glass report and deletion requests from an owner without the capability" do
     expect(Admin::PagePolicy.new(create(:user, :admin, is_board: true), :page).break_glass_report?).to be(true)
     expect(allowed(Admin::PagePolicy, :page, :break_glass_report?)).to be_empty

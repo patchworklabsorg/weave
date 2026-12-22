@@ -20,6 +20,9 @@ class Admin::PagePolicy < Admin::BasePolicy
   # The mounted engines (see Admin::EngineController and AdminConstraint).
   def engine? = admin?
 
+  # Blazer runs SQL on the whole database.
+  def blazer? = superadmin?
+
   # Granting or revoking one role has its own rule in config/roles.yml, which
   # RoleGrants applies to the role and the person.
   def role_assignments? = admin?
