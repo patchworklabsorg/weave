@@ -107,6 +107,9 @@ Services register webhooks for the events in `Service::Webhook::EVENT_TYPES` (us
 
 Admins manage services, API keys and webhooks at `/admin/services` (changes and signing secrets: superadmin only). The webhook page shows the delivery log.
 
+### Groups
+A group is a `team` or an `access` group (apps link only to access groups), and groups can be inside groups. App access reads effective memberships (`user.effective_groups`); waivers and patch roles read direct ones (`user.groups`). `GroupGraph` keeps the derived tables right from model callbacks, so never use `update_all`, `delete_all` or `update_column` on group memberships or nestings. Details: `docs/GROUPS.md`.
+
 ### Database Migrations
 Uses `strong_migrations` gem to catch dangerous migration patterns. If a migration is flagged:
 - Read the error message carefully
@@ -120,6 +123,7 @@ Two migrations with the same version or the same name stop the staging deploy. `
 ### Security Considerations
 - All user passwords use BCrypt hashing
 - Sensitive data encrypted with Lockbox
+- User emails, phone numbers, birthdays and addresses are ciphertext in the database. Look an email up whole with `find_by(email:)` or `User.search`. SQL can't match a part of it or compare birthdays: load the rows and compare in Ruby
 - Admins see a member's legal name, birthday, phone number, guardian contact and session locations only after a break-glass with a reason (`SensitiveDataAccess`, `docs/SENSITIVE_DETAILS.md`). Gate a new sensitive field in the admin panel the same way
 - Rate limiting via Rack::Attack (configured in `config/initializers/rack_attack.rb`)
 - OAuth redirect URIs are strictly validated

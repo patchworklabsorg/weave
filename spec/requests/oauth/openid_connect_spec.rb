@@ -449,7 +449,7 @@ RSpec.describe "OpenID Connect", type: :request do
       end
 
       it "is an empty list when no linked group matches" do
-        Group::Membership.where(user: user).delete_all
+        Group::Membership.where(user: user).destroy_all
 
         expect(userinfo(scope: "openid groups")).to include("groups" => [])
       end

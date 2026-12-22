@@ -12,8 +12,8 @@
 # - "lead" comes from an active patch_lead role (config/roles.yml, granted
 #   through identity governance) scoped to the slug.
 # - Every other key is a PatchRole that a superadmin defined for the patch,
-#   held directly or through an active group membership (the same rule as
-#   AppAccess.role_keys).
+#   held directly or through an active membership of the group itself. A
+#   nested group does not pass it on, unlike AppAccess.role_keys.
 # - The keys are patch slugs, sorted. Only patches that exist are listed.
 # - An empty object ({}) when the person holds no patch role.
 module PatchRoles

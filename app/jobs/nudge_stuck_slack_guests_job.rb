@@ -29,7 +29,7 @@ class NudgeStuckSlackGuestsJob < ApplicationJob
     return unless service.configured?
 
     index = 0
-    self.class.candidates(since:).find_each do |user|
+    self.class.candidates(since:).each do |user|
       # A deleted Slack account is also `pending` in Weave. Don't email
       # someone who left.
       next unless service.active_guest?(user.slack_id)
@@ -41,13 +41,14 @@ class NudgeStuckSlackGuestsJob < ApplicationJob
     end
   end
 
-  # since: nil drops the lower bound on slack_joined_at.
+  # since: nil drops the lower bound on slack_joined_at. An array: birthdays are
+  # encrypted, so Ruby checks the age.
   def self.candidates(since: WINDOW.ago)
     scope = User.where(status: "active", locked_at: nil).merge(User.stuck_in_start_here)
                 .where(slack_coc_requested_at: nil)
-                .where(birthday: ..User::MINIMUM_AGE.years.ago.to_date)
                 .where(slack_joined_at: ..WAIT.ago)
-    since ? scope.where(slack_joined_at: since..) : scope
+    scope = scope.where(slack_joined_at: since..) if since
+    scope.reject { |user| user.birthday.nil? || user.under_minimum_age? }
   end
 
 end

@@ -55,8 +55,9 @@ class PatchRole < ApplicationRecord
                   uniqueness: { scope: :patch_id }
   validate :key_unchanged, on: :update
 
-  # Roles held by a user, directly or through an unexpired group membership
-  # (the same rule as ApplicationRole.held_by).
+  # Roles held by a user, directly or through an unexpired membership of the
+  # group itself. A patch role can open finance data, so unlike an app role it
+  # never passes through a nested group.
   scope :held_by, lambda { |user|
     direct = PatchRoleAssignment.where(assignee: user)
     via_group = PatchRoleAssignment.where(assignee_type: "Group", assignee_id: user.active_group_memberships.select(:group_id))
