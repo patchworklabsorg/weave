@@ -64,7 +64,7 @@ A superadmin can do everything with a group. Other people need a grant (`GroupGr
 | Permission | Lets a person |
 |---|---|
 | `view` | see the members, on `/groups/<slug>` |
-| `manage_members` | the same, and add and remove members, decide access requests, and put teams inside teams they manage |
+| `manage_members` | the same, and add and remove members (a removed person also loses what they held through the group), decide access requests, and put teams inside teams they manage |
 | `link_apps` | link the group to an app they own, and choose the app's name for it |
 
 - A grant names a user, or a group. A group's grant goes to all its effective members.

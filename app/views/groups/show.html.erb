@@ -1,4 +1,5 @@
 <% content_for :title, @group.name %>
+<% held_privilege = @group.held_privilege %>
 
 <div class="page">
   <header class="page-header">
@@ -41,9 +42,13 @@
               </div>
               <div class="record-actions">
                 <% if policy(access_request).approve? %>
-                  <%= button_to approve_access_request_path(access_request), method: :patch, class: "btn btn-secondary btn-sm",
-                      data: { turbo_confirm: "Add #{access_request.user.full_name} to #{@group.name}? They can then use #{access_request.application.name}." } do %>
-                    <%= icon(:check) %>Approve
+                  <% if held_privilege && !current_user.superadmin? %>
+                    <span class="text-sm text-ink-faint">Only a superadmin can approve this one.</span>
+                  <% else %>
+                    <%= button_to approve_access_request_path(access_request), method: :patch, class: "btn btn-secondary btn-sm",
+                        data: { turbo_confirm: "Add #{access_request.user.full_name} to #{@group.name}? They can then use #{access_request.application.name}." } do %>
+                      <%= icon(:check) %>Approve
+                    <% end %>
                   <% end %>
                   <%= button_to deny_access_request_path(access_request), method: :patch, class: "btn btn-danger btn-sm",
                       data: { turbo_confirm: "Deny the request from #{access_request.user.full_name}?" } do %>
@@ -89,8 +94,8 @@
       <% end %>
     </div>
     <% elsif policy(@group).manage? %>
-      <% if (held = @group.held_privilege) %>
-        <p class="px-5 pt-4 text-sm text-ink-soft">This group holds <%= held %>, so only a superadmin adds members.</p>
+      <% if held_privilege %>
+        <p class="px-5 pt-4 text-sm text-ink-soft">This group holds <%= held_privilege %>, so only a superadmin adds members.</p>
       <% else %>
         <p class="px-5 pt-4 text-sm text-ink-soft">This group is a sponsored project that waives onboarding steps, so only a superadmin adds members.</p>
       <% end %>

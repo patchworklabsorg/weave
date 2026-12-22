@@ -61,6 +61,17 @@ RSpec.describe "Groups that hold patch roles", type: :request do
       expect(PatchRoles.for(member)).to eq({})
     end
 
+    it "is mailed to a superadmin, and a manager sees no approve button" do
+      superadmin
+      sign_in_via_magic_link(manager)
+
+      expect(AccessRequests.approvers(request_record)).to contain_exactly(superadmin)
+      expect(AccessRequestMailer.requested(request_record, superadmin).body.encoded).to include("holds patch roles")
+      get group_path(group)
+      expect(response.body).to include("Only a superadmin can approve this one")
+      expect(response.body).not_to include(approve_access_request_path(request_record))
+    end
+
     it "is not approved by a manager either when the group holds permissions on other groups" do
       PatchRoleAssignment.find_each(&:destroy!)
       create(:group_grant, group: create(:group), grantee: group)

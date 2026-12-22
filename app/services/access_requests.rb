@@ -5,7 +5,8 @@
 # 1. A member who may not use an app asks for access with a reason. The app
 #    must name an access request group (OauthApplicationLauncher).
 # 2. Weave emails the group's managers. A group with no managers falls back
-#    to the superadmins.
+#    to the superadmins, and so does a group that only a superadmin adds
+#    people to (Group#held_privilege).
 # 3. A manager or a superadmin approves or denies (AccessRequestPolicy).
 #    Approval adds the member to the group. Weave emails the member either way.
 #
@@ -102,10 +103,13 @@ module AccessRequests
 
     def deny!(request, by:) = decide!(request, by:, status: "denied")
 
-    # The people Weave emails about a new request.
+    # The people Weave emails about a new request: those who can approve it.
     def approvers(request)
+      superadmins = User.superadmin.where.not(id: request.user_id)
+      return superadmins.to_a if request.group.held_privilege
+
       managers = GroupPermissions.holders(:manage_members, request.group).where.not(id: request.user_id).to_a
-      managers.presence || User.superadmin.where.not(id: request.user_id).to_a
+      managers.presence || superadmins.to_a
     end
 
     private

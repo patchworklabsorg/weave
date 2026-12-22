@@ -52,7 +52,7 @@
                 <%= link_to grant.grantee.full_name, admin_user_path(grant.grantee), class: "record-title link-quiet" %>
                 <span class="record-meta"><%= grant.grantee.email %></span>
               <% end %>
-              <%= badge labels.fetch(grant.permission), tone: :grape %>
+              <%= badge labels.fetch(grant.permits_manage_members? && !@group.manual? ? "view" : grant.permission), tone: :grape %>
               <span class="record-meta">Through <%= link_to grant.group.name, admin_group_path(grant.group, anchor: "grants"), class: "link" %></span>
             </div>
           </div>
