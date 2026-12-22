@@ -6,8 +6,7 @@ require "rails_helper"
 # stands in front of the engines mounted there (Blazer, Flipper, Mission
 # Control, Audits1984). It used to trust session[:user_id] and check only the
 # lock, so a signed-out or expired admin cookie, or a suspended admin, still got
-# through. Doorkeeper's own application admin (/oauth/applications) had the same
-# gap through admin_authenticator.
+# through.
 RSpec.describe "Admin access with a session that is no longer valid", type: :request do
   let(:admin) { create(:user, :admin, :verified) }
 
@@ -56,19 +55,25 @@ RSpec.describe "Admin access with a session that is no longer valid", type: :req
     end
   end
 
+  # Apps are managed only at /admin/oauth_applications, which has the
+  # superadmin checks.
   describe "Doorkeeper's application admin (/oauth/applications)" do
-    it "lets a signed-in admin in" do
-      get oauth_applications_path
-
-      expect(response).to have_http_status(:ok)
+    let!(:application) do
+      Doorkeeper::Application.create!(name: "Quilt", redirect_uri: "https://quilt.example.com/cb", scopes: "profile")
     end
 
-    it "turns away a suspended admin" do
-      admin.suspend!
+    it "does not exist, even for an admin" do
+      attributes = { doorkeeper_application: { name: "New", redirect_uri: "https://new.example.com/cb", scopes: "profile" } }
 
-      get oauth_applications_path
+      get "/oauth/applications"
+      expect(response).to have_http_status(:not_found)
 
-      expect(response).to redirect_to("/login")
+      expect { post "/oauth/applications", params: attributes }.not_to change(Doorkeeper::Application, :count)
+      expect(response).to have_http_status(:not_found)
+
+      patch "/oauth/applications/#{application.id}", params: attributes
+      expect(response).to have_http_status(:not_found)
+      expect(application.reload.name).to eq("Quilt")
     end
   end
 end
