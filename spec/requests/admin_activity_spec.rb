@@ -89,13 +89,10 @@ RSpec.describe "Admin activity", type: :request do
 
     it "undoes the edit when the event can't be written" do
       sign_in_via_magic_link(admin)
-      expect(AdminActivity).to receive(:record!).and_raise(ActiveRecord::StatementInvalid)
+      allow(AdminActivity).to receive(:record!).and_raise(ActiveRecord::StatementInvalid)
 
-      begin
-        patch admin_user_path(member), params: { user: { first_name: "Changed" }, reason: "Asked by email" }
-      rescue ActiveRecord::StatementInvalid
-        nil
-      end
+      expect { patch admin_user_path(member), params: { user: { first_name: "Changed" }, reason: "Asked by email" } }
+        .to raise_error(ActiveRecord::StatementInvalid)
 
       expect(member.reload.first_name).to eq("Ada")
     end
