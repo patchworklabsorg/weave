@@ -120,13 +120,13 @@ module Takeout
         "activity"           => MemberActivity.for(user, limit: nil).map do |entry|
           { "event" => entry.title, "detail" => entry.detail, "at" => entry.at.iso8601 }
         end,
-        "merged_accounts" => user.account_merges.order(:completed_at).map do |merge|
+        "merged_accounts"    => user.account_merges.order(:completed_at).map do |merge|
           { "old_id" => merge.merged_p_id, "merged_at" => merge.completed_at.iso8601 }
         end,
-        "saml_sign_ins"   => user.saml_sign_ins.includes(saml_service_provider: :application).order(:created_at).map do |sign_in|
+        "saml_sign_ins"      => user.saml_sign_ins.includes(saml_service_provider: :application).order(:created_at).map do |sign_in|
           { "app" => sign_in.saml_service_provider.application.name, "result" => sign_in.result, "time" => sign_in.created_at.iso8601 }
         end,
-        "groups"          => user.groups.map(&:name),
+        "groups"             => user.groups.map(&:name),
         # The member's own requests. Not who decided: that is the approver's.
         "access_requests"    => user.access_requests.includes(:application).order(:created_at).map do |request|
           { "app" => request.application.name, "reason" => request.reason, "status" => request.status,
