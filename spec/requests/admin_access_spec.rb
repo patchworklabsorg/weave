@@ -55,6 +55,35 @@ RSpec.describe "Admin access with a session that is no longer valid", type: :req
     end
   end
 
+  describe "Blazer (/admin/blazer), which runs SQL on the whole database" do
+    it "turns away an admin who is not a superadmin, on every path" do
+      get "/admin/blazer"
+      expect(response).to redirect_to("/login")
+
+      get "/admin/blazer/queries/new"
+      expect(response).to redirect_to("/login")
+
+      expect { post "/admin/blazer/queries/run", params: { statement: "SELECT 1", data_source: "main" } }
+        .not_to change(Blazer::Audit, :count)
+      expect(response).to have_http_status(:not_found)
+
+      get "/admin"
+      expect(response.body).not_to include("/admin/blazer")
+    end
+
+    it "lets superadmins and owners in" do
+      %w[superadmin owner].each do |role|
+        admin.update!(role: role)
+
+        get "/admin/blazer"
+        expect(response).to have_http_status(:ok)
+
+        get "/admin"
+        expect(response.body).to include("/admin/blazer")
+      end
+    end
+  end
+
   # Apps are managed only at /admin/oauth_applications, which has the
   # superadmin checks.
   describe "Doorkeeper's application admin (/oauth/applications)" do

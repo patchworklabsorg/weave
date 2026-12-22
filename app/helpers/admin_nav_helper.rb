@@ -135,7 +135,7 @@ module AdminNavHelper
                       %w[services service_keys service_webhooks], :admin),
       NavLink.new("Jobs", "/admin/jobs", :activity, "admin mission control queue", [], true),
       NavLink.new("Feature flags", "/admin/flipper", :flag, "admin flipper", [], true),
-      NavLink.new("Blazer", "/admin/blazer", :database, "admin sql queries reports", [], true),
+      (NavLink.new("Blazer", "/admin/blazer", :database, "admin sql queries reports", [], true) if page.blazer?),
       NavLink.new("Console audits", "/admin/console", :terminal, "admin audits1984", [], true),
       admin_nav_entry("Console sign-in", admin_console_access_path, :key_round, "admin production console dbconsole code",
                       %w[console_access], :admin),

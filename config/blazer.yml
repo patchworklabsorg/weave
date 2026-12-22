@@ -2,7 +2,8 @@
 
 data_sources:
   main:
-    url: <%= ENV["DATABASE_URL"] %>
+    # The read-only role weave_read, when BLAZER_DB_PASSWORD is set (lib/weave.rb).
+    url: <%= Weave.blazer_database_url %>
 
     # statement timeout, in seconds
     # none by default
@@ -48,6 +49,7 @@ user_method: current_user
 user_name: username
 
 # custom before_action to use for auth
+# The route lets only superadmins in (config/routes.rb).
 before_action_method: require_admin
 
 # email to send checks from
