@@ -164,6 +164,14 @@ RSpec.describe "Changing the primary email", type: :request do
       expect(response.body).to include("The primary email was changed.")
     end
 
+    it "explains when old account data is not valid" do
+      user.update_columns(first_name: "") # rubocop:disable Rails/SkipsModelValidations
+      patch link
+
+      expect(user.reload.email).to eq("old@example.com")
+      expect(flash[:alert]).to match(/some account details are not valid/)
+    end
+
     it "tells the old address" do
       perform_enqueued_jobs { patch link }
 

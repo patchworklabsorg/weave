@@ -23,6 +23,10 @@ class EmailChangesController < ApplicationController
     when :confirm then @request.verify_new_email!
     end
     redirect_to email_change_path(token: params[:token])
+  rescue ActiveRecord::RecordInvalid => e
+    # Old account data can fail a newer validation (a phone number, say).
+    Rails.logger.warn "Email change #{@request.public_id} failed: #{e.record.errors.attribute_names.join(', ')}"
+    redirect_to email_change_path(token: params[:token]), alert: "We couldn't change the email because some account details are not valid. Check your profile, or contact an administrator."
   end
 
   def destroy

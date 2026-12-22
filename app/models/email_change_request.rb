@@ -93,9 +93,12 @@ class EmailChangeRequest < ApplicationRecord
   # Also false when the account can't sign in, or when the primary email or
   # the new address changed since the request.
   def pending?
-    !completed? && !cancelled? && !expired? && user.can_authenticate? &&
-      user.email == old_email && new_email_address.present?
+    cancellable? && user.can_authenticate? && user.email == old_email && new_email_address.present?
   end
+
+  # Wider than pending?: while the account is locked nothing can be confirmed,
+  # but a cancel must still hold after an unlock.
+  def cancellable? = !completed? && !cancelled? && !expired?
 
   # Whether token is the link of the old address (and not of the new one).
   def old_email_token?(token)
@@ -129,6 +132,8 @@ class EmailChangeRequest < ApplicationRecord
 
       now = Time.current
       new_email_address.make_primary!
+      # A sign-in link that went to the old address must not work any more.
+      user.magic_links.live.update_all(expires_at: now) # rubocop:disable Rails/SkipsModelValidations
       update!(new_email_verified_at: now, completed_at: now)
     end
     EmailChangeMailer.changed(self).deliver_later if completed
@@ -136,7 +141,7 @@ class EmailChangeRequest < ApplicationRecord
   end
 
   def cancel!
-    serialize { pending? && update!(cancelled_at: Time.current) }
+    serialize { cancellable? && update!(cancelled_at: Time.current) }
   end
 
   private

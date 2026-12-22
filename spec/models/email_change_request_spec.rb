@@ -114,6 +114,22 @@ RSpec.describe EmailChangeRequest, type: :model do
     end
   end
 
+  it "can be cancelled while the account is locked, and stays cancelled after" do
+    request = create(:email_change_request, :approved, user:, new_email: address.email)
+    user.lock!
+
+    expect(request.cancel!).to be(true)
+    user.unlock!
+    expect(request.verify_new_email!).to be(false)
+  end
+
+  it "ends the sign-in links that went to the old address" do
+    link = User::MagicLink.issue!(user)
+    create(:email_change_request, :approved, user:, new_email: address.email).verify_new_email!
+
+    expect(link.reload).to be_expired
+  end
+
   it "does not lock the account" do
     described_class.start!(user, new_email: address.email).verify_old_email!
 

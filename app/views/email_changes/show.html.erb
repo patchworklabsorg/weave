@@ -40,12 +40,12 @@
         <div class="callout callout-warning" role="status">
           <%= icon(:triangle_alert, size: 18) %>
           <div class="callout-body">
-            <p><%= @request.cancelled? ? "This change was cancelled." : "This link has expired or no longer applies." %> The primary email did not change.</p>
+            <p><%= @request.cancelled? ? "This change was cancelled." : "This link has expired or can't be used now." %> The primary email did not change.</p>
           </div>
         </div>
       <% end %>
 
-      <% if @request.pending? %>
+      <% if @request.cancellable? %>
         <div class="space-y-3 text-center">
           <p class="text-sm text-ink-faint">Didn't ask for this? Cancel it, and the primary email stays the same.</p>
           <%= button_to "Cancel change", email_change_path(token: params[:token]), method: :delete, class: "btn btn-secondary btn-block" %>

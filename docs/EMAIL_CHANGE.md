@@ -12,6 +12,8 @@ Sign-in links go to the primary email, so control of that address is control of 
 - A request expires 24 hours after it starts. A new request cancels the one before it.
 - The request stops when the account is locked, when the new address is removed, or when the primary email changes in another way.
 - Opening a link changes nothing, because mail scanners open links. Each step is a button.
+- Adding a passkey needs no step-up yet (issue #87), so a passkey that was just added counts. A stolen session can add one, but the approval from the old inbox still stops it.
+- Sign-in links that were sent before the change stop working when it completes.
 - `PATCH /profile` ignores `email`.
 - An admin cannot start a change while impersonating a member. An admin can still set a member's email in the admin panel. That is the path for a member who lost the old inbox.
 - The tokens are encrypted with Lockbox and found through a blind index. `LinkTokenPath` keeps them out of the logs.
