@@ -14,7 +14,10 @@ module FeatureFlags
                     "provider's keys are set. The member uses the upload and the call. Turn it on for one member, a " \
                     "group or everyone.",
     digital_id_open_without_credit: "Keeps the digital ID path open when the provider's credit is used up. Without it, Weave closes " \
-                                    "the path and members use the upload. Turn it on for everyone, not for one member."
+                                    "the path and members use the upload. Turn it on for everyone, not for one member.",
+    github_student_status: "Asks GitHub Education if a member is a verified student when they link or refresh GitHub. Without it, Weave " \
+                           "does not ask, and the page mentions the status only if one is saved. Keep it off until GitHub stops " \
+                           "answering 401 to our apps."
   }.freeze
 
   # The strict handler for Flipper. Flipper calls it when code checks a flag that

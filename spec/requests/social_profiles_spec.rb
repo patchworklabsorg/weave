@@ -13,7 +13,10 @@ RSpec.describe "Linking social profiles", type: :request do
     OmniAuth.config.test_mode = false
   end
 
-  before { allow(GithubStudentStatus).to receive(:fetch).and_return(nil) }
+  before do
+    Flipper.enable(:github_student_status)
+    allow(GithubStudentStatus).to receive(:fetch).and_return(nil)
+  end
 
   def mock_github(uid: "583231", nickname: "octocat")
     OmniAuth.config.mock_auth[:github] = OmniAuth::AuthHash.new(provider: "github", uid: uid, info: { nickname: nickname },
@@ -94,6 +97,38 @@ RSpec.describe "Linking social profiles", type: :request do
       expect(user.social_profiles.sole).to have_attributes(student: true, student_checked_at: be_present)
       get social_profiles_path
       expect(record_meta).to include("· verified student, checked")
+    end
+
+    it "does not ask for the student status or mention it while the flag is off" do
+      Flipper.disable(:github_student_status)
+      expect(GithubStudentStatus).not_to receive(:fetch)
+
+      link_github
+
+      expect(user.social_profiles.sole.student).to be_nil
+      get social_profiles_path
+      expect(response.body).not_to include("student")
+      expect(response.body).to include("username on the site.")
+    end
+
+    it "asks for one member when the flag is on for that member only" do
+      Flipper.disable(:github_student_status)
+      Flipper.enable_actor(:github_student_status, user)
+      allow(GithubStudentStatus).to receive(:fetch).and_return(true)
+
+      link_github
+
+      expect(user.social_profiles.sole.student).to be(true)
+    end
+
+    it "still says that a status is kept when the flag is turned off later" do
+      allow(GithubStudentStatus).to receive(:fetch).and_return(true)
+      link_github
+      Flipper.disable(:github_student_status)
+
+      get social_profiles_path
+
+      expect(response.body).to include("whether GitHub verified you as a student.", "verified student, checked")
     end
 
     it "links the account without a student status when GitHub does not say" do
