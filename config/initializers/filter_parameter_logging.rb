@@ -20,6 +20,9 @@ Rails.application.config.filter_parameters += [
   # Key custody: a key holder's share of the master key, the wrapped copies
   # and the WebAuthn answers must never reach the logs (see KeyCustody).
   :share, :ciphertext, :prf, :credential, :wrapped,
+  # Postal addresses (shipping_address_attributes, billing_address_attributes)
+  # are encrypted at rest, so they must not reach the logs either.
+  :address_attributes,
   # The Didit webhook body can carry the whole decision (the values read
   # from an ID and links to its images). Exact name only: "decision_reason"
   # and the like stay readable in the audit rows.
