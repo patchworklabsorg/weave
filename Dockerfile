@@ -4,7 +4,7 @@
 # installs the gems and compiles the assets, and the runtime stage gets only
 # the result. Keep RUBY_VERSION equal to .ruby-version and BUN_VERSION equal to
 # mise.toml.
-ARG RUBY_VERSION=4.0.7
+ARG RUBY_VERSION=4.0.10
 ARG ALPINE_VERSION=3.24
 ARG BUN_VERSION=1.4.3
 
