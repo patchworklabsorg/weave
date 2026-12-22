@@ -5,12 +5,12 @@
 class Admin::AccountMergesController < Admin::BaseController
   RECENT_LIMIT = 20
 
-  before_action :require_superadmin
   before_action :set_merge, only: [:show, :complete, :cancel]
+  before_action { authorize @merge || AccountMerge }
 
   def index
-    @open = AccountMerge.live.includes(:survivor).order(:expires_at)
-    @recent = AccountMerge.where.not(id: @open).includes(:survivor).order(updated_at: :desc).limit(RECENT_LIMIT)
+    @open = policy_scope(AccountMerge).live.includes(:survivor).order(:expires_at)
+    @recent = policy_scope(AccountMerge).where.not(id: @open).includes(:survivor).order(updated_at: :desc).limit(RECENT_LIMIT)
   end
 
   def show
@@ -57,11 +57,7 @@ class Admin::AccountMergesController < Admin::BaseController
 
   private
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_root_path, alert: "Only a superadmin can merge accounts."
-  end
+  def refusal(_query) = [admin_root_path, "Only a superadmin can merge accounts."]
 
   def set_merge
     @merge = AccountMerge.find_by_public_param!(params[:id])

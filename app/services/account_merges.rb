@@ -124,7 +124,7 @@ module AccountMerges
     def permission_errors(survivor, merged, by)
       return ["Only a superadmin can merge accounts."] unless by&.superadmin?
       return ["You can't merge your own account."] if [survivor, merged].include?(by)
-      return [] if [survivor, merged].all? { |user| UserAdminPermissions.new(by, user).manage? }
+      return [] if [survivor, merged].all? { |user| Admin::UserPolicy.new(by, user).manage? }
 
       ["You can only merge accounts below your own access level."]
     end
@@ -244,10 +244,11 @@ module AccountMerges
     # Returns what moved, for the audit record: the count for each model, and
     # the ids of the rows, because the rows no longer name the old account.
     def move!(survivor, merged, by)
-      summary = { "slack"           => slack_outcome(survivor, merged),
-                  "verifications"   => merged.verifications.map(&:public_id),
-                  "merged_email_id" => merged.primary_email_address&.id
-}
+      summary = {
+        "slack"           => slack_outcome(survivor, merged),
+        "verifications"   => merged.verifications.map(&:public_id),
+        "merged_email_id" => merged.primary_email_address&.id
+      }
       settle_guardian_requests!(survivor, merged)
       moved = repoint!(survivor, merged)
       moved["EmailAddress"] = move_emails!(survivor, merged)

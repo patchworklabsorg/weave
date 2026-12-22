@@ -124,4 +124,12 @@ RSpec.describe "Admin policies" do # rubocop:disable RSpec/DescribeClass
     [asker, signer].each { |user| expect(Admin::KnotChangeRequestPolicy::Scope.new(user, KnotChangeRequest).resolve).to eq([request]) }
     expect(Admin::KnotChangeRequestPolicy::Scope.new(tiers[:owner], KnotChangeRequest).resolve).to be_empty
   end
+
+  it "keeps account merges to superadmins" do
+    merge = create(:account_merge)
+
+    %i[index? show? new? create? complete? cancel?].each { |query| expect(allowed(Admin::AccountMergePolicy, merge, query)).to eq(SUPERADMINS) }
+    expect(Admin::AccountMergePolicy::Scope.new(tiers[:admin], AccountMerge).resolve).to be_empty
+    expect(Admin::AccountMergePolicy::Scope.new(tiers[:superadmin], AccountMerge).resolve).to eq([merge])
+  end
 end

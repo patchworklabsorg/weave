@@ -111,8 +111,7 @@ class AdminPublicIdLookup
     Page.new(view_user?(user), user.full_name, admin_user_impersonation_path(user, impersonation))
   end
 
-  # Superadmins only (Admin::AccountMergesController).
-  def account_merge_page(merge) = Page.new(@viewer.superadmin?, merge.merged_p_id, admin_account_merge_path(merge))
+  def account_merge_page(merge) = admin_page(merge, merge.merged_p_id, admin_account_merge_path(merge))
 
   # Nobody sees their own Thread Count (Admin::UserThreadCountsController).
   def thread_count_page(user)

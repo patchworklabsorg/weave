@@ -26,7 +26,7 @@ RSpec.describe AccountMerges do
     end
 
     def goes_with_the_account
-      %w[dormancy_warnings.user_id effective_group_memberships.user_id identity_slack_threads.user_id oauth_access_grants.resource_owner_id oauth_access_tokens.resource_owner_id
+      %w[app_sign_ins.user_id dormancy_warnings.user_id effective_group_memberships.user_id identity_slack_threads.user_id oauth_access_grants.resource_owner_id oauth_access_tokens.resource_owner_id
          login_attempts.user_id takeout_requests.user_id user_backup_codes.user_id user_magic_links.user_id user_passkeys.user_id user_sessions.user_id user_totps.user_id]
     end
 
@@ -76,6 +76,17 @@ RSpec.describe AccountMerges do
       expect(merge.reload).to have_attributes(status: "completed", completed_by: admin, merged_p_id: old_id)
       expect(User.for_weave_id(old_id)).to eq(survivor)
       expect(PaperTrail::Version.where(item_type: "User", item_id: merged_db_id)).to exist
+    end
+
+    it "tells an app with a revoker to end the session of the old Weave ID" do
+      Flipper.enable(:session_revokers)
+      sign_in = create(:app_sign_in, user: merged)
+      create(:application_revoker, application: sign_in.application)
+      old_id = merged.p_id
+
+      complete!
+
+      expect(RevokerCall.sole).to have_attributes(subject: old_id, reason: "account_deleted", status: "pending")
     end
 
     it "signs the person in to the account that stays, with either confirmed email" do
