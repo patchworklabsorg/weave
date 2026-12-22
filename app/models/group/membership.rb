@@ -59,8 +59,10 @@ class Group::Membership < ApplicationRecord
   scope :active, -> { where(expires_at: nil).or(where(expires_at: Time.current..)) }
   scope :expired, -> { where(expires_at: ...Time.current) }
 
-  # Leaving a group can end access to apps granted to it.
-  after_destroy_commit -> { RevokeLostAppAccessJob.perform_later(user_id: user_id) }
+  # Keeps the effective memberships in line, and revokes the app access that
+  # ends with a membership (see GroupGraph).
+  around_save GroupGraph::Writes
+  around_destroy GroupGraph::Writes
 
   # Services keep their own access in sync from these (docs/WEBHOOKS.md).
   # They run in the transaction: the user and group rows still exist when an

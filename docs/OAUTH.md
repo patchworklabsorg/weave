@@ -341,7 +341,7 @@ Unlocking or reactivating the account doesn't bring old tokens back; the user si
 Each application has an access policy:
 
 - `everyone` (the default): every user who can sign in to Weave can use the app.
-- `restricted`: only users with an access grant or a role in the app can use the app. A grant or a role assignment names a user or a group. Group members count only while their membership is not expired.
+- `restricted`: only users with an access grant or a role in the app can use the app. A grant or a role assignment names a user or a group. Group members count only while their membership is not expired, and members of a group inside the group count too (see [GROUPS.md](GROUPS.md)). Only access groups can have a grant or a role, not teams.
 
 There is no admin bypass. An admin needs a grant like any other user. Only a superadmin can change the policy or the grants, on the app page in `/admin/oauth_applications`.
 
@@ -397,7 +397,9 @@ The account page (`/profile`) lists the apps that have **Show in the app launche
 Request the `groups` scope to get a `groups` claim in the ID token and the
 userinfo response. The value is a list of group slugs, for example
 `["engineering", "staff"]`. It holds only the user's groups that are linked to
-this app by an access grant or a role assignment. Weave never sends the full list of groups. An admin can
+this app by an access grant or a role assignment. A user counts as a member of a
+group when they are in it or in a group inside it (see [GROUPS.md](GROUPS.md)).
+Weave never sends the full list of groups. An admin can
 link a group to an app that is open to everyone, to send the claim without
 limiting access. The list is empty when no linked group matches. Slugs never
 change after a group is created, so clients can compare them safely.

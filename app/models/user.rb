@@ -150,14 +150,20 @@ class User < ApplicationRecord
   # Groups gate access to OAuth apps. Only unexpired memberships count.
   has_many :group_memberships, class_name: "Group::Membership", dependent: :destroy
   has_many :active_group_memberships, -> { active }, class_name: "Group::Membership", inverse_of: :user, dependent: nil
-  has_many :groups, through: :active_group_memberships
+  # The groups the user was added to. The onboarding waivers and patch roles
+  # read these: they never pass through a nested group.
+  has_many :groups, through: :active_group_memberships, dependent: :destroy
+  # The same groups and every group they are inside. App access reads these
+  # (see EffectiveGroupMembership).
+  has_many :effective_group_memberships, -> { for_readers }, inverse_of: :user, dependent: nil
+  has_many :effective_groups, through: :effective_group_memberships, source: :group
   has_many :added_group_memberships, class_name: "Group::Membership",
                                      foreign_key: :added_by_id, dependent: :nullify, inverse_of: :added_by
   has_many :created_groups, class_name: "Group",
                             foreign_key: :created_by_id, dependent: :nullify, inverse_of: :created_by
   # Manual groups this user manages (see GroupPolicy).
   has_many :managed_group_memberships, -> { active.role_manager.manual }, class_name: "Group::Membership", inverse_of: :user, dependent: nil
-  has_many :managed_groups, through: :managed_group_memberships, source: :group
+  has_many :managed_groups, through: :managed_group_memberships, source: :group, dependent: :destroy
 
   # Requests for access to restricted apps (see AccessRequest). The database
   # empties decided_by_id when the person who decided is deleted.

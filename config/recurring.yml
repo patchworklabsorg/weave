@@ -62,6 +62,12 @@ sync_system_groups:
   class: SyncSystemGroupsJob
   schedule: every hour
 
+# Rebuild the effective group memberships, and fail when a row was wrong (see
+# GroupGraph).
+group_graph_check:
+  class: GroupGraphCheckJob
+  schedule: every day at 4am
+
 # Remind Slack guests stuck in #start-here to accept the code of conduct.
 nudge_stuck_slack_guests:
   class: NudgeStuckSlackGuestsJob
