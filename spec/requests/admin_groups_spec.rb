@@ -40,7 +40,7 @@ RSpec.describe "Admin groups", type: :request do
       sections = Nokogiri::HTML(response.body).css("#groups_table details")
       section = sections.find { |node| node.at_css("h2").text == app.name }
       expect(section["open"]).to be_nil
-      expect(section.css("[data-row-link]").map(&:text)).to eq(linked.map(&:name))
+      expect(section.css("a[data-row-link]").map(&:text)).to eq(linked.map(&:name))
       expect(section.css("td.num").map(&:text)).to eq(%w[1 1])
       expect(sections.find { |node| node.at_css("h2").text == "Teams" }["open"]).not_to be_nil
     end

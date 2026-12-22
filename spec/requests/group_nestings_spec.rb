@@ -148,7 +148,7 @@ RSpec.describe "Group nestings", type: :request do
       get group_path(product)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Take out", "Gets access from", "Figma Users")
+      expect(response.body).to include("Take out", "Adds its members to", "Figma Users")
     end
 
     it "can't take out a team that holds a group they don't manage" do

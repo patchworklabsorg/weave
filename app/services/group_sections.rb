@@ -4,7 +4,8 @@
 # access groups, so each app gets its own section and the list stays short.
 #
 # A manual group that several apps use is in the section of each of them. A
-# system group is only in the system section, whichever apps use it.
+# system group is only in the system section, whichever apps use it. A group
+# inside a group that an app uses opens the app too, so it is in that section.
 class GroupSections
   # `folded` sections start closed on the page.
   Section = Data.define(:title, :groups, :folded)
@@ -36,15 +37,23 @@ class GroupSections
 
   def linked_ids = @linked_ids ||= group_ids_by_app.values.reduce(Set.new, :|)
 
-  # { app id => ids of the groups that an access grant or a role of it names }
+  # { app id => ids of the groups that open it }. An access grant or a role names
+  # the group or a group above it (a group is its own ancestor at depth 0).
   def group_ids_by_app
     @group_ids_by_app ||= begin
-      ids = @access.map(&:id)
-      granted = ApplicationAccessGrant.where(grantee_type: "Group", grantee_id: ids).pluck(:application_id, :grantee_id)
-      assigned = ApplicationRoleAssignment.joins(:role).where(assignee_type: "Group", assignee_id: ids)
-                                          .pluck("application_roles.application_id", :assignee_id)
-      (granted + assigned).group_by(&:first).transform_values { |pairs| pairs.to_set(&:last) }
+      closures = GroupClosure.where(descendant_id: @access.map(&:id)).pluck(:ancestor_id, :descendant_id)
+      descendants = closures.group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
+      app_links(descendants.keys).each_with_object(Hash.new { |hash, key| hash[key] = Set.new }) do |(app_id, group_id), ids|
+        ids[app_id].merge(descendants.fetch(group_id))
+      end
     end
+  end
+
+  # [app id, group id] for each access grant and role of these groups.
+  def app_links(ids)
+    ApplicationAccessGrant.where(grantee_type: "Group", grantee_id: ids).pluck(:application_id, :grantee_id) +
+      ApplicationRoleAssignment.joins(:role).where(assignee_type: "Group", assignee_id: ids)
+                               .pluck("application_roles.application_id", :assignee_id)
   end
 
 end

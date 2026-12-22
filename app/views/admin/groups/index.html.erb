@@ -25,7 +25,7 @@
   <% elsif @sections.any? %>
     <% @sections.each do |section| %>
       <details class="card card-flush mb-4" <%= "open" unless section.folded %>>
-        <summary class="card-header">
+        <summary class="card-header" data-row-link>
           <div class="flex items-center gap-2 min-w-0">
             <h2 class="card-title"><%= section.title %></h2>
             <%= badge(pluralize(section.groups.size, "group")) %>

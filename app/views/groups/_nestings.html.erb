@@ -1,17 +1,18 @@
 <%# Groups inside @group and the groups it is inside. Locals:
     show_url: a lambda from a group to its page, or nil for no link.
     nestings_url / nesting_url: where the forms go. See ShowsGroupNestings. %>
-<% if @parent_nestings.any? %>
+<% ancestors = @group.ancestors.to_a %>
+<% if ancestors.any? %>
   <section id="parents" class="card mb-6">
     <div class="card-header">
       <div class="min-w-0 flex-1">
-        <h2 class="card-title">Gets access from</h2>
+        <h2 class="card-title">Adds its members to</h2>
         <p class="card-lede">Members of <%= @group.name %> also count as members of these groups.</p>
       </div>
     </div>
     <div class="card-body">
       <ul class="space-y-1 text-sm">
-        <% @parent_nestings.map(&:parent_group).each do |parent| %>
+        <% ancestors.each do |parent| %>
           <li>
             <% if (url = show_url.call(parent)) %>
               <%= link_to parent.name, url, class: "link" %>
@@ -21,7 +22,7 @@
           </li>
         <% end %>
       </ul>
-      <% limited = @group.ancestors.select(&:direct_members_only_note?) %>
+      <% limited = ancestors.select(&:direct_members_only_note?) %>
       <% if limited.any? %>
         <p class="mt-2 text-sm text-ink-soft">
           The onboarding waivers and patch roles of <%= limited.map(&:name).to_sentence %> do not reach the members of <%= @group.name %>.
