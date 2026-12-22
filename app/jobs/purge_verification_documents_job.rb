@@ -35,9 +35,19 @@ class PurgeVerificationDocumentsJob < ApplicationJob
     end
     Rails.logger.info("Purged #{purged} ID images") if purged.positive?
     purge_residency_documents
+    delete_digital_id_sessions
   end
 
   private
+
+  # A closed digital ID attempt whose session is still at the provider: the
+  # delete at the decision failed or never ran.
+  def delete_digital_id_sessions
+    Verification.where.not(digital_id_session_id: nil).where(digital_id_deleted_at: nil)
+                .where.not(status: Verification::OPEN_STATES).pluck(:id).each do |id|
+      DeleteDigitalIdSessionJob.perform_later(id)
+    end
+  end
 
   def purge_residency_documents
     purged = 0

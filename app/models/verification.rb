@@ -26,11 +26,15 @@
 # (see BreakGlass). PurgeVerificationDocumentsJob deletes it a configured
 # number of days after the attempt closes.
 #
+# On the digital ID path (verification_method "digital_id_call", see
+# DigitalIdProvider) an outside provider checks the ID. There is no image and
+# no pre-review: submitted -> awaiting_call when the provider approves. Only
+# the provider's name and its session id are stored.
+#
 # Identifiers on the ID (document number, legal name, birth date) are never
 # stored here. The verifier types them at the decision, and Weave gives them to
 # the subscribers of VerificationIdentifiers::EVENT only.
 # == Schema Information
-# Schema version: 20261023120000
 #
 # Table name: verifications
 # Database name: primary
@@ -41,6 +45,9 @@
 #  call_scheduled_for         :datetime
 #  decided_at                 :datetime
 #  decision_reason            :text
+#  digital_id_deleted_at      :datetime
+#  digital_id_hold            :string
+#  digital_id_provider        :string
 #  document_purged_at         :datetime
 #  document_type              :string
 #  escalated_at               :datetime
@@ -60,6 +67,7 @@
 #  created_at                 :datetime         not null
 #  updated_at                 :datetime         not null
 #  call_scheduled_by_id       :bigint
+#  digital_id_session_id      :string
 #  escalation_resolved_by_id  :bigint
 #  guardian_consent_id        :bigint
 #  knot_id                    :bigint
@@ -73,6 +81,7 @@
 #
 #  index_verifications_on_account_deleted_at         (account_deleted_at)
 #  index_verifications_on_call_scheduled_by_id       (call_scheduled_by_id)
+#  index_verifications_on_digital_id_session_id      (digital_id_session_id) UNIQUE
 #  index_verifications_on_escalation_resolved_by_id  (escalation_resolved_by_id)
 #  index_verifications_on_guardian_consent_id        (guardian_consent_id)
 #  index_verifications_on_knot_id                    (knot_id)
@@ -104,7 +113,8 @@ class Verification < ApplicationRecord
   # The government photo IDs Weave accepts. "other" is gone (2026-11-08): it
   # let a member show any document, so one person could pass with several
   # unrelated IDs. Older attempts and the seeds keep it (LEGACY_DOCUMENT_TYPES).
-  DOCUMENT_TYPES = %w[passport national_id_card driving_licence residence_permit].freeze
+  # state_id_card is a US state ID card (not a licence), US only.
+  DOCUMENT_TYPES = %w[passport national_id_card driving_licence state_id_card residence_permit].freeze
   LEGACY_DOCUMENT_TYPES = %w[other].freeze
   # What Weave stores: IdDocumentConverter turns every accepted upload (JPEG,
   # PNG, HEIC/HEIF, PDF) into one of these at upload.
@@ -113,6 +123,12 @@ class Verification < ApplicationRecord
   ESCALATION_RESOLUTIONS = %w[retry_allowed ineligible].freeze
   # The only reasons a pass stops standing. A pass has no time limit.
   REVERIFICATION_REASONS = %w[birthday_changed legal_name_changed blacklist_review].freeze
+
+  # What a digital ID attempt in awaiting_call waits for (see VerificationFlow).
+  # nil: an attempt from before the holds, which waits for a call.
+  DIGITAL_ID_HOLDS = %w[guardian details call requested_call].freeze
+  # The holds that no call answers.
+  NO_CALL_HOLDS = %w[guardian details].freeze
 
   # These columns are the decision. They can't change after it.
   DECISION_COLUMNS = %w[verifier_id second_verifier_id guardian_attended guardian_consent_id age_consistent
@@ -157,6 +173,7 @@ class Verification < ApplicationRecord
   validates :reverification_reason, inclusion: { in: REVERIFICATION_REASONS }, allow_nil: true
   validates :reverification_reason, presence: true, if: :reverification_required_at?
   validates :knot_review_reason, inclusion: { in: KnotLinker::REVIEW_REASONS }, allow_nil: true
+  validates :digital_id_hold, inclusion: { in: DIGITAL_ID_HOLDS }, allow_nil: true
   validate :decision_unchanged, on: :update
 
   aasm column: :status, whiny_persistence: true do
@@ -185,6 +202,23 @@ class Verification < ApplicationRecord
       transitions from: %i[awaiting_call call_scheduled], to: :call_scheduled
     end
 
+    # The digital ID path: the provider's check takes the place of the upload
+    # and the pre-review (see VerificationFlow.refresh_digital_id).
+    event :pass_digital_id do
+      transitions from: :submitted, to: :awaiting_call, guard: :digital_id_call?
+    end
+
+    # A pass with no call (see VerificationFlow, "no call for adults").
+    # From awaiting_call: a member under 18 whose guardian passed the ID
+    # check after the member did (see GuardianIdCheck).
+    event :verify_digital_id do
+      transitions from: %i[submitted awaiting_call], to: :verified, guard: :digital_id_call?
+    end
+
+    event :close_digital_id do
+      transitions from: :submitted, to: :needs_resubmission, guard: :digital_id_call?
+    end
+
     event :mark_verified do
       transitions from: :call_scheduled, to: :verified
     end
@@ -195,6 +229,12 @@ class Verification < ApplicationRecord
   end
 
   scope :in_progress, -> { where(status: OPEN_STATES) }
+  scope :document_calls, -> { where(verification_method: "document_call") }
+  scope :digital_id_calls, -> { where(verification_method: "digital_id_call") }
+  scope :waiting_for_guardian, -> { awaiting_call.where(digital_id_hold: "guardian") }
+  scope :waiting_for_details, -> { awaiting_call.where(digital_id_hold: "details") }
+  # A call time is needed. The hold is nil on a document call.
+  scope :waiting_for_call_time, -> { awaiting_call.where(digital_id_hold: [nil] + (DIGITAL_ID_HOLDS - NO_CALL_HOLDS)) }
   scope :escalation_open, -> { failed.where.not(escalated_at: nil).where(escalation_resolved_at: nil) }
   scope :knot_review_open, -> { call_scheduled.where.not(knot_review_reason: nil) }
   # The fraud-evidence hold: attempts linked to a blacklisted Knot are exempt
@@ -206,6 +246,25 @@ class Verification < ApplicationRecord
   def document_call? = verification_method == "document_call"
 
   def digital_id_call? = verification_method == "digital_id_call"
+
+  # The member is in the provider's check, or the result is not in yet.
+  def digital_id_pending? = digital_id_call? && submitted?
+
+  # A pass needs the identifiers from the ID: typed by the verifier on a
+  # document call, read from the provider on a digital ID call.
+  def identifiers_required? = document_call? || digital_id_session_id.present?
+
+  # The attempt waits, but not for a call.
+  def no_call_hold? = awaiting_call? && NO_CALL_HOLDS.include?(digital_id_hold)
+
+  # A digital ID attempt from before the holds, with no booked call. A verifier
+  # can let it pass with no call (see VerificationFlow.skip_call).
+  def call_skippable?
+    digital_id_call? && awaiting_call? && digital_id_hold.nil? && digital_id_session_id.present? && digital_id_deleted_at.nil?
+  end
+
+  # The provider's check alone gave this pass: no call and no verifier.
+  def automatic_pass? = verified? && digital_id_call? && verifier_id.nil? && call_scheduled_for.nil?
 
   def in_progress? = OPEN_STATES.include?(status)
 

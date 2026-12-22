@@ -1,6 +1,7 @@
 <%# The member's identity verification page (see VerificationsController). %>
 <% content_for :title, t("verification.page.title") %>
 <%
+  provider_name = (@digital_id_provider || DigitalIdProvider.current)&.name || t("verification.digital_id.provider_fallback")
   status_message =
     if @latest.nil? then nil
     elsif @latest.reverification_required? then t("verification.page.reverification_required", reason: t("verification.reverification_reasons.#{@latest.reverification_reason}"))
@@ -8,10 +9,23 @@
     elsif @latest.escalation_open? then t("verification.page.escalated")
     elsif @latest.failed? && @blocker == :cooldown then t("verification.page.failed", retry_date: @latest.retry_available_at.to_date.strftime(TimeHelper::FORMATS[:date]))
     elsif @latest.failed? then t("verification.page.failed_can_retry")
+    elsif @latest.needs_resubmission? && @latest.digital_id_call? then t("verification.page.needs_resubmission_digital_id", note: @latest.resubmission_note)
     elsif @latest.needs_resubmission? then t("verification.page.needs_resubmission", note: @latest.resubmission_note)
+    elsif @latest.digital_id_pending? then t("verification.page.submitted_digital_id", provider: provider_name)
     elsif @latest.call_scheduled? then t("verification.page.call_scheduled", call_time: @latest.call_time_for_member(Time.zone))
+    elsif @latest.awaiting_call? && @latest.digital_id_hold == "guardian"
+      t(current_user.guardian_consent_missing? ? "verification.page.awaiting_guardian_consent" : "verification.page.awaiting_guardian", provider: provider_name)
+    elsif @latest.awaiting_call? && @latest.digital_id_hold == "details" then t("verification.page.awaiting_details", provider: provider_name)
+    elsif @latest.awaiting_call? && @latest.digital_id_call? then t("verification.page.awaiting_call_digital_id", provider: provider_name)
     else t("verification.page.#{@latest.status}")
     end
+  # The guardian of a member under 18 can still do their own ID check, so no call is planned.
+  guardian_check = @digital_id_provider && current_user.minor? && GuardianIdCheck.enabled? &&
+                   !current_user.guardian_id_checked? && !GuardianIdCheck.call_needed?(current_user)
+  steps = if DigitalIdUsage.no_call_for?(current_user) then "steps_no_call"
+          elsif guardian_check then "steps_guardian"
+          else "steps"
+          end
   accept = "image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf"
 %>
 
@@ -35,9 +49,18 @@
         </div>
       <% end %>
 
-      <% if current_user.minor? && @status != "verified" %>
+      <% if @latest&.digital_id_pending? %>
+        <div class="btn-row">
+          <%= button_to t("verification.digital_id.continue"), verification_digital_id_path, method: :post, class: "btn btn-primary",
+                form: { data: { turbo: false } } %>
+          <%= button_to t("verification.digital_id.cancel"), verification_digital_id_path, method: :delete, class: "btn btn-secondary",
+                form: { data: { turbo_confirm: t("verification.digital_id.cancel_confirm", provider: provider_name) } } %>
+        </div>
+      <% end %>
+
+      <% if current_user.minor? && @status != "verified" && !current_user.guardian_id_checked? %>
         <p class="text-sm text-ink">
-          <%= t("verification.page.guardian_needed") %>
+          <%= guardian_check ? t("verification.page.guardian_needed_digital_id", provider: provider_name) : t("verification.page.guardian_needed") %>
           <% if current_user.guardian_consent_missing? %>
             <%= link_to t("verification.page.guardian_consent_link"), guardian_consent_request_path, class: "link" %>
           <% end %>
@@ -75,7 +98,7 @@
     </div>
   </section>
 
-  <% if @blocker.nil? %>
+  <% if @upload_form %>
     <section class="card">
       <div class="card-header">
         <h2 class="card-title"><%= t("verification.page.steps_title") %></h2>
@@ -149,6 +172,52 @@
             <% end %>
           </div>
           <%= form.submit(@latest ? t("verification.page.resubmit") : t("verification.page.submit"), class: "btn btn-primary btn-block") %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <% if @blocker.nil? && @digital_id_provider %>
+    <section class="card" aria-labelledby="digital-id-title">
+      <div class="card-header">
+        <h2 class="card-title" id="digital-id-title"><%= t("verification.digital_id.title", provider: provider_name) %></h2>
+      </div>
+      <div class="card-body space-y-6">
+        <div class="space-y-3 text-sm">
+          <p class="text-ink"><%= t("verification.digital_id.intro", provider: provider_name) %></p>
+          <ol class="list-decimal pl-5 space-y-1 text-ink">
+            <% t("verification.digital_id.#{steps}").each do |step| %>
+              <li><%= format(step, provider: provider_name) %></li>
+            <% end %>
+          </ol>
+          <p class="text-ink-soft">
+            <%= t("verification.digital_id.data", provider: provider_name) %>
+            <%= t("verification.digital_id.face_template", provider: provider_name, count: DigitalIdProvider.face_days) if DigitalIdProvider.face_days.positive? %>
+            <%= link_to t("verification.data_page_link"), Weave.data_page_url, class: "link", target: "_blank", rel: "noopener" %>
+          </p>
+          <p class="text-ink-soft"><%= t("knot.member.notice") %></p>
+        </div>
+
+        <%= form_with url: verification_path, method: :post, class: "space-y-5", data: { turbo: false } do |form| %>
+          <%= form.hidden_field :verification_method, value: "digital_id_call", id: nil %>
+          <% if @form_errors&.key?(:digital_id) %>
+            <div class="callout callout-danger" role="alert">
+              <%= icon(:circle_alert, size: 18) %>
+              <div class="callout-body">
+                <p><%= @form_errors[:digital_id] %></p>
+              </div>
+            </div>
+          <% end %>
+          <div class="field-group">
+            <div class="choice">
+              <%= form.check_box :data_notice_read, { required: true, class: "checkbox", id: "digital_id_data_notice_read" }, "1", nil %>
+              <%= form.label :data_notice_read, for: "digital_id_data_notice_read" do %>
+                <%= t("verification.digital_id.data_notice_read", provider: provider_name) %>
+                (<%= link_to t("verification.data_page_link"), Weave.data_page_url, class: "link", target: "_blank", rel: "noopener" %>)
+              <% end %>
+            </div>
+          </div>
+          <%= form.submit t("verification.digital_id.submit", provider: provider_name), class: "btn btn-primary btn-block" %>
         <% end %>
       </div>
     </section>

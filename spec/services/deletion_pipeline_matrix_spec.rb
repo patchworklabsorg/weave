@@ -5,16 +5,18 @@ require "rails_helper"
 # The v0.8 retention matrix is the acceptance criteria of the deletion
 # pipeline: one example per category of DataCategories.
 RSpec.describe DeletionPipeline, "retention matrix" do # rubocop:disable RSpec/SpecFilePathFormat, RSpec/DescribeMethod
+  include ActiveJob::TestHelper
+
   let(:user) { create(:user, :verified, birthday: Date.new(2008, 5, 1)) }
   let(:request) { create(:deletion_request, :approved, user:) }
 
   def run! = described_class.run!(request.reload).tap { |r| raise r.error if r.error }
 
-  it "covers exactly the nine categories of the matrix" do
-    expect(DataCategories::KEYS).to eq(%w[raw_id_images account_profile guardian_contact demographics
+  it "covers exactly the nine categories of the matrix, and the data at the ID check provider" do
+    expect(DataCategories::KEYS).to eq(%w[raw_id_images id_check_provider account_profile guardian_contact demographics
                                           verification_audit financial participation funder_records knot])
     expect(DataCategories.all.to_h { |category| [category.key, category.outcome] }).to eq(
-      "raw_id_images" => "deleted", "account_profile" => "deleted", "guardian_contact" => "deleted",
+      "raw_id_images" => "deleted", "id_check_provider" => "deleted", "account_profile" => "deleted", "guardian_contact" => "deleted",
       "demographics" => "folded", "verification_audit" => "retained", "financial" => "retained",
       "participation" => "folded", "funder_records" => "retained", "knot" => "retained"
     )
@@ -27,6 +29,33 @@ RSpec.describe DeletionPipeline, "retention matrix" do # rubocop:disable RSpec/S
     expect { run! }.to have_enqueued_job(ActiveStorage::PurgeJob)
     expect(verification.reload.document_purged_at).to be_present
     expect(verification.events.where(kind: "document_purged").pick(:data)).to eq("reason" => "account_deleted")
+  end
+
+  it "data at the ID check provider: the session and the face templates are deleted there" do
+    provider = FakeDigitalIdProvider.new
+    allow(DigitalIdProvider).to receive(:current).and_return(provider)
+    create(:verification, :verified, user:, digital_id_provider: "didit", digital_id_session_id: "sess-1")
+    weave_id = user.p_id
+
+    perform_enqueued_jobs(only: [DeleteDigitalIdSessionJob, EraseDigitalIdFacesJob]) { run! }
+
+    expect(provider.kept_faces).to eq("sess-1" => nil)
+    expect(provider.erased).to eq([weave_id])
+  end
+
+  it "data at the ID check provider: a guardian's session and face template go too" do
+    provider = FakeDigitalIdProvider.new
+    allow(DigitalIdProvider).to receive(:current).and_return(provider)
+    checked = create(:guardian_consent, :granted, user:, digital_id_provider: "didit", digital_id_session_id: "sess-2",
+                                                  digital_id_deleted_at: 1.day.ago)
+    open = create(:guardian_consent, :granted, user:, digital_id_provider: "didit", digital_id_session_id: "sess-3")
+    references = [checked.public_id, open.public_id]
+
+    perform_enqueued_jobs(only: EraseDigitalIdFacesJob) { run! }
+
+    expect(provider.erased).to match_array(references)
+    expect(provider.kept_faces).to eq("sess-3" => nil)
+    expect(request.reload.receipt["removed"]).to include("id_check_provider")
   end
 
   it "account and profile: deleted for real, with its PaperTrail rows" do

@@ -1,0 +1,94 @@
+<%# The outcome form of a digital ID call. The provider checked the ID, the face,
+    the name and the birthday, so the form asks only for what is left. %>
+<%
+  provider = verification.digital_id_provider.to_s.humanize
+  ask_country = reading&.place_of_birth.present? && reading.country_of_birth.nil?
+  ask_state = reading.present? && reading.state_scoped? && reading.issuing_region.nil?
+%>
+<%= form_with url: decide_identity_verification_path(verification), method: :patch, html: { autocomplete: "off" } do |form| %>
+  <section class="card" aria-labelledby="call-outcome">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title" id="call-outcome">Record the outcome</h2>
+        <p class="card-lede">
+          <%= provider %> already checked the ID, the face, the name and the birthday. The member does not have to show the ID again.
+        </p>
+      </div>
+    </div>
+    <div class="card-body space-y-4">
+      <% if reading.nil? %>
+        <div class="callout callout-warning">
+          <%= icon(:triangle_alert, size: 18) %>
+          <div class="callout-body">
+            <p>Weave could not read the result from the provider now. A pass needs it. Load this page again in a minute. A fail does not need it.</p>
+          </div>
+        </div>
+      <% end %>
+
+      <dl class="dl">
+        <%= dl_row "Member" do %><%= user.legal_full_name %> (<span class="mono"><%= user.p_id %></span>)<% end %>
+        <%= dl_row("Member email") { copy_button(user.email, label: "Copy the member's email") } %>
+        <% if user.minor? %>
+          <%= dl_row("Parent or guardian") { render "call_guardian", guardian_consent: } %>
+        <% end %>
+      </dl>
+
+      <% if user.minor? %>
+        <label class="choice">
+          <%= form.check_box :guardian_attended, checked: values[:guardian_attended], class: "checkbox" %>
+          <span>A parent or guardian attended (a pass needs this)</span>
+        </label>
+      <% end %>
+
+      <%= fields_for :identifiers do |ids| %>
+        <% if ask_country %>
+          <div class="field-group">
+            <%= ids.label :country_of_birth, "Country of birth (two letters)", class: "field-label" %>
+            <%= ids.text_field :country_of_birth, value: typed[:country_of_birth], maxlength: 2, aria: { describedby: "country_of_birth_hint" }, class: "field" %>
+            <p id="country_of_birth_hint" class="field-hint">
+              The ID shows only this place of birth: <strong><%= reading.place_of_birth %></strong>. Type its country. A pass needs it.
+            </p>
+          </div>
+        <% end %>
+        <% if ask_state %>
+          <div class="field-group">
+            <%= ids.label :issuing_region, "US state that issued the ID (two letters)", class: "field-label" %>
+            <%= ids.text_field :issuing_region, value: typed[:issuing_region], maxlength: 2, aria: { describedby: "issuing_region_hint" }, class: "field" %>
+            <p id="issuing_region_hint" class="field-hint"><%= provider %> did not find the state. Ask the member. A pass needs it.</p>
+          </div>
+        <% end %>
+      <% end %>
+
+      <% if verification.knot_review_reason %>
+        <div class="field-group">
+          <%= form.label :second_verifier, "Second verifier (a pass needs one)", class: "field-label" %>
+          <%= form.select :second_verifier, team.reject { |member| excluded_ids.include?(member.id) }.map { |member| [member.full_name, member.p_id] },
+                { include_blank: "None", selected: values[:second_verifier] }, class: "field" %>
+        </div>
+      <% end %>
+      <% if knot_match %>
+        <div class="field-group">
+          <%= label_tag :different_person_reason, class: "field-label" do %>Not the same person <span class="optional">(optional)</span><% end %>
+          <%= text_area_tag :different_person_reason, values[:different_person_reason], rows: 2, class: "field", aria: { describedby: "different_person_hint" } %>
+          <p id="different_person_hint" class="field-hint"><%= t("knot.different_person_hint") %></p>
+        </div>
+      <% end %>
+
+      <div class="field-group">
+        <%= form.label :reason, class: "field-label" do %>Note <span class="optional">(optional for a pass)</span><% end %>
+        <%= form.text_area :reason, value: values[:reason], rows: 2, aria: { describedby: "reason_hint" }, class: "field" %>
+        <p id="reason_hint" class="field-hint">A fail needs a reason. Do not copy values from the ID.</p>
+      </div>
+      <div class="btn-row border-t border-hairline pt-4">
+        <%= form.button "Verified", name: "outcome", value: "verified", class: "btn btn-primary",
+              data: { turbo_confirm: "Record a pass?" } %>
+        <%= form.button "Failed", name: "outcome", value: "failed", class: "btn btn-danger",
+              data: { turbo_confirm: "Record a fail? The member waits for the cooldown, and you can't verify them again." } %>
+        <% if mismatch.any? %>
+          <%= form.button "Failed: details don't match the account", name: "details_mismatch", value: "1",
+                class: "btn btn-danger", data: { turbo_confirm: "Record a fail because the details on the ID don't match the account?" } %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+<% end %>

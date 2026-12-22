@@ -84,6 +84,42 @@
 
         <% when :granted %>
           <p><%= t("guardian_consent.granted.body", first_name:, date: @consent.granted_at.strftime(TimeHelper::FORMATS[:date])) %></p>
+          <% if @consent.id_checked? %>
+            <div class="callout callout-success">
+              <%= icon(:circle_check, size: 18) %>
+              <div class="callout-body"><p><%= t("guardian_consent.id_check.passed", first_name:) %></p></div>
+            </div>
+          <% elsif GuardianIdCheck.offered?(@consent) %>
+            <% provider = DigitalIdProvider.current.name %>
+            <div class="well space-y-3">
+              <h2 class="font-semibold"><%= t("guardian_consent.id_check.title") %></h2>
+              <% if @consent.id_check_open? %>
+                <p><%= t("guardian_consent.id_check.open", provider:) %></p>
+              <% elsif @consent.id_check_result.present? %>
+                <p class="field-error"><%= t("guardian_consent.id_check.results.#{@consent.id_check_result}", provider:) %></p>
+              <% end %>
+              <p><%= t("guardian_consent.id_check.intro", first_name:, provider:) %></p>
+              <p><%= t("guardian_consent.id_check.data", provider:) %></p>
+              <% if DigitalIdProvider.face_days.positive? %>
+                <p><%= t("guardian_consent.id_check.face_template", provider:, count: DigitalIdProvider.face_days) %></p>
+              <% end %>
+              <%= button_to t(@consent.digital_id_session_id.present? ? "guardian_consent.id_check.again" : "guardian_consent.id_check.start", provider:),
+                    guardian_id_check_path(token: params[:token]), class: "btn btn-primary btn-block", data: { turbo: false } %>
+            </div>
+          <% end %>
+          <% if @consent.needs_review? && GuardianIdCheck.call_offered?(@consent) && !GuardianIdCheck.call_needed?(@user) %>
+            <p><%= t("guardian_consent.id_check.in_review") %></p>
+          <% end %>
+          <% if GuardianIdCheck.call_offered?(@consent) && !GuardianIdCheck.call_needed?(@user) %>
+            <div class="space-y-3">
+              <h2 class="font-semibold"><%= t("guardian_consent.id_check.call_title") %></h2>
+              <p><%= t("guardian_consent.id_check.call_intro", first_name:) %></p>
+              <%= button_to t("guardian_consent.id_check.call"), guardian_call_path(token: params[:token]), class: "btn btn-secondary btn-block" %>
+            </div>
+          <% elsif GuardianIdCheck.enabled? && @user.minor? && !@consent.id_checked? && GuardianIdCheck.call_needed?(@user) %>
+            <p><%= t(@consent.call_preferred_at ? "guardian_consent.id_check.call_chosen" : "guardian_consent.id_check.call_after_tries", first_name:) %></p>
+          <% end %>
+
           <p><%= t("guardian_consent.granted.revoke_info", first_name:) %></p>
           <%= button_to t("guardian_consent.granted.revoke"), guardian_consent_path(token: params[:token]), method: :delete,
                 class: "btn btn-danger btn-block",

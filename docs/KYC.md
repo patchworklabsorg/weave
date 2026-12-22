@@ -51,7 +51,7 @@ stateDiagram-v2
 - Team notices: `NotifyIdentityTeamJob` posts each step of a member's checks to the identity team's private Slack channel: a new ID attempt, pre-review taken or taken over, document OK or sent back, the group DM, the call time, the call result, an escalation and its resolution, and the steps of a residency document review. All notices about one member go into one thread (`IdentitySlackThread`, one row per member and channel): the first notice is the parent message, under the member's Weave ID, and the next ones are replies. Notices that ask for new work (a new ID attempt, a new residency document, an escalation) are also sent to the channel (`reply_broadcast`), so they are not lost in an old thread. Each message has a link to the page in the identity area and names the member by Weave ID only, with no name, no document details and no note to the member. Team members are named. Set the channel id in `SLACK_IDENTITY_CHANNEL` or the credential `slack.identity_channel`, and invite the Weave bot to the channel. With no channel set, the job does nothing. A new channel starts new threads, and so does a deleted parent message. The heading keeps the Weave ID that the member had when the thread started: a regenerated Weave ID does not move the thread.
 - Slack retention: the threads keep a record of each member's steps and results under the Weave ID, which is personal data (it is the OIDC `sub`). Weave's purge jobs do not delete Slack messages. Set a message retention policy on the identity channel that is no longer than the verification audit window.
 - Hand-over: any other identity team member can click "Take over pre-review" on an attempt in pre-review (`VerificationFlow.take_over_pre_review`). They become the pre-reviewer. The `pre_review_taken_over` event logs the old and the new pre-reviewer. Only the current pre-reviewer can see the image and mark "Document OK".
-- `verification_method` is `document_call` (an ID image, then a live call) or `digital_id_call` (a digital ID, then a live call). See "Digital ID" below.
+- `verification_method` is `document_call` (an ID image, then a live call) or `digital_id_call` (an outside provider checks the ID, then a live call). See "Digital ID" below.
 - The member page is `/verification`. The profile page links to it.
 - The member gets an email at each step (`VerificationMailer#status_changed`). The text is in `config/locales/verification.en.yml`.
 
@@ -306,7 +306,118 @@ The job purges both forms: the Lockbox copy and the sealed copy (`IdDocumentVaul
 
 ### Digital ID
 
-`DigitalIdProvider` is the interface for a digital ID path, for example the EU digital identity wallet. No provider exists yet, so members can't choose the path. A provider implements `start` and `result`. `result` gives a `VerificationIdentifiers`, which goes to the same hook as a document call.
+The digital ID path is the way to do the first half of verification. An outside provider checks the member's ID in place of the upload and the pre-review. `verification_method` is `digital_id_call`.
+
+While the path is open to a member (`DigitalIdProvider.available_to?`), it is the only way: `/verification` hides the upload form, and `VerificationsController#create` refuses an upload. The upload form comes back only when the path is closed: no provider keys, the `digital_id_off` flag for that member, or the monthly credit limit (`DigitalIdUsage.blocked?`).
+
+There is no other way while the path is open, so the identity team opens the upload when the check cannot work:
+
+- One member whom the provider declines again and again (a document or a country it does not support): turn on `digital_id_off` for that member in Flipper. The upload form comes back for them only.
+- The provider is down: turn on `digital_id_off` for everyone. Turn it off again when the provider works.
+- The `digital_id_open_without_credit` override keeps the path open with no credit, so starts fail with "could not reach". Use it only while credit is on its way.
+
+`DigitalIdProvider` (`app/services/digital_id_provider.rb`) is the interface. The first provider is Didit (`DigitalIdProvider::Didit`, didit.me). A provider implements `start`, `check`, `delete` and `form_action_origins`.
+
+```mermaid
+sequenceDiagram
+  participant M as Member
+  participant W as Weave
+  participant D as Didit
+  participant V as Verifier
+  M->>W: "Continue to Didit" (data notice read)
+  W->>D: POST /v3/session/ (attempt public id, return URL)
+  W-->>M: Redirect to the Didit page
+  M->>D: Photo of the ID, selfie
+  D->>W: Webhook status.updated (signed)
+  W->>D: GET /v3/session/{id}/decision/
+  W->>W: Compare name and birthday with the account
+  W->>W: Compare the Knot hashes
+  alt Nothing is missing
+    W-->>M: Verified, with no call
+  else The attempt has a hold
+    V->>W: Type the missing value, or run a call
+    W->>D: GET decision: the values for the Knot hashes
+    W-->>M: Verified
+  end
+  W->>D: DELETE /v3/session/{id}/delete/ (keep the face template)
+```
+
+Who can use it:
+
+- The path is on when the provider's keys are set (without the webhook secret the path stays closed, but session deletes still run): `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID` and `DIDIT_WEBHOOK_SECRET` in the environment, or `didit.api_key`, `didit.workflow_id` and `didit.webhook_secret` in the credentials.
+- Then every member sees it (`DigitalIdProvider.available_to?`). The Flipper flag `digital_id_off` takes it away: turn the flag on for one member, a group or everyone. A host without the keys does not have the path.
+- The upload path stays for everyone. The key ceremony gate (`not_open`) applies to both paths.
+
+The steps:
+
+- Start. `VerificationFlow.submit` makes the attempt (`submitted`, no image). `VerificationFlow.start_digital_id` makes the session at the provider and stores only `digital_id_provider` and `digital_id_session_id`. Weave sends the member's Weave ID (`vendor_data`), the public id of the attempt (`metadata`) and the return URL to the provider: no name and no email. The team sees the Weave ID next to the session in the provider's console, and the provider treats the attempts of one member as one person. For a guardian's check, `vendor_data` is the public id of the consent, and the metadata has the member's Weave ID. The member page allows the form redirect to the provider's origin in its content security policy (`DigitalIdCheck`).
+- Result. The provider's webhook (`POST /webhooks/didit`, `Webhooks::DiditController`) is only a signal. `DigitalIdResultJob` reads the decision from the provider's API (`VerificationFlow.refresh_digital_id`). The member's return (`GET /verification/digital_id/return`) reads it too.
+  - Approved, and the name and the birth date match the account: the member is verified with no call, or the attempt moves to `awaiting_call` with a hold and no pre-reviewer (see "When there is a call" below). There is no scheduling group DM, because there is no pre-reviewer.
+  - Approved, but the name or the birth date differs, or a value is missing: the attempt closes (`needs_resubmission`) with a note to the member.
+  - Declined, expired or abandoned: the attempt closes with a note. The member can start again at once, with the provider or with an upload. There is no cooldown: only a failed call starts one.
+  - In review: the provider wants a person to decide in its console. The team's Slack channel is told one time, and the attempt waits. An approval also counts as in review when it has no approved liveness check or no approved face match: a workflow edited in the console cannot verify members on a document photo alone. Didit shows such a session as approved, so the team finds it by the error in the log, and the member starts again or uses the upload.
+- When there is a call (decided by Jasper, 2026-12-21). A call is the exception. An attempt that can't pass yet waits in `awaiting_call`, and `Verification#digital_id_hold` says for what:
+
+  | `digital_id_hold` | Why | What happens next |
+  | --- | --- | --- |
+  | `guardian` | The member is under 18, and the guardian did not pass their own ID check yet. | Nothing for the team. The attempt passes when the guardian does. |
+  | `details` | The place of birth names no country, or the provider found no US state. | A verifier types the value on the attempt page (`VerificationFlow.give_digital_id_details`). The attempt passes with no call. |
+  | `call` | The Knot found a match, another value is missing, the setting is off, or the guardian can't or does not want to do the check (`GuardianIdCheck.call_needed?`). | A call. |
+  | `requested_call` | A verifier pressed "Ask for a call" (`VerificationFlow.request_call`). | A call. Weave never passes this attempt by itself. |
+  | empty | The attempt is from before the holds. | A call, or "Skip the call" on the attempt page (`VerificationFlow.skip_call`, event `call_skip_requested`), which checks it again like a new attempt. It never gets a hold by itself. The guardian's own pass still verifies it, if no call time is recorded yet. |
+
+  `SettleWaitingAttemptsJob` runs each hour and decides again on each `guardian` attempt whose guardian passed or can't do the check, or whose member turned 18 (`VerificationFlow.guardian_wait_over?`). It also retries when the provider does not answer. An attempt that can never pass by itself (the account changed) moves to `call`. While the digital ID path is closed, the guardian can still ask for the call. While a consent waits for an admin review, the guardian can't do the check: the page says so, and `GuardianConsentMailer#id_check_ready` tells the guardian when it opens. On an attempt with the hold `call`, "Keep the call" sets `requested_call`.
+
+  A guardian can't do the check when the consent was given offline or when the 3 tries are used up. A guardian who does not want to do it asks for the call on the consent page (`guardian_consents.call_preferred_at`). A verifier who failed the member before can't type the missing value. The verifier who types it is in the `digital_id_details_given` event with the name of the field, never the value, and does not become the verifier of the pass.
+- No call for adults (`digital_id.no_call_for_adults` in `config/kyc/verification.yml`, decided 2026-12-03). A member who is 18 or older is verified at once (`submitted` to `verified`, no verifier, `Verification#automatic_pass?`) when all of these are true: the provider approved, the name and the birth date match the account, the place of birth names its country or the ID shows none (`DigitalIdProvider::Reading#country_of_birth`), the provider gave every value the Knot needs, and the Knot finds no match. The `decided` event has `automatic: true`. A US license or state ID with a US address also gives the US residency result. Any other document gives no residency result, and the member uses the residency check. Any other case gets a hold. With a match in the Knot, the manual review stays on the attempt. A pass with no call does not meet the "verified by another verifier" precondition of the identity team (`IdentityGovernance.preconditions`): a verifier needs a pass on a call.
+- No call for members under 18 (`digital_id.no_call_for_minors`, Jasper's idea of 2026-12-03). It is the normal step after the consent: the guardian shows their own ID to the provider from the consent page (`GuardianIdCheck`, `GuardianIdChecksController`). A pass needs: the provider approved the ID and the face, the person is 18 or older, and each word of the signed name is on the ID. Weave stores the result and `id_checked_at` on the consent, never a value from the ID, and deletes the session at once (`DeleteGuardianIdSessionJob`). A member whose guardian passed gets the same pass with no call as an adult, and the attempt records the consent (`guardian_consent_id`, `guardian_attended` false). If the member passed the provider first, the attempt waits in `awaiting_call` and passes when the guardian does (`VerificationFlow.pass_waiting_digital_id`), unless a call is booked. The check stays the guardian's choice: "We want a video call instead" on the consent page gives the member a call with the guardian. It replaces the rule "a guardian must attend the call" only for these members. Limits: an ID does not show that the adult is the member's parent or guardian, a guardian gets 3 checks for one consent, and the pass does not count as the verified guardian check (`GuardianConsent#verified?`) that some apps ask for. Each guardian check costs one more check at the provider and counts in `DigitalIdUsage`. A consent that waits for an admin review (`GuardianConsent#needs_review?`, flagged by `GuardianConsentSignals`) does not offer the check, and a pass on it does not count until an admin reviews it. The review then passes a member's attempt that waits for a call (`GuardianConsentFlow.review`). Every revoke (the guardian, an admin, an offline consent that replaces it) deletes the guardian's session and face template at the provider (`GuardianConsent#forget_id_check`).
+- The member can open the check again (a new session, the old one is deleted) or stop it (`VerificationDigitalIdsController`).
+- Call. The verifier does not check the ID again. The call page is one form: the outcome, an optional note (a fail needs a reason), and "a guardian attended" for a member under 18. It asks for more only when Weave can't get it from the provider: the country of birth when the place of birth names no country (a city only), the state of a US licence or state ID when the provider found none, and a second verifier when the Knot found a match. It never asks about age, region or US residency. A pass sets `age_consistent` because the birth date matched, and leaves `region_consistent` empty. No national identity number in the provider's answer counts as "the document does not show one".
+- US residency on the call follows the pass with no call: a US license or state ID with a US address gives the result. Any other document gives none, and the member uses the residency check.
+- Pass. `VerificationFlow.decide_digital_id` reads the values from the provider again and builds the `VerificationIdentifiers`. They go to the same hook as a document call (the Knot), and the same name and birthday match applies. When the provider does not answer, the pass is not recorded and the verifier tries again. A fail needs no values.
+- Delete. After the decision, and when an attempt closes, `DeleteDigitalIdSessionJob` deletes the session at the provider (images, selfie, values) and sets `digital_id_deleted_at`. For a deleted account it uses `privacy_erasure`, which deletes each face template of the person too. `PurgeVerificationDocumentsJob` starts it again for a closed attempt that still has a session. The deletion pipeline starts it for a deleted account.
+
+Weave never stores a value from the ID on this path: not on the attempt, not in the events, not in the logs (`DigitalIdProvider::Reading#inspect` hides them, and a provider error carries the status code only).
+
+Set up Didit (console at business.didit.me):
+
+1. Make a KYC workflow: ID verification, liveness, face match. Set the minimum age to 13 for each country. Do not use "Apply age of majority". Leave Face Search on in the liveness step, for the duplicate face check. Leave biometric template retention off in the application: Weave asks for it in each delete call.
+2. Leave the data retention period at 1 year (App Settings, Data retention). It is the backstop for a delete call that never ran. Do not make it shorter than `digital_id.face_template_days`: the shorter period also ends the face templates.
+3. Add the webhook destination `https://<host>/webhooks/didit` and copy its secret.
+4. Make an API key that can read, make and delete sessions.
+5. Put the three values in the environment (agenix `weave-env.age`) and restart the service.
+6. The path is then open to every member on that host. To hold it back, turn `digital_id_off` on for everyone first, and turn it off for a test member.
+
+The live application has this setup since 2026-12-07: the workflow "Weave ID check" (`f5be5528-ca62-400f-988e-3ab3bebbb3ff`: passport, identity card, driving licence and residence permit only, minimum age 13) and the webhook destination "Weave production" (`status.updated`, v3).
+
+The sandbox application runs no real check: it mocks each provider and gives the result that the tester picks. It proves the calls and the mapping. It cannot prove a real document check, a face match or the duplicate face check. Test those against the live application.
+
+Didit stores its data in the EU (AWS, Ireland). It has no US region. The data page on patchworklabs.org must name Didit as a processor before members use the path.
+
+#### Duplicate face check
+
+`digital_id.face_template_days` (365) turns the check on. When Weave deletes a session of a live account, it asks Didit to keep a template of the face for this number of days (`retain_face_embeddings`). The template is numbers, with no image and no value from the ID, and Didit ties it to the `vendor_data` of the session. Didit compares each new face with the templates of the application. The same face with one `vendor_data` is the same person and is no match. The same face with a different name or birth date goes to Didit's own review, and the identity team gets a Slack notice (`digital_id_in_review`, `guardian_id_in_review`). The match in Didit's console shows the `vendor_data` of the other person: a Weave ID, or the public id of a guardian's consent.
+
+This finds two things that the Knot does not: one person with two different IDs, and a member who does the guardian's check with their own face.
+
+A template is biometric data. Weave deletes it sooner than the period in three cases (`EraseDigitalIdFacesJob`, and `privacy_erasure` for a session that is still there): the account is deleted (the member's templates, and the session and the templates of each guardian's check), the guardian takes the consent back, or the consent is purged. Didit's own data retention period (console, App Settings, Data retention) is a second limit on the template: the shorter period counts. The member page and the guardian page tell the person about the template before the check. With `face_template_days: 0`, Didit keeps nothing.
+
+Not tested with a real face: the sandbox calls passed with a session that had no selfie (`face_retention_outcome: none`).
+
+#### Use and cost
+
+Didit gives $10 of free credit each month to an organization that signed up with a work email. Patchwork Labs gets it (checked 2026-12-03). A full check costs $0.33, and the workflow without IP analysis costs $0.30. Didit takes the money from the balance only when a part of a check finishes with a result: a check that the person leaves costs nothing or less, and a declined check costs the same as a pass. When the balance is used up and automatic top-up is off, Didit charges nothing and refuses new checks.
+
+`DigitalIdUsage` has two sources:
+
+- The balance from Didit (`GET /v3/billing/balance/`), the real number. `DigitalIdUsageJob` reads it and keeps it in the cache for one hour. The API key must be able to read billing data.
+- Weave's own count, when Weave has no balance or the balance is above the free credit (a top-up). It counts the checks that Weave starts in the calendar month (UTC) and prices each one as a full check. This is the upper limit.
+
+`DigitalIdUsageJob` runs after each started check, after each Didit webhook and after a start that Didit refused. It posts to the identity team's Slack channel when the month reaches 50%, 80% and 100% of the free credit, one time for each. With the balance, 100% means that the credit can't pay for one more check. The values are in `config/kyc/verification.yml` under `digital_id`.
+
+The digital ID path closes, and members use the upload, in two cases. One: the balance can't pay for one more check and automatic top-up is off. Two: `block_at_limit` is `true` and the next check would go over the free credit. `block_at_limit` is `false` now.
+
+An admin can keep the path open in both cases: turn on the `digital_id_open_without_credit` flag in Flipper, for everyone. Use it after a top-up, when the balance in the cache is old, or when a check with an error is better than no check. Without credit, Didit still refuses the check, and the member sees an error.
 
 ### Open values
 
@@ -843,7 +954,7 @@ The Knot carries exactly two pieces of state: the blacklist flag and the program
 
 | Kind | Strength | Input |
 | --- | --- | --- |
-| `document` | strong | document type + issuing country + document number. A US driving licence uses `US-<state>` as the country |
+| `document` | strong | document type + issuing country + document number. A US driving licence or a US state ID card uses `US-<state>` as the country |
 | `national_id` | strong | issuing country + national identity number (only where the country issues one for life) |
 | `birth` | medium | the full name, and the full name with one word left out + date of birth + country of birth |
 | `soft` | soft | the full name, and each pair of its words + date of birth |
@@ -859,10 +970,11 @@ All names are normalized first (below). The birth forms leave out one word at a 
 
 A person can hold several government IDs, for example a national ID card and a passport from one country, and a passport from a second country. The Knot links them like this:
 
-- Weave accepts a passport, a national identity card, a driving licence or a residence permit (`Verification::DOCUMENT_TYPES`). "Other official photo ID" is no longer accepted for a new attempt (2026-11-08). Older attempts and the seeds keep `other` (`LEGACY_DOCUMENT_TYPES`).
+- Weave accepts a passport, a national identity card, a driving licence, a US state ID card or a residence permit (`Verification::DOCUMENT_TYPES`). A US state ID card (`state_id_card`, added 2026-12-13) is US only: with another issuing country the identifiers are not valid. Before it existed, a verifier had to record a state ID card as `national_id_card`. "Other official photo ID" is no longer accepted for a new attempt (2026-11-08). Older attempts and the seeds keep `other` (`LEGACY_DOCUMENT_TYPES`).
 - Some countries print one national identity number for life on both the passport and the ID card (`lifetime_national_id_countries` in `config/kyc/knot.yml`, Poland's PESEL for example). For an ID from one of these countries, the verifier must type the number, or confirm that this document does not show it. The number gives a strong `national_id` hash, so the ID card and the passport of one person match.
 - Documents from two different countries share no strong hash. The birth digests connect them: name, birth date and country of birth together almost never belong to two people. The verifier types the country of the place of birth from the ID, or confirms that the ID does not show one (a US driving licence, for example). A Polish passport and a US passport of one person born in Poland give the same birth digests.
 - Each US state numbers its own driving licences, so the same number can belong to two people in two states. A US driving licence needs the state, and its document digest includes it. Before 2026-11-08 the digest had no state. Weave still looks up that older digest (`KnotHasher.legacy_digests`) but never stores it. A match to it together with a soft match to the same Knot (the same number, name and birth date) counts as strong, and the Knot gets the new digest with the state. A match to it alone counts as soft.
+- Each US state also numbers its own state ID cards. A US state ID card (`state_id_card`) needs the state too, and its document digest uses `US-<state>` (`VerificationIdentifiers#state_scoped?`). The document type stays in the digest, so a state ID card and a driving licence with the same number and state never share a digest. Before 2026-12-13 Weave had no state ID card type, so verifiers recorded a US state ID card as `national_id_card` from the US, without the state. A state ID card looks up that older digest as a legacy digest, like a licence (soft alone, strong with a name and birth date match). A national identity card from the US is now refused, because the US issues none.
 - Knots from before 2026-11-08 have no birth digests, and Weave can't add them without the plain values. A match to such a Knot can only be soft.
 
 Normalization (tested in `spec/services/knot_hasher_spec.rb`):
@@ -904,7 +1016,7 @@ flowchart TD
 - **Soft-only match**: it routes the pass to manual review with a second verifier. That is all it can do. It never fails, blocks, flags or links. It also never carries a flag over, and the verifier does not learn whether the soft-matched Knot has the flag. A spec proves that a soft-only match can't produce a fail or a block.
 - **Flagged match** (a strong match to a blacklisted Knot, or the member's own Knot is blacklisted): the pass needs a second verifier (extra scrutiny).
 - The review reason stays on the attempt. Typing other identifiers does not remove it.
-- A fail stores nothing. A digital ID pass with no identifiers stores nothing.
+- A fail stores nothing. A digital ID pass always has identifiers: Weave reads them from the provider at the pass.
 - The subscriber runs inside the decision transaction (`config/initializers/knot.rb`). An error rolls back the pass, so a pass never lands without its hashes.
 
 ### Accretion
@@ -1266,11 +1378,12 @@ Proposal section 06 ("Data handling") and issue #94. Each kind of data has a wri
 
 ### The data-category registry
 
-`DataCategories` (`app/services/data_categories.rb`) lists the nine categories of the v0.8 matrix. Takeout and deletion both read it. The member-facing name and the legal basis of each category are in `config/locales/data_handling.en.yml` (`data_categories.<key>`).
+`DataCategories` (`app/services/data_categories.rb`) lists the nine categories of the v0.8 matrix, and `id_check_provider` for the data at the ID check provider. Takeout and deletion both read it. The member-facing name and the legal basis of each category are in `config/locales/data_handling.en.yml` (`data_categories.<key>`).
 
 | Category | On delete | Exported | Source models | Why / window |
 | --- | --- | --- | --- | --- |
 | `raw_id_images` | deleted | no | `Verification#id_document` | Purged 7 days after a pass. A stored image goes at once at deletion. |
+| `id_check_provider` | deleted | no | The session at the provider (`digital_id_session_id` on `Verification` and `GuardianConsent`) | Weave does not hold it. The provider deletes the photos, the selfie and the values after the result, and keeps a face template for `digital_id.face_template_days` (365) at most. Deletion erases the session and the templates. |
 | `account_profile` | deleted | yes | `User`, `EmailAddress`, `UserAddress`, sessions, magic links, Ahoy rows, group memberships, app grants and roles, OAuth tokens, takeouts, dormancy warnings, TC entries, PaperTrail rows | No obligation. |
 | `guardian_contact` | deleted | yes | `GuardianConsent` | Only while a minor takes part. Also deleted when the member turns 18. |
 | `demographics` | folded | no | `DemographicRecord` | `DemographicsVault.fold!`, then the sealed record goes. |

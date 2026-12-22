@@ -66,7 +66,7 @@ gem "fx", "~> 0.11"                      # Dump SQL functions and triggers into 
 ###############################################################################
 # URL & IDENTIFICATION
 ###############################################################################
-gem "encoded_ids", "~> 1.1" # Stripe-style public IDs
+gem "encoded_ids", "~> 2.0" # Stripe-style public IDs
 
 ###############################################################################
 # STATE MACHINES & ERROR HANDLING

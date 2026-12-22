@@ -43,6 +43,12 @@
 #                             guardian_consent GET    /guardian/:token(.:format)                                                                        guardian_consents#show
 #                                              POST   /guardian/:token(.:format)                                                                        guardian_consents#create
 #                                              DELETE /guardian/:token(.:format)                                                                        guardian_consents#destroy
+#                            guardian_id_check POST   /guardian/:token/id-check(.:format)                                                               guardian_id_checks#create
+#                                guardian_call POST   /guardian/:token/call(.:format)                                                                   guardian_id_checks#call
+#                     guardian_id_check_return GET    /guardian-id-check/return(.:format)                                                               guardian_id_checks#return
+#               return_verification_digital_id GET    /verification/digital_id/return(.:format)                                                         verification_digital_ids#return
+#                      verification_digital_id DELETE /verification/digital_id(.:format)                                                                verification_digital_ids#destroy
+#                                              POST   /verification/digital_id(.:format)                                                                verification_digital_ids#create
 #          not_resident_verification_residency POST   /verification/residency/not_resident(.:format)                                                    residency_checks#not_resident
 #                       verification_residency POST   /verification/residency(.:format)                                                                 residency_checks#create
 #                                 verification GET    /verification(.:format)                                                                           verifications#show
@@ -124,6 +130,9 @@
 #        reject_document_identity_verification PATCH  /identity/verifications/:id/reject_document(.:format)                                             identity/verifications#reject_document
 #       approve_document_identity_verification PATCH  /identity/verifications/:id/approve_document(.:format)                                            identity/verifications#approve_document
 #          schedule_call_identity_verification PATCH  /identity/verifications/:id/schedule_call(.:format)                                               identity/verifications#schedule_call
+#           request_call_identity_verification PATCH  /identity/verifications/:id/request_call(.:format)                                                identity/verifications#request_call
+#              skip_call_identity_verification PATCH  /identity/verifications/:id/skip_call(.:format)                                                   identity/verifications#skip_call
+#           give_details_identity_verification PATCH  /identity/verifications/:id/give_details(.:format)                                                identity/verifications#give_details
 #                   call_identity_verification GET    /identity/verifications/:id/call(.:format)                                                        identity/verifications#call
 #                 decide_identity_verification PATCH  /identity/verifications/:id/decide(.:format)                                                      identity/verifications#decide
 #     resolve_escalation_identity_verification PATCH  /identity/verifications/:id/resolve_escalation(.:format)                                          identity/verifications#resolve_escalation
@@ -311,6 +320,7 @@
 #           api_v1_thread_count_project_events POST   /api/v1/thread_count/project_events(.:format)                                                     api/v1/project_events#create
 #                        webhooks_slack_events POST   /webhooks/slack/events(.:format)                                                                  webhooks/slack#events
 #                  webhooks_slack_interactions POST   /webhooks/slack/interactions(.:format)                                                            webhooks/slack#interactions
+#                               webhooks_didit POST   /webhooks/didit(.:format)                                                                         webhooks/didit#create
 #             turbo_recede_historical_location GET    /recede_historical_location(.:format)                                                             turbo/native/navigation#recede
 #             turbo_resume_historical_location GET    /resume_historical_location(.:format)                                                             turbo/native/navigation#resume
 #            turbo_refresh_historical_location GET    /refresh_historical_location(.:format)                                                            turbo/native/navigation#refresh
@@ -533,10 +543,20 @@ Rails.application.routes.draw do
   get "guardian/:token", to: "guardian_consents#show", as: :guardian_consent
   post "guardian/:token", to: "guardian_consents#create"
   delete "guardian/:token", to: "guardian_consents#destroy"
+  # The guardian shows an ID to the digital ID provider (see GuardianIdCheck).
+  # The provider gets the return URL, so that URL has no token.
+  post "guardian/:token/id-check", to: "guardian_id_checks#create", as: :guardian_id_check
+  post "guardian/:token/call", to: "guardian_id_checks#call", as: :guardian_call
+  get "guardian-id-check/return", to: "guardian_id_checks#return", as: :guardian_id_check_return
 
   # Identity verification for program resources (see VerificationFlow). The
   # member uploads an ID and follows the status here.
   resource :verification, only: [:show, :create] do
+    # The digital ID path (see DigitalIdProvider): open the provider's check
+    # again, stop it, and come back from it.
+    resource :digital_id, only: [:create, :destroy], controller: "verification_digital_ids" do
+      get :return
+    end
     # The US residency check without a call (see ResidencyFlow).
     resource :residency, only: [:create], controller: "residency_checks" do
       post :not_resident
@@ -678,6 +698,9 @@ Rails.application.routes.draw do
         patch :reject_document
         patch :approve_document
         patch :schedule_call
+        patch :request_call
+        patch :skip_call
+        patch :give_details
         get :call
         patch :decide
         patch :resolve_escalation
@@ -953,6 +976,8 @@ Rails.application.routes.draw do
   namespace :webhooks do
     post "slack/events", to: "slack#events"
     post "slack/interactions", to: "slack#interactions"
+    # The digital ID provider (see Webhooks::DiditController).
+    post "didit", to: "didit#create"
   end
 
   #  # Admin routes

@@ -483,6 +483,53 @@ RSpec.describe "Identity verification pages", type: :request do
       expect(stored).not_to include("C01X00T47", "Mustermann")
     end
 
+    describe "a US state ID card" do
+      let(:card) { { document_type: "state_id_card", issuing_country: "US", issuing_region: "MA", document_number: "S1234567", country_of_birth: "" } }
+
+      it "is offered on the call page with the state field" do
+        get call_identity_verification_path(verification)
+
+        page = Nokogiri::HTML(response.body)
+        options = page.css("select[name='identifiers[document_type]'] option").map { |option| [option["value"], option.text] }
+        expect(options).to include(["state_id_card", "US state ID card"])
+        expect(response.body).to include("(US driving licence or state ID card only)")
+      end
+
+      it "records a pass with the state in the document digest" do
+        patch decide_identity_verification_path(verification),
+              params: params.deep_merge(identifiers: card.merge(country_of_birth_absent: "1"))
+
+        expect(verification.reload).to be_verified
+        ids = VerificationIdentifiers.from_params(card.merge(legal_name: "Erika Mustermann", date_of_birth: "1990-08-12", country_of_birth_absent: "1"))
+        document = KnotHasher.digests(ids).find { |found| found.kind == "document" }
+        expect(member.reload.knot.knot_hashes.where(kind: "document", digest: document.digest)).to exist
+      end
+
+      it "needs the state" do
+        patch decide_identity_verification_path(verification),
+              params: params.deep_merge(identifiers: card.merge(issuing_region: "", country_of_birth_absent: "1"))
+
+        expect(flash[:alert]).to include(I18n.t("knot.errors.issuing_region_required"))
+        expect(verification.reload).to be_call_scheduled
+      end
+
+      it "is refused with an issuing country other than the US" do
+        patch decide_identity_verification_path(verification),
+              params: params.deep_merge(identifiers: card.merge(issuing_country: "CA", country_of_birth_absent: "1"))
+
+        expect(flash[:alert]).to include(I18n.t("knot.errors.us_only_document"))
+        expect(verification.reload).to be_call_scheduled
+      end
+
+      it "still records a fail with an issuing country other than the US" do
+        patch decide_identity_verification_path(verification),
+              params: params.deep_merge(outcome: "failed", reason: "Not the person on the ID.",
+                                        identifiers: card.merge(issuing_country: "CA", country_of_birth_absent: "1"))
+
+        expect(verification.reload).to be_failed
+      end
+    end
+
     it "shows which field differs after a mismatch and keeps the typed entry" do
       patch decide_identity_verification_path(verification),
             params: params.deep_merge(identifiers: { legal_name: "Erika Musterfrau", date_of_birth: "1990-08-13" })

@@ -1,0 +1,10 @@
+<%# The guardian to contact for the call of a member under 18, or why there is none. %>
+<% if guardian_consent&.guardian_email.present? %>
+  <span class="block"><%= guardian_consent.guardian_name %>, <%= guardian_consent.guardian_email %></span>
+  <% unless guardian_consent.granted? %>
+    <% state = guardian_consent.pending? && guardian_consent.link_expired? ? "pending, and the link expired" : guardian_consent.status %>
+    <span class="field-hint block mt-1">The guardian consent is <%= state %>. The member can't pass until a guardian grants consent.</span>
+  <% end %>
+<% else %>
+  No guardian email on file. The member must ask a parent or guardian for consent.
+<% end %>
