@@ -5,7 +5,10 @@ require "rails_helper"
 RSpec.describe "Managing two-factor sign-in", type: :request do
   let(:user) { create(:user, :verified) }
 
-  before { sign_in_via_magic_link(user) }
+  before do
+    sign_in_via_magic_link(user)
+    step_up_session(user, :add_totp)
+  end
 
   def set_up_app
     post totp_path
@@ -50,6 +53,7 @@ RSpec.describe "Managing two-factor sign-in", type: :request do
   it "refuses a setup older than 15 minutes" do
     post totp_path
     travel 16.minutes
+    step_up_session(user, :add_totp)
     patch totp_path, params: { otp_code: app_code(user) }
 
     expect(response).to redirect_to(two_factor_path)

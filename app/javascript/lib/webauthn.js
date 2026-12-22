@@ -31,6 +31,16 @@ export async function fetchOptions(url) {
     credentials: "same-origin"
   })
 
+  // The confirmation the page was opened with ran out (see
+  // StepUpAuthenticatable): go and confirm again.
+  if (response.status === 403) {
+    const { redirect_to: redirectTo } = await response.json()
+    if (redirectTo) {
+      window.location.assign(redirectTo)
+      return new Promise(() => {})
+    }
+  }
+
   if (!response.ok) throw new Error(`Passkey options request failed (${response.status})`)
 
   return response.json()

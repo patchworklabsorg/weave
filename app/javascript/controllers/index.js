@@ -43,6 +43,9 @@ application.register("menu", MenuController)
 import OnboardingStatusController from "./onboarding_status_controller"
 application.register("onboarding-status", OnboardingStatusController)
 
+import PasskeyConfirmController from "./passkey_confirm_controller"
+application.register("passkey-confirm", PasskeyConfirmController)
+
 import PasskeyRegisterController from "./passkey_register_controller"
 application.register("passkey-register", PasskeyRegisterController)
 

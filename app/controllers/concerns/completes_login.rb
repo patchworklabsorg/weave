@@ -115,7 +115,9 @@ module CompletesLogin
   def post_login_destination
     oauth_return_to = session.delete(:oauth_return_to).to_s
     return_to = take_return_path
-    return oauth_return_to if oauth_return_to.start_with?("/oauth/authorize")
+    # This sign-in answers prompt=login and max_age. They stay in the stored
+    # path until now, so a browser that was already signed in is still asked.
+    return OidcReauthentication.satisfied_path(oauth_return_to) if oauth_return_to.start_with?("/oauth/authorize")
 
     return_to || root_path
   end

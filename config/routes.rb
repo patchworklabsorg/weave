@@ -115,6 +115,12 @@
 #                                 backup_codes PATCH  /profile/two_factor/backup_codes(.:format)                                                        backup_codes#update
 #                                              PUT    /profile/two_factor/backup_codes(.:format)                                                        backup_codes#update
 #                                              POST   /profile/two_factor/backup_codes(.:format)                                                        backup_codes#create
+#                           email_code_step_up POST   /step_up/email_code(.:format)                                                                     step_up#email_code
+#                          verify_code_step_up POST   /step_up/verify_code(.:format)                                                                    step_up#verify_code
+#                           two_factor_step_up POST   /step_up/two_factor(.:format)                                                                     step_up#two_factor
+#                      passkey_options_step_up POST   /step_up/passkey_options(.:format)                                                                step_up#passkey_options
+#                              passkey_step_up POST   /step_up/passkey(.:format)                                                                        step_up#passkey
+#                                      step_up GET    /step_up(.:format)                                                                                step_up#show
 #                              social_profiles GET    /profile/social(.:format)                                                                         social_profiles#index
 #                               social_profile DELETE /profile/social/:id(.:format)                                                                     social_profiles#destroy
 #                      social_profile_callback GET    /auth/:provider/callback(.:format)                                                                social_profiles#create {provider: /github/}
@@ -674,6 +680,15 @@ Rails.application.routes.draw do
     get "/", to: "two_factor#show", as: :two_factor
     resource :totp, path: "app", only: [:create, :show, :update, :destroy]
     resource :backup_codes, only: [:create, :update]
+  end
+
+  # Fresh proof of identity before a sensitive action (see StepUpController).
+  resource :step_up, only: [:show], controller: "step_up" do
+    post :email_code
+    post :verify_code
+    post :two_factor
+    post :passkey_options
+    post :passkey
   end
 
   # Social profiles (see SocialProfilesController). OmniAuth answers

@@ -16,6 +16,12 @@
     <div class="card-body">
       <% if impersonating? %>
         <p class="text-sm text-ink-faint">You can't add passkeys while impersonating a user.</p>
+      <% elsif step_up_required?(:add_passkey) %>
+        <div class="form-actions">
+          <%= link_to step_up_path(action_type: :add_passkey, return_to: passkeys_path), class: "btn btn-primary" do %>
+            <%= icon(:fingerprint) %>Confirm it's you to add a passkey
+          <% end %>
+        </div>
       <% else %>
         <%= form_with url: passkeys_path, method: :post, local: true,
               data: { turbo: false, controller: "passkey-register", passkey_register_options_url_value: options_passkeys_path, action: "submit->passkey-register#register:prevent" },

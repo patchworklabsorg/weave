@@ -4,6 +4,7 @@ class ApplicationController < ActionController::Base
   # First, so it wraps every other callback. See the concern.
   include RecordsImpersonationActions
   include ReturnAfterSignIn
+  include StepUpAuthenticatable
   # Authorization policies (app/policies). The policy user is current_user.
   include Pundit::Authorization
 
