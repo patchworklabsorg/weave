@@ -94,10 +94,10 @@
           <%= dl_row("Weave ID") do %>
             <span class="mono"><%= @user.p_id %></span>
             <% if current_user.owner? %>
-              <%= form_with url: regen_pid_admin_user_path(@user), method: :patch, class: "mt-2 flex flex-col sm:flex-row gap-2" do |form| %>
+              <%= form_with url: regen_pid_admin_user_path(@user), method: :patch, class: "mt-2 flex flex-col gap-2" do |form| %>
                 <%= form.text_field :reason, id: "regen_pid_reason", required: true, maxlength: AdminActivity::REASON_MAX_LENGTH, placeholder: "Reason, no personal details",
-                      aria: { label: "Reason to regenerate the Weave ID" }, class: "field field-sm flex-1" %>
-                <%= form.submit "Regenerate", class: "btn btn-danger btn-sm",
+                      aria: { label: "Reason to regenerate the Weave ID" }, class: "field field-sm" %>
+                <%= form.submit "Regenerate", class: "btn btn-danger btn-sm self-start",
                       data: { turbo_confirm: "Give #{@user.full_name} a new Weave ID? The old ID stops working everywhere. This cannot be undone." } %>
               <% end %>
             <% end %>
