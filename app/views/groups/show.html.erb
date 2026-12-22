@@ -42,7 +42,7 @@
               </div>
               <div class="record-actions">
                 <% if policy(access_request).approve? %>
-                  <% if held_privilege && !current_user.superadmin? %>
+                  <% unless policy(@group).approve_requests? %>
                     <span class="text-sm text-ink-faint">Only a superadmin can approve this one.</span>
                   <% else %>
                     <%= button_to approve_access_request_path(access_request), method: :patch, class: "btn btn-secondary btn-sm",

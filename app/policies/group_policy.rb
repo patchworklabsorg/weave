@@ -20,6 +20,10 @@ class GroupPolicy < ApplicationPolicy
     user.superadmin? || !(record.waives_code_of_conduct || record.waives_slack || record.held_privilege)
   end
 
+  # An approved request adds a member too, but waivers don't matter here: the
+  # person asked for the app.
+  def approve_requests? = manage? && (user.superadmin? || !record.held_privilege)
+
   # The groups listed on /groups: the ones the user may see.
   class Scope < ApplicationPolicy::Scope
     def resolve

@@ -4,8 +4,8 @@
 # GroupGrant). Superadmin only, for the reason given in
 # Admin::GroupsController.
 class Admin::GroupGrantsController < Admin::BaseController
-  before_action :require_superadmin
   before_action :set_group
+  before_action { authorize @group, :manage_grants? }
 
   def create
     grantee = find_grantee
@@ -59,10 +59,6 @@ class Admin::GroupGrantsController < Admin::BaseController
 
   def grantee_label(grantee) = grantee.is_a?(Group) ? "the #{grantee.name} group" : grantee.full_name
 
-  def require_superadmin
-    return if current_user.superadmin?
-
-    redirect_to admin_groups_path, alert: "Only a superadmin can change groups."
-  end
+  def refusal(_query) = [admin_groups_path, "Only a superadmin can change groups."]
 
 end

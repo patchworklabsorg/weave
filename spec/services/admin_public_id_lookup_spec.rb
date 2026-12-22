@@ -56,15 +56,18 @@ RSpec.describe AdminPublicIdLookup do
     membership = create(:group_membership)
     call = RevokerCall.start_test(create(:application_revoker, application:), admin)
     nesting = GroupNesting.create!(child_group: create(:group), parent_group: create(:group))
-    grant = create(:group_grant)
 
     expect(find(assignment)).to have_attributes(name: "Adagio", path: routes.admin_oauth_application_path(application))
     expect(find(call)).to have_attributes(path: routes.admin_oauth_application_revoker_path(application))
     expect(find(patch_assignment)).to have_attributes(path: routes.admin_patch_path(patch_role.patch))
     expect(find(membership)).to have_attributes(path: routes.admin_group_path(membership.group))
     expect(find(nesting)).to have_attributes(path: routes.admin_group_path(nesting.parent_group))
-    expect(find(grant)).to have_attributes(path: routes.admin_group_path(grant.group))
     expect(find(create(:guardian_consent, user: member))).to have_attributes(noun: "Guardian consent", path: routes.admin_user_path(member))
+  end
+
+  it "leads from a permission to the group it is on" do
+    grant = create(:group_grant)
+    expect(find(grant)).to have_attributes(path: routes.admin_group_path(grant.group))
   end
 
   it "follows the user page rule for a user and everything on their page" do
