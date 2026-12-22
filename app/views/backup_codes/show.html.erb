@@ -1,0 +1,33 @@
+<% content_for :title, "Backup codes" %>
+
+<div class="page page-narrow space-y-6">
+  <%= page_header("Save your backup codes", lede: "Each code signs you in once if you lose your app. Weave shows them only now.") %>
+
+  <section class="card">
+    <div class="card-body space-y-6">
+      <ul class="grid grid-cols-2 gap-2 text-center" aria-label="Backup codes">
+        <% @codes.each do |code| %>
+          <li><code class="code-chip"><%= code %></code></li>
+        <% end %>
+      </ul>
+
+      <div data-controller="clipboard" data-clipboard-text-value="<%= @codes.join("\n") %>">
+        <button type="button" class="btn btn-secondary" data-action="clipboard#copy" data-clipboard-target="button">
+          <%= icon(:copy, class: "copy-idle") %><%= icon(:check, class: "copy-done", hidden: true) %>Copy all
+        </button>
+      </div>
+
+      <% if @replaces %>
+        <div class="callout callout-warning">
+          <%= icon(:triangle_alert, size: 18) %>
+          <div class="callout-body">
+            <p>These codes don't work yet. Your old codes work until you turn the new ones on.</p>
+          </div>
+        </div>
+        <%= button_to "I saved them, turn them on", backup_codes_path, method: :patch, class: "btn btn-primary" %>
+      <% else %>
+        <%= link_to "I saved them", two_factor_path, class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </section>
+</div>

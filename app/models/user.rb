@@ -111,6 +111,10 @@ class User < ApplicationRecord
   has_many :user_sessions, class_name: "User::Session", dependent: :destroy
   has_many :magic_links, class_name: "User::MagicLink", dependent: :destroy
   has_many :passkeys, class_name: "User::Passkey", dependent: :destroy
+  # Two-factor sign-in (see TwoFactor).
+  has_one :totp, class_name: "User::Totp", dependent: :destroy
+  has_many :backup_codes, class_name: "User::BackupCode", dependent: :delete_all
+  has_many :login_attempts, dependent: :delete_all
   has_many :social_profiles, dependent: :destroy
 
   # All email addresses belonging to this user. users.email stays the canonical
@@ -505,6 +509,10 @@ class User < ApplicationRecord
   def can_authenticate?
     !locked? && status.to_s == "active"
   end
+
+  # Whether an email link or a password needs a second factor to sign in (see
+  # LoginAttempt and SessionAuthenticator).
+  def two_factor_on? = User::Totp.verified.exists?(user_id: id)
 
   # The WebAuthn user handle that this user's passkeys carry. It is random so
   # that a passkey does not hold the email or the database id, and it is made

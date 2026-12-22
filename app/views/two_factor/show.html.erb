@@ -1,0 +1,63 @@
+<% content_for :title, "Two-factor sign-in" %>
+
+<div class="page page-narrow space-y-6">
+  <%= page_header("Two-factor sign-in", lede: "Ask for a code from your phone after your email link or password.") %>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title flex flex-wrap items-center gap-2">
+          Authenticator app
+          <%= @totp ? badge("On", tone: :success) : badge("Off") %>
+        </h2>
+        <p class="card-lede">
+          <% if @totp %>
+            Added <%= time_label(@totp.verified_at) %>. Weave asks for a code each time you sign in without a passkey.
+          <% else %>
+            Use an app such as 1Password, Google Authenticator or Apple Passwords. A passkey still signs you in without a code.
+          <% end %>
+        </p>
+      </div>
+    </div>
+    <div class="card-body">
+      <% if impersonating? %>
+        <p class="text-sm text-ink-faint">You can't change two-factor sign-in while impersonating a user.</p>
+      <% elsif @totp %>
+        <%= form_with url: totp_path, method: :delete, class: "space-y-4",
+              data: { turbo_confirm: "Turn off two-factor sign-in? Your backup codes stop working too." } do %>
+          <%= render "code_field", id: "turn_off_code" %>
+          <div class="form-actions">
+            <%= submit_tag "Turn off", class: "btn btn-danger" %>
+          </div>
+        <% end %>
+      <% else %>
+        <%= button_to totp_path, method: :post, class: "btn btn-primary" do %>
+          <%= icon(:smartphone) %>Set up an app
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <% if @totp %>
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Backup codes</h2>
+          <p class="card-lede">
+            You have <%= pluralize(@backup_codes_left, "backup code") %> left. Each one signs you in once if you lose your app.
+          </p>
+        </div>
+      </div>
+      <% unless impersonating? %>
+        <div class="card-body">
+          <%= form_with url: backup_codes_path, method: :post, data: { turbo: false }, class: "space-y-4" do %>
+            <%= render "code_field", id: "new_codes_code" %>
+            <div class="form-actions">
+              <%= submit_tag "Make new codes", class: "btn btn-secondary" %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+</div>

@@ -50,15 +50,18 @@ class SessionAuthenticator
 
   private
 
-  # A live user_sessions row must back the cookie: present, not signed out and
-  # not past its expiration.
+  # A live user_sessions row must back the cookie: present, not signed out, not
+  # past its expiration, and with a second factor when the user has one.
   def valid_session_record?(user)
     return false if @session.id.blank?
 
     record = user.user_sessions.find_by(session_token: @session.id.to_s)
     return false if record.nil?
 
-    record.signed_out_at.nil? && !record.expired?
+    return false if record.signed_out_at.present? || record.expired?
+
+    # A session from one factor ends when the account needs two.
+    record.second_factor_at.present? || !user.two_factor_on?
   end
 
 end

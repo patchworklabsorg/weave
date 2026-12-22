@@ -103,6 +103,12 @@ class Rack::Attack
     end
   end
 
+  # The second step of a sign-in, for each attempt. TwoFactor also counts the
+  # wrong codes of each user, whatever the attempt and the IP.
+  throttle("login_attempts/id", limit: 10, period: 1.minute) do |req|
+    req.path[/\A\/login\/attempts\/([^\/.]+)/, 1] if req.post?
+  end
+
   throttle("signups/ip", limit: 5, period: 1.hour) do |req|
     if req.path == "/signup" && req.post?
       req.ip

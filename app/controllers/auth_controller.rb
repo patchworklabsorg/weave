@@ -1,17 +1,9 @@
 # frozen_string_literal: true
 
 class AuthController < ApplicationController
-  include OauthClientRedirectOrigins
+  include CompletesLogin
   include PasskeyChallenges
 
-  # Signing in while an OAuth authorization is pending ends in a redirect chain
-  # (login → /oauth/authorize → the client's redirect_uri) when the user already
-  # granted consent. form-action applies to that whole chain, so the sign-in forms
-  # must allow the pending client's registered origins, and only those. See
-  # OauthClientRedirectOrigins.
-  content_security_policy do |policy|
-    policy.form_action(:self, *pending_oauth_client_origins)
-  end
   skip_before_action :authenticate_user!, only: [:login, :new_session, :oauth_login, :send_magic_link, :magic_link_login, :confirm_magic_link, :check_password_login, :passkey_options, :passkey_login, :logout]
   # A user with an unverified email must still be able to log out. Under
   # authenticate_user! the logout went to the email confirmation page instead.
@@ -193,7 +185,7 @@ class AuthController < ApplicationController
     # session, or an old one that was never finished. Resume the one the link
     # was asked for in (see User::MagicLink): it is the newest intent.
     session[:oauth_return_to] = link.return_to if link.return_to.present?
-    complete_login(link.user)
+    begin_login(link.user, :email)
   end
 
 
@@ -214,7 +206,7 @@ class AuthController < ApplicationController
       credential: params[:credential].to_s,
       challenge: take_passkey_challenge(:sign_in)
     )
-    complete_login(passkey.user)
+    begin_login(passkey.user, :passkey)
   rescue PasskeyAuthentication::Failure => e
     message = PASSKEY_ERRORS.fetch(e.reason)
     respond_to do |format|
@@ -285,13 +277,7 @@ class AuthController < ApplicationController
   def pending_oauth_client_origins
     link_application = User::MagicLink.for_token(params[:token])&.pending_application if action_name == "magic_link_login"
 
-    if link_application
-      redirect_origins_for(link_application)
-    elsif session[:oauth_return_to].present? && session[:oauth_client_id].present?
-      redirect_origins_for(Doorkeeper::Application.find_by(uid: session[:oauth_client_id]))
-    else
-      []
-    end
+    link_application ? redirect_origins_for(link_application) : super
   end
 
   # Returns the link, or nil after having already redirected. Callers bail on nil.
@@ -338,7 +324,7 @@ class AuthController < ApplicationController
 
     case DirectoryPasswords.sign_in(user, password)
     when :authenticated
-      complete_login(user)
+      begin_login(user, :password)
     when :not_directory
       local_password_login(user, password, email)
     when :must_change_password
@@ -355,7 +341,7 @@ class AuthController < ApplicationController
   # repeats the gate in password_login_for, with the same message.
   def local_password_login(user, password, email)
     if user.admin? && user.authenticate(password)
-      complete_login(user)
+      begin_login(user, :password)
     else
       handle_login_error(PASSWORD_ERRORS[:invalid], email)
     end
@@ -371,68 +357,6 @@ class AuthController < ApplicationController
       format.json { render json: { error: "password_change_required", redirect_to: expired_password_path }, status: :unauthorized }
     end
   end
-
-  def complete_login(user)
-    # Rotate the session id before establishing the login (session fixation),
-    # preserving any in-progress OAuth context across the reset.
-    reset_session_preserving_oauth
-    session[:user_id] = user.id
-
-    # Back the login with a user_sessions record so it can be validated (and
-    # revoked) on subsequent requests.
-    user.user_sessions.create!(
-      session_token: session.id.to_s,
-      expiration_at: user.session_duration_seconds.seconds.from_now,
-      ip: request.remote_ip,
-      last_seen_at: Time.zone.now,
-      **session_device_attributes
-    )
-
-    LinkDirectoryAccountJob.perform_later(user.id) if DirectoryPasswords.enabled? && !DirectoryPasswords.linked?(user)
-
-    destination = post_login_destination
-
-    respond_to do |format|
-      format.html { redirect_to destination, notice: "Signed in." }
-      format.json { render json: { user: UserSerializer.render(user) }, status: :ok }
-    end
-  end
-
-  # Device metadata for a new session: browser/OS parsed from the user agent,
-  # fingerprint and timezone from hidden fields the login forms fill in via JS
-  # (blank when JS didn't run — the session is still created without them).
-  def session_device_attributes
-    browser = Browser.new(request.user_agent)
-
-    {
-      device_info: browser.known? ? "#{browser.name} #{browser.version}" : request.user_agent,
-      os_info: browser.platform.unknown? ? nil : "#{browser.platform.name} #{browser.platform.version}",
-      fingerprint: params[:fingerprint].to_s.first(255).presence,
-      timezone: params[:timezone].to_s.first(64).presence
-    }
-  end
-
-  # Resume an authorize request that sent the user here to sign in, rather than
-  # dropping them on the dashboard. This matters most for magic links: signing in
-  # means leaving for an email client and coming back on a fresh request, so
-  # without this the client that started the flow waits for a callback that never
-  # arrives.
-  #
-  # The value comes out of the session and goes straight into redirect_to, so
-  # only a local /oauth/authorize path is honoured — anything else is discarded
-  # rather than turned into an open redirect.
-  #
-  # Otherwise, return to the protected page that asked for the sign-in (see
-  # ReturnAfterSignIn). Both keys are taken out, so neither one outlives this
-  # sign-in.
-  def post_login_destination
-    oauth_return_to = session.delete(:oauth_return_to).to_s
-    return_to = take_return_path
-    return oauth_return_to if oauth_return_to.start_with?("/oauth/authorize")
-
-    return_to || root_path
-  end
-
 
   def handle_login_error(message, email)
     respond_to do |format|

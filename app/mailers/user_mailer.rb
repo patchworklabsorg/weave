@@ -74,6 +74,23 @@ class UserMailer < ApplicationMailer
     )
   end
 
+  TWO_FACTOR_CHANGES = {
+    "app_added"             => { subject: "Two-factor sign-in is on", text: "An authenticator app was added to your Patchwork Labs account. From now on, Weave asks for a code when you sign in without a passkey." },
+    "app_removed"           => { subject: "Two-factor sign-in is off", text: "The authenticator app was removed from your Patchwork Labs account. An email link signs in to your account without a code again." },
+    "backup_codes_replaced" => { subject: "Your backup codes were replaced", text: "New backup codes were made for your Patchwork Labs account. The old codes no longer work." },
+    "backup_code_used"      => { subject: "A backup code was used", text: "One of the backup codes of your Patchwork Labs account was used. It can't be used again." }
+  }.freeze
+
+  # Sent on every change to two-factor sign-in (see TwoFactor), so the member
+  # finds out if someone else made it.
+  def two_factor_changed(user, change)
+    @user = user
+    @change = TWO_FACTOR_CHANGES.fetch(change)
+    @two_factor_url = two_factor_url
+
+    mail(to: @user.email, subject: env_subject(@change[:subject]))
+  end
+
   # Sent when a social profile is linked. Apps can read linked accounts (the
   # social scope), so the member finds out if someone else linked one. Takes
   # values, not the record: an unlink before the job runs must not drop the

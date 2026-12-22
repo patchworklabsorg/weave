@@ -151,6 +151,20 @@ RSpec.describe DeletionPipeline do
     expect(PaperTrail::Version.where(item_type: "User::Passkey", item_id: [kept.id, removed.id])).not_to exist
   end
 
+  it "deletes the member's authenticator app, backup codes and sign-in attempts, and the app's PaperTrail rows" do
+    add_authenticator_app(user)
+    TwoFactor.turn_off!(user)
+    add_authenticator_app(user)
+    User::BackupCode.generate_set!(user)
+    LoginAttempt.start!(user, :email).open_session!(session_token: "token", expiration_at: 1.day.from_now)
+    expect(PaperTrail::Version.where(item_type: "User::Totp").count).to eq(3)
+
+    expect(described_class.run!(request)).to be_success
+
+    [User::Totp, User::BackupCode, LoginAttempt].each { |model| expect(model.where(user_id: user.id)).not_to exist }
+    expect(PaperTrail::Version.where(item_type: "User::Totp")).not_to exist
+  end
+
   it "deletes the member's social profiles and their PaperTrail rows" do
     removed = user.social_profiles.create!(provider: "github", uid: "1", username: "old-account")
     removed.destroy!
