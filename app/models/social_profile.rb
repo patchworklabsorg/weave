@@ -5,13 +5,15 @@
 # Table name: social_profiles
 # Database name: primary
 #
-#  id         :bigint           not null, primary key
-#  provider   :string           not null
-#  uid        :string           not null
-#  username   :string           not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  user_id    :bigint           not null
+#  id                 :bigint           not null, primary key
+#  provider           :string           not null
+#  student            :boolean
+#  student_checked_at :datetime
+#  uid                :string           not null
+#  username           :string           not null
+#  created_at         :datetime         not null
+#  updated_at         :datetime         not null
+#  user_id            :bigint           not null
 #
 # Indexes
 #
@@ -26,8 +28,13 @@
 #
 # A member links one by signing in to the site through OmniAuth (see
 # SocialProfilesController), so the link proves that the account is theirs.
-# Weave keeps only the site's account id and the public handle. The access
-# token from the sign-in is not stored: Weave never acts on the account.
+# Weave keeps only the site's account id, the public handle and, for GitHub,
+# the student status. The access token from the sign-in is not stored: Weave
+# never acts on the account.
+#
+# student is true or false as GitHub Education said at student_checked_at, and
+# nil when it did not say (see GithubStudentStatus). Only a new sign-in
+# ("Refresh") checks it again.
 #
 # The uid is the site's stable account id. The handle can change on the site,
 # so linking the same account again ("Refresh") updates it. An account can be linked to
@@ -45,7 +52,8 @@ class SocialProfile < ApplicationRecord
     "github" => { name: "GitHub", icon: :github, profile_url: "https://github.com/%s", authorize_origin: "https://github.com" }
   }.freeze
 
-  has_paper_trail
+  # The history does not need the student status, and it outlives an unlink.
+  has_paper_trail skip: [:student, :student_checked_at]
 
   belongs_to :user
 
@@ -65,6 +73,17 @@ class SocialProfile < ApplicationRecord
   def self.provider_name(provider) = PROVIDERS.fetch(provider)[:name]
 
   def self.icon(provider) = PROVIDERS.fetch(provider)[:icon]
+
+  # Sets who the account is, from a sign-in on the site. A student status of nil
+  # (unknown) keeps the last known answer, but never the one of another account.
+  def assign_account(uid:, username:, student: nil)
+    assign_attributes(uid:, username:)
+    if !student.nil?
+      assign_attributes(student:, student_checked_at: Time.current)
+    elsif uid_changed?
+      assign_attributes(student: nil, student_checked_at: nil)
+    end
+  end
 
   def provider_name = self.class.provider_name(provider)
 

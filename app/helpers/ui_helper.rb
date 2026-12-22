@@ -18,6 +18,11 @@ module UiHelper
     end
   end
 
+  # Shown when the site said that a linked account belongs to a verified student.
+  def student_badge(profile)
+    badge("Student", tone: :success) if profile.student?
+  end
+
   # page_header("Users", lede: "Everyone with a Weave account.") do
   #   link_to "New user", new_admin_user_path, class: "btn btn-primary"
   # end

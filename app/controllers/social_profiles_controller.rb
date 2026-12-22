@@ -37,9 +37,13 @@ class SocialProfilesController < ApplicationController
       return
     end
 
-    # Linking again updates the handle, or replaces the account with another.
+    student = GithubStudentStatus.fetch(auth.credentials&.token) if auth.provider == "github"
+
+    # Linking again updates the handle and the student status, or replaces the
+    # account with another.
     profile = current_user.social_profiles.find_or_initialize_by(provider: auth.provider)
-    profile.update!(uid: auth.uid.to_s, username: auth.info.nickname)
+    profile.assign_account(uid: auth.uid.to_s, username: auth.info.nickname, student:)
+    profile.save!
     if profile.saved_change_to_uid?
       UserMailer.social_profile_linked(current_user, provider_name, profile.username).deliver_later
       redirect_to social_profiles_path, notice: "#{provider_name} account #{profile.username} linked."

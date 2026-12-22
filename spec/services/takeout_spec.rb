@@ -44,11 +44,14 @@ RSpec.describe Takeout do
   end
 
   it "lists the member's social profiles" do
-    profile = user.social_profiles.create!(provider: "github", uid: "583231", username: "octocat")
+    profile = user.social_profiles.create!(provider: "github", uid: "583231", username: "octocat",
+                                           student: true, student_checked_at: Time.zone.local(2026, 12, 1))
 
     data = described_class.build(user)["categories"]["account_profile"]["data"]
 
-    expected = { "provider" => "github", "id" => "583231", "username" => "octocat", "linked_at" => profile.created_at.iso8601 }
+    expected = { "provider" => "github", "id" => "583231", "username" => "octocat", "linked_at" => profile.created_at.iso8601,
+                 "student" => true, "student_checked_at" => profile.student_checked_at.iso8601
+}
     expect(data["social_profiles"]).to eq([expected])
   end
 

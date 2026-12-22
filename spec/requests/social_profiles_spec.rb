@@ -13,8 +13,11 @@ RSpec.describe "Linking social profiles", type: :request do
     OmniAuth.config.test_mode = false
   end
 
+  before { allow(GithubStudentStatus).to receive(:fetch).and_return(nil) }
+
   def mock_github(uid: "583231", nickname: "octocat")
-    OmniAuth.config.mock_auth[:github] = OmniAuth::AuthHash.new(provider: "github", uid: uid, info: { nickname: nickname })
+    OmniAuth.config.mock_auth[:github] = OmniAuth::AuthHash.new(provider: "github", uid: uid, info: { nickname: nickname },
+                                                                credentials: { token: "gh-token" })
   end
 
   # The request phase, then the callback that OmniAuth's test mode redirects to.
@@ -79,6 +82,24 @@ RSpec.describe "Linking social profiles", type: :request do
         .to have_enqueued_mail(UserMailer, :social_profile_linked)
 
       expect(user.social_profiles.sole).to have_attributes(uid: "999", username: "other-account")
+    end
+
+    it "saves the student status that GitHub gives for the sign-in token" do
+      allow(GithubStudentStatus).to receive(:fetch).with("gh-token").and_return(true)
+
+      link_github
+
+      expect(user.social_profiles.sole).to have_attributes(student: true, student_checked_at: be_present)
+      get social_profiles_path
+      expect(Nokogiri::HTML(response.body).css(".record .badge").map(&:text)).to eq(["Student"])
+    end
+
+    it "links the account without a student status when GitHub does not say" do
+      link_github
+
+      expect(user.social_profiles.sole).to have_attributes(student: nil, student_checked_at: nil)
+      get social_profiles_path
+      expect(Nokogiri::HTML(response.body).css(".record .badge")).to be_empty
     end
 
     it "still emails the user when the account is unlinked before the email job runs" do
