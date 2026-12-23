@@ -13,19 +13,20 @@
 module AccountMerges
   # Columns that point at the account and only need the survivor's id.
   REPOINT = {
-    "Ahoy::Visit"          => %w[user_id],
-    "Ahoy::Event"          => %w[user_id],
-    "BreakGlassRecord"     => %w[user_id],
-    "BreakGlassNotice"     => %w[recipient_id],
-    "DeletionRequest"      => %w[user_id],
-    "GrantDisbursement"    => %w[user_id],
-    "Group"                => %w[created_by_id],
-    "Group::Membership"    => %w[added_by_id],
-    "GuardianConsent"      => %w[user_id],
-    "Impersonation"        => %w[user_id],
-    "ProgramParticipation" => %w[user_id],
-    "SensitiveDataAccess"  => %w[user_id],
-    "ThreadCount::Entry"   => %w[user_id author_id]
+    "Ahoy::Visit"              => %w[user_id],
+    "Ahoy::Event"              => %w[user_id],
+    "BreakGlassRecord"         => %w[user_id],
+    "BreakGlassNotice"         => %w[recipient_id],
+    "DeletionRequest"          => %w[user_id],
+    "DeveloperAppCollaborator" => %w[invited_by_id],
+    "GrantDisbursement"        => %w[user_id],
+    "Group"                    => %w[created_by_id],
+    "Group::Membership"        => %w[added_by_id],
+    "GuardianConsent"          => %w[user_id],
+    "Impersonation"            => %w[user_id],
+    "ProgramParticipation"     => %w[user_id],
+    "SensitiveDataAccess"      => %w[user_id],
+    "ThreadCount::Entry"       => %w[user_id author_id]
   }.freeze
 
   # Rows of which an account has one per key. The survivor's row wins, and the
@@ -42,7 +43,7 @@ module AccountMerges
   }.freeze
 
   # Empty fields of the survivor that take the duplicate's value.
-  FILLED_FIELDS = %w[birthday phone_number pronouns].freeze
+  FILLED_FIELDS = %w[birthday phone_number pronouns developer_mode].freeze
 
   # Activity rows. There can be thousands, so the audit record only counts them.
   COUNTED_ONLY = %w[Ahoy::Visit Ahoy::Event Ahoy::Message].freeze
@@ -256,6 +257,7 @@ module AccountMerges
       moved["EmailAddress"] = move_emails!(survivor, merged)
       moved["Group::Membership"] = move_memberships!(survivor, merged, by)
       moved["AccessRequest"] = move_access_requests!(survivor, merged)
+      moved.merge!(move_developer_apps!(survivor, merged))
       # An expired row of the survivor holds the unique slot until its job runs.
       GroupGrant.expired.where(grantee: survivor).find_each(&:destroy!)
       UNIQUE.each { |name, rule| moved[name] = move_unless_taken!(name.constantize, survivor, merged, **rule) }
@@ -316,6 +318,20 @@ module AccountMerges
       waiting = AccessRequest.where(user_id: survivor.id, status: "pending").select(:application_id)
       requests = AccessRequest.where(user_id: merged.id)
       repoint_rows!(requests.where.not(status: "pending").or(requests.where.not(application_id: waiting)), user_id: survivor.id)
+    end
+
+    # The apps the member made, and the apps they help to manage (DeveloperApps).
+    # This must run before the account goes: its delete gives each app to a
+    # collaborator, or deletes the app.
+    def move_developer_apps!(survivor, merged)
+      owned = repoint_rows!(Doorkeeper::Application.where(owner_id: merged.id), owner_id: survivor.id)
+      # The owner of an app is not also its collaborator.
+      DeveloperAppCollaborator.accepted.where(application_id: owned, user_id: survivor.id).find_each(&:destroy!)
+
+      managed = survivor.developer_apps.ids + survivor.developer_app_collaborations.accepted.pluck(:application_id)
+      rows = DeveloperAppCollaborator.where(user_id: merged.id)
+      joined = repoint_rows!(rows.where.not(status: "accepted").or(rows.where.not(application_id: managed)), user_id: survivor.id)
+      { "Doorkeeper::Application.owner_id" => owned, "DeveloperAppCollaborator" => joined }
     end
 
     def move_unless_taken!(model, survivor, merged, owner:, key:)

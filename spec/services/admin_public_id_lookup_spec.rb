@@ -75,6 +75,11 @@ RSpec.describe AdminPublicIdLookup do
     expect(find(AppOwner.create!(application:, user: member))).to have_attributes(path: routes.admin_oauth_application_path(application))
   end
 
+  it "leads from an app collaborator to the app" do
+    collaborator = create(:developer_app_collaborator)
+    expect(find(collaborator)).to have_attributes(path: routes.admin_oauth_application_path(collaborator.application))
+  end
+
   it "follows the user page rule for a user and everything on their page" do
     peer = create(:user, :admin, :verified)
     impersonation = Impersonation.create!(admin: create(:user, :owner), user: peer, started_at: Time.current)

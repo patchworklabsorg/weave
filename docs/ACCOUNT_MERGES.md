@@ -35,6 +35,7 @@ Services get a `user.merged` webhook with `id` and `previous_id` (see [WEBHOOKS.
 | Unconfirmed emails | Deleted |
 | Manual groups | Move with their expiry. If both are members, the row of the account that stays wins |
 | App access, app roles, patch roles, permissions on groups, app ownership, addresses, social profiles, funder consents | Move when the account that stays has none for the same app, role, group, type, provider or funder |
+| Developer apps | The account that stays becomes the owner. Collaborations move, except on an app that it manages already. Open invitations to a confirmed email stay open. Developer mode goes on if the duplicate had it on |
 | Grants, participation, Thread Count, guardian consents, activity, email log, address reads, sensitive data accesses, admin edits, impersonation log | Move |
 | Demographic answers | Move sealed, or are withdrawn when the account that stays has answers |
 | Birthday, phone number, pronouns | Fill an empty field only |

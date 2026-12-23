@@ -58,6 +58,14 @@ RSpec.describe DeveloperAppActivity, :versioning do
                                           ])
   end
 
+  it "names the account that stays for what a merged account did" do
+    app = as(member) { DeveloperApps.create(owner: member, attributes: { name: "Kite", redirect_uri: "https://a.example.com", scopes: %w[openid] }) }
+    merge = create(:account_merge, :confirmed, survivor: owner, merged_user: member, requested_by: admin)
+    expect(AccountMerges.complete(merge, by: admin)).to be_success
+
+    expect(log(app.reload)).to eq(["Ada Owner made the app"])
+  end
+
   it "shows only the address of a person who declined and was never a collaborator" do
     app = create(:developer_app, owner:)
     invitation = DeveloperAppInvitations.invite!(app, email: member.email, by: owner)

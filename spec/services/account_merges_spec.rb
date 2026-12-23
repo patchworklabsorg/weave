@@ -22,7 +22,8 @@ RSpec.describe AccountMerges do
     # - staff actions, which a merged account can't have (see blockers)
     def handled_in_code
       %w[access_requests.user_id access_requests.decided_by_id account_merges.survivor_id demographic_records.user_id
-         email_addresses.user_id group_memberships.user_id knots.user_id users.manager_id]
+         developer_app_collaborators.user_id email_addresses.user_id group_memberships.user_id knots.user_id
+         oauth_applications.owner_id users.manager_id]
     end
 
     def goes_with_the_account
@@ -124,6 +125,54 @@ RSpec.describe AccountMerges do
       complete!
 
       expect(application.app_owners.sole.user).to eq(survivor)
+    end
+
+    it "moves the developer apps of the duplicate, not to a collaborator, and turns on developer mode" do
+      merged.update!(developer_mode: true)
+      alone, shared = create_list(:developer_app, 2, owner: merged)
+      collaborator = create(:developer_app_collaborator, :accepted, application: shared)
+
+      complete!
+
+      expect([alone, shared].map { |app| app.reload.owner }).to all(eq(survivor))
+      expect(collaborator.reload).to have_attributes(status: "accepted", invited_by: survivor)
+      expect(survivor.reload.developer_mode).to be(true)
+      expect(merge.reload.summary["moved_ids"]).to include("Doorkeeper::Application.owner_id" => contain_exactly(alone.id, shared.id))
+    end
+
+    it "never leaves the survivor as both the owner and a collaborator of an app" do
+      owned_by_merged = create(:developer_app, owner: merged)
+      owned_by_survivor = create(:developer_app, owner: survivor)
+      create(:developer_app_collaborator, :accepted, application: owned_by_merged, user: survivor)
+      create(:developer_app_collaborator, :accepted, application: owned_by_survivor, user: merged)
+
+      complete!
+
+      expect([owned_by_merged, owned_by_survivor].map { |app| app.reload.owner }).to all(eq(survivor))
+      expect(DeveloperAppCollaborator.count).to eq(0)
+    end
+
+    it "moves collaborations, except on an app that the survivor helps to manage already" do
+      moving = create(:developer_app_collaborator, :accepted, user: merged)
+      left = create(:developer_app_collaborator, :accepted, user: merged, status: "removed")
+      kept = create(:developer_app_collaborator, :accepted, user: survivor)
+      extra = create(:developer_app_collaborator, :accepted, application: kept.application, user: merged)
+
+      complete!
+
+      expect([moving, left, kept].map { |row| row.reload.user }).to all(eq(survivor))
+      expect(DeveloperAppCollaborator.exists?(extra.id)).to be(false)
+    end
+
+    it "keeps an open invitation to an address that moves, and drops one to an address nobody confirmed" do
+      merged.email_addresses.create!(email: "unproven@example.com")
+      kept = create(:developer_app_collaborator, email: "old@example.com")
+      dropped = create(:developer_app_collaborator, email: "unproven@example.com")
+
+      complete!
+
+      expect(DeveloperAppCollaborator.pending_for(survivor.reload)).to eq([kept])
+      expect(DeveloperAppCollaborator.exists?(dropped.id)).to be(false)
     end
 
     it "moves permissions on groups, also over an expired one of the survivor" do

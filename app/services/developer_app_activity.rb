@@ -49,7 +49,12 @@ class DeveloperAppActivity
   def names_of(people)
     accepted = PaperTrail::Version.where(item_type: "DeveloperAppCollaborator", item_id: people.keys, event: "accept").distinct.pluck(:whodunnit)
     ids = [@application.owner_id, *people.values.map(&:user_id), *accepted].compact.map(&:to_i).uniq
-    User.where(id: ids).to_h { |user| [user.id.to_s, user.full_name] }
+    names = User.where(id: ids).to_h { |user| [user.id.to_s, user.full_name] }
+    # A version keeps the id of an account that was merged into another one.
+    AccountMerge.completed.where(survivor_id: ids).pluck(:merged_user_id, :survivor_id).each do |merged_id, survivor_id|
+      names[merged_id.to_s] = names[survivor_id.to_s]
+    end
+    names
   end
 
   # A person who declined is known to the owner by the address only.
