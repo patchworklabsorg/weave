@@ -1,0 +1,373 @@
+/* Needle: the Patchwork command bar.
+ *
+ * Every value here comes from a token. The token names are the same in every
+ * Patchwork app and each app sets its own values (internal-docs design/tokens.md),
+ * so this file is dropped in as it is and the bar comes out wearing the app it
+ * is in.
+ *
+ * Two tokens belong to the bar. An app sets them once, next to its own tokens,
+ * to its lead patch:
+ *
+ *   --cmdk-accent        the lead patch         (Weave: var(--color-grape))
+ *   --cmdk-accent-soft   its soft companion    (Weave: var(--color-grape-soft))
+ *
+ * Without them the bar falls back to ink, which is correct but plain. The
+ * fallback is deliberate: a new app renders a usable bar before it has picked
+ * a lead patch, and never borrows Weave's grape by accident.
+ */
+
+pw-command-bar {
+  display: contents;
+}
+
+/* Fail open. If the script never loads, the dialog stays closed and the page
+ * is untouched; nothing is hidden waiting for an upgrade that may not come. */
+
+.cmdk {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: min(32rem, calc(100dvh - 4rem));
+  margin: 10vh auto auto;
+  padding: 0;
+  border: 1px dashed var(--color-seam);
+  border-radius: var(--radius-card);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-overlay);
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cmdk[open] {
+  display: flex;
+  animation: cmdk-in var(--duration-base) var(--ease-out);
+}
+
+@keyframes cmdk-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmdk[open] {
+    animation: none;
+  }
+}
+
+.cmdk::backdrop {
+  background-color: light-dark(rgb(42 32 80 / 0.35), rgb(0 0 0 / 0.6));
+  backdrop-filter: blur(2px);
+  /* ::backdrop is not a scroll container, so it would ignore overscroll-behavior
+   * without this. Both rules together stop a scroll over the bar reaching the
+   * page behind it. */
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.cmdk:modal {
+  overscroll-behavior: contain;
+}
+
+.cmdk-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.cmdk-input-row > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--color-ink-faint);
+  flex: none;
+}
+
+.cmdk-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--color-ink);
+}
+
+.cmdk-input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.cmdk-input::placeholder {
+  color: var(--color-ink-faint);
+}
+
+.cmdk-list {
+  overflow-y: auto;
+  padding: 0.5rem;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-seam) transparent;
+}
+
+/* ── Each app is a patch ────────────────────────────────────────────────
+ *
+ * The registry gives every app one hue, by token name, and the bar sets it on
+ * the section and on any row that opens that app as --cmdk-patch. It is the
+ * one thing the bar draws that the apps do not: which cloth a row is cut
+ * from. Everything it carries is also written in words, so the colour is
+ * never the only way to know.
+ */
+
+.cmdk-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.625rem 0.625rem 0.3125rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-faint);
+}
+
+/* A small square of the app's cloth, with a stitch around it. */
+.cmdk-patch {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background-color: var(--cmdk-patch, var(--color-ink-faint));
+  box-shadow: 0 0 0 1px light-dark(rgb(255 255 255 / 0.7), rgb(0 0 0 / 0.5)),
+              0 0 0 2px var(--cmdk-patch, var(--color-ink-faint));
+  opacity: 0.9;
+}
+
+/* The groups need air between them, or four apps read as one long list. */
+.cmdk-section + .cmdk-section {
+  margin-top: 0.125rem;
+}
+
+/* A row is a <button>, so it carries the browser's own border, background and
+ * font unless they are cleared. Weave and the other Rails apps get that from
+ * Tailwind's preflight; Krater has no preflight, so the bar clears it itself
+ * and looks the same in both. */
+.cmdk-item {
+  appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius-control);
+  text-align: left;
+  font-size: 0.875rem;
+  color: var(--color-ink);
+  cursor: pointer;
+  scroll-margin: 0.5rem;
+}
+
+/* The row is chosen with the arrow keys, not the Tab key, so the browser's own
+ * focus ring would be a second, competing highlight. The selected state is the
+ * one marker, and it is also what aria-activedescendant points at. */
+.cmdk-item:focus-visible {
+  outline: 2px solid var(--cmdk-accent, var(--color-ink));
+  outline-offset: -2px;
+}
+
+.cmdk-item > svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--color-ink-faint);
+}
+
+.cmdk-item[aria-selected="true"] {
+  background-color: var(--cmdk-accent-soft, var(--color-panel));
+}
+
+/* A selected row of this app uses the app's lead patch; a selected row that
+ * opens somewhere else keeps the neutral fill, so the two never look alike. */
+.cmdk-item--peer[aria-selected="true"] {
+  background-color: var(--color-panel);
+}
+
+.cmdk-item[aria-selected="true"] > svg {
+  color: var(--cmdk-accent, var(--color-ink-soft));
+}
+
+.cmdk-item-label {
+  flex: 1 1 auto;
+  min-width: 4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The hint is the machine detail; the label is the person's name. On a narrow
+ * screen the hint must give way first. Without min-width and a shrink factor
+ * the nowrap hint keeps its full width and squeezes the label to nothing, so
+ * the row shows an id and no name. */
+.cmdk-item-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.75rem;
+  color: var(--color-ink-faint);
+  white-space: nowrap;
+}
+
+/* Under about 30rem there is not room for both. The label and the "opens X"
+ * mark matter more than the id, so the hint goes. */
+@media (max-width: 30rem) {
+  .cmdk-item-hint {
+    display: none;
+  }
+}
+
+/* ── A row that leaves this app ─────────────────────────────────────────
+ *
+ * A peer row opens another app in a new tab, which is a bigger thing than
+ * moving inside the app you are in. It says so in words, not by color alone:
+ * a seam line on the leading edge, and the app's name at the end of the row.
+ */
+
+/* A row that leaves this app carries a thread of the app it opens, down its
+ * leading edge. Dashed, because in this house a dashed line is a seam, and
+ * crossing from one app to another is the seam. */
+/* A row that leaves this app carries a short dashed thread down its leading
+ * edge, in the colour of the app it opens. A left border would follow the
+ * row's rounded corners and read as a broken arc, so the thread is drawn as
+ * its own straight line inside the row. */
+.cmdk-item--peer {
+  position: relative;
+}
+
+.cmdk-item--peer::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.3125rem;
+  inset-inline-start: 0.1875rem;
+  width: 2px;
+  border-radius: 1px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--cmdk-patch, var(--color-ink-faint)) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+/* "opens Weave", not "opens weave": the app's name is a proper noun, and the
+ * section heading above it already says Weave. */
+.cmdk-item-away {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  flex: none;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-ink-faint);
+  white-space: nowrap;
+}
+
+/* The arrow is the quick read and the words are the proof, so the arrow sits
+ * in the app's own colour and the words stay quiet. */
+.cmdk-item-arrow {
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: var(--cmdk-patch, var(--color-ink-faint));
+}
+
+.cmdk-item--peer[aria-selected="true"] .cmdk-item-away {
+  color: var(--color-ink-soft);
+}
+
+/* An app that did not answer, or one still being asked. Not a button: there
+ * is nothing to click. */
+.cmdk-note {
+  padding: 0.5rem 0.625rem;
+  font-size: 0.75rem;
+  color: var(--color-ink-faint);
+}
+
+.cmdk-note--searching {
+  color: var(--color-ink-faint);
+}
+
+.cmdk-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-ink-faint);
+}
+
+.cmdk-foot {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--color-hairline);
+  background-color: var(--color-panel);
+  font-size: 0.75rem;
+  color: var(--color-ink-faint);
+}
+
+.cmdk-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* ── The trigger in a top bar ───────────────────────────────────────────── */
+
+.cmdk-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px dashed var(--color-seam);
+  border-radius: var(--radius-control);
+  background-color: var(--color-paper);
+  color: var(--color-ink-faint);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.cmdk-trigger:hover {
+  border-color: var(--color-seam);
+  color: var(--color-ink-soft);
+}
+
+.cmdk-trigger svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* The trigger keeps a name at every width. Hiding both the label and the key
+ * hint leaves an empty dashed box, which says nothing to anybody and has no
+ * accessible name at all unless the app remembered an aria-label.
+ * The app should still put aria-label="Search or jump to a page" on it. */
+.cmdk-trigger-label {
+  display: inline;
+  flex: 1;
+  text-align: left;
+  padding-right: 0.5rem;
+}
+
+.cmdk-trigger .kbd {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .cmdk-trigger .kbd {
+    display: inline-flex;
+  }
+}

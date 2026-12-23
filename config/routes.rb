@@ -661,6 +661,11 @@ Rails.application.routes.draw do
   # Legacy location -> canonical RFC 9116 location
   get "/security.txt", to: redirect("/.well-known/security.txt", status: 301)
 
+  # A pasted public id, from any Patchwork app's command bar. The prefix says
+  # the id is Weave's; this route decides whether it names a page this person
+  # may open. See PublicIdsController.
+  get "/id/:public_id", to: "public_ids#show", as: :public_id, constraints: { public_id: /[^\/]+/ }
+
   # User registration
   get "/signup", to: "users#new", as: :signup
   post "/signup", to: "users#create"
@@ -927,14 +932,24 @@ Rails.application.routes.draw do
     end
   end
 
+  # Live results for the ⌘K command bar: for this app's bar, and for the bar
+  # in every other Patchwork app, which fetches it cross-origin as whoever is
+  # signed in.
+  #
+  # Deliberately OUTSIDE `constraints AdminConstraint.new`. When that
+  # constraint fails the request falls through to `get "admin/*path", to:
+  # redirect("/login")`, a 301 at the router, before any controller runs.
+  # Cross-origin a redirect is opaque: the bar cannot read where it went, so
+  # it cannot tell "sign in here" from "you may not" and reports that Weave
+  # did not answer. Admin::SearchController authenticates and asks the policy
+  # itself, and answers 401 or an empty list. See CommandBarEndpoint.
+  get "/admin/search", to: "admin/search#index", as: :admin_search, defaults: { format: :json }
+
   # Admin namespace with constraint
   constraints AdminConstraint.new do
     namespace :admin do
       # Admin dashboard is the root of the admin namespace
       root to: "dashboard#index"
-
-      # Live results for the ⌘K command bar
-      get :search, to: "search#index", defaults: { format: :json }
 
       # What admins did to user accounts, and why (see AdminActivity)
       resource :audit_log, only: [:show]
