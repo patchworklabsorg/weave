@@ -44,6 +44,9 @@
 # Ignore CI service files.
 /.github
 
+# The files for Anthropic's OSS Scanner, which builds its own image.
+/.oss-scanner
+
 # Ignore Kamal files.
 /config/deploy*.yml
 /.kamal
