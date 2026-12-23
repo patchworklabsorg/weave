@@ -43,6 +43,7 @@ class AdminPublicIdLookup
     "aras"    => ["ApplicationRoleAssignment", "App role assignment", :application, ->(assignment) { assignment.role&.application }],
     "aag"     => ["ApplicationAccessGrant", "App access grant", :application, :application],
     "aown"    => ["AppOwner", "App owner", :application, :application],
+    "dcol"    => ["DeveloperAppCollaborator", "App collaborator", :application, :application],
     "areq"    => ["AccessRequest", "Access request", :application, :application],
     "rvkcall" => ["RevokerCall", "Session revoker call", :session_revoker, :revoker],
     "ptch"    => ["Patch", "Patch", :patch, :itself],

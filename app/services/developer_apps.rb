@@ -84,8 +84,10 @@ module DeveloperApps
         application.update_columns(owner_id: heir.user_id) # rubocop:disable Rails/SkipsModelValidations
         heir.destroy!
       end
-      # An open invitation holds the address and no account id.
-      DeveloperAppCollaborator.where(user_id: nil, email: [user.email, *user.email_addresses.pluck(:email)]).find_each(&:destroy!)
+      # An open invitation holds the address and no account id. In a merge, an
+      # address that moved to the account that stays keeps its invitations.
+      addresses = [user.email, *user.email_addresses.pluck(:email)] - (user.merged_into&.email_addresses&.pluck(:email) || [])
+      DeveloperAppCollaborator.where(user_id: nil, email: addresses).find_each(&:destroy!)
     end
 
     private
