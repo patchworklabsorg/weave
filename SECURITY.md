@@ -23,6 +23,9 @@ In scope:
 
 - Authentication and sessions: magic links, passwords, impersonation, session revocation.
 - OAuth 2.0 and OpenID Connect: `/oauth/*` endpoints, tokens, consent, redirect URI checks.
+- SAML 2.0: `/saml/*` endpoints, signed responses, the check of the ACS URL.
+- Identity verification: ID and residency documents, the digital ID check, verification results.
+- Key custody and break-glass: access to stored ID images, the approvals of the key holders, the access records.
 - Authorization in the admin panel and in the engines under `/admin`.
 - Webhook endpoints, for example `/webhooks/slack/*`.
 - The API under `/api`.
