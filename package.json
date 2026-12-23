@@ -3,6 +3,7 @@
   "private": true,
   "version": "3.0.1",
   "description": "Patchwork Labs IDP",
+  "license": "AGPL-3.0-only",
   "maintainers": [
     {
       "name": "Jasper Mayone",
