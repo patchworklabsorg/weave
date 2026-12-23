@@ -113,4 +113,6 @@ audited via Console1984 / Audits1984. Continuous scanning runs Brakeman in CI.
 
 ## License
 
-Copyright © 2026 Patchwork Labs. See [LICENSE.md](LICENSE.md).
+Copyright © 2025-2026 Patchwork Labs Inc.
+
+Weave is free software under the [GNU Affero General Public License, version 3 only](LICENSE.md) (`AGPL-3.0-only`). If you run a modified version as a network service, you must offer its source code to the people who use it.
