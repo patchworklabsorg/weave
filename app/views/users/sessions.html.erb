@@ -51,7 +51,7 @@
     <div class="card-header">
       <div>
         <h2 class="card-title">Session details</h2>
-        <p class="card-lede">If you don't recognize an ended session, mark it as not yours. This marks all ended sessions of that device, and we email you if it signs in again.</p>
+        <p class="card-lede">If you don't recognize an ended session, mark it as not yours and revoke any active session of the same device. We then email you if that device signs in again.</p>
       </div>
     </div>
     <% if @sessions.any? %>
@@ -116,7 +116,7 @@
                     <%= button_to "Not mine", session_path(session), method: :delete,
                           class: "btn btn-secondary btn-sm",
                           "aria-label": "Mark this #{session.device_info || "unknown device"} session as not mine",
-                          data: { turbo_confirm: "Are you sure you want to mark this session as not yours?" } %>
+                          data: { turbo_confirm: "Are you sure? This marks this session, and the other ended sessions from the same device, as not yours." } %>
                   <% end %>
                 </td>
               </tr>
