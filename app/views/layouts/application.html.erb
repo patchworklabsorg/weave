@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <title><%= [content_for(:title), "Weave"].compact_blank.join(" · ") %></title>
+    <title><%= safe_join([content_for(:title), "Weave"].compact_blank, " · ") %></title>
     <link rel="canonical" href="<%= Weave.url %>/">
     <%= render "shared/head" %>
     <%# Turbo keeps its own snapshot of a visited page and shows it on Back

@@ -92,6 +92,29 @@ RSpec.describe "UI audit fixes", type: :request do
     end
   end
 
+  # content_for hands the layout a title that is escaped already. A second
+  # escape shows "it&#39;s" in the browser tab.
+  describe "special characters in a page title" do
+    it "are escaped once in the focus layout" do
+      sign_in_via_magic_link(member)
+
+      get step_up_path(action_type: :add_passkey, return_to: passkeys_path)
+
+      expect(response.body).to include("<title>Confirm it&#39;s you · Weave</title>")
+    end
+
+    it "are escaped once in the member and admin layouts" do
+      group = create(:group, name: "R&D <Labs>")
+      sign_in_via_magic_link(owner)
+
+      get group_path(group)
+      expect(response.body).to include("<title>R&amp;D &lt;Labs&gt; · Weave</title>")
+
+      get admin_group_path(group)
+      expect(response.body).to include("<title>R&amp;D &lt;Labs&gt; · Admin · Weave</title>")
+    end
+  end
+
   describe "the fallback sign-in form" do
     it "submits without scripts" do
       post login_path, params: { user: { email: "nobody@example.com", password: "x" } },
