@@ -6,12 +6,10 @@
 #
 # The app gets a field only when its scopes list a scope that gives it (see
 # `directory:` in lib/oauth_scope.rb). A field that it may not have is left out,
-# not null. While the directory_field_scopes flag is off, only the fields in
-# ALWAYS_SCOPED follow that rule.
+# not null. While the directory_field_scopes flag is off, every app gets all of
+# FIELDS. The age group and the patch roles always need their scope.
 class DirectoryUserSerializer
   FLAG = :directory_field_scopes
-
-  ALWAYS_SCOPED = %i[age_band patches].freeze
 
   FIELDS = {
     sub: ->(user, _application) { user.p_id },
@@ -47,25 +45,12 @@ class DirectoryUserSerializer
     us_residency_checked_on: ->(user, _application) { user.us_residency_checked_on&.iso8601 },
     # The member saved demographics answers. Never the answers themselves.
     # Krater asks for it before a member's first grant application.
-    demographics_answered: ->(user, _application) { DemographicsVault.answered?(user) },
-    # Left out, not null, when the birthday is not known.
-    age_band: ->(user, _application) { user.age_band },
-    # Quilt checks a person's patch roles again before an action (see
-    # PatchRoles).
-    patches: ->(user, _application) { PatchRoles.for(user) }
+    demographics_answered: ->(user, _application) { DemographicsVault.answered?(user) }
   }.freeze
 
   # The fields that the flag takes away from an app with its current scopes.
   # `rake oauth:directory_fields` prints them.
-  def self.fields_lost(application)
-    scopes = application.scopes.to_a
-    allowed_fields(scopes, limited: false) - allowed_fields(scopes, limited: true)
-  end
-
-  def self.allowed_fields(scopes, limited:)
-    scoped = OauthScope.directory_fields(scopes)
-    limited ? scoped : FIELDS.keys - (ALWAYS_SCOPED - scoped)
-  end
+  def self.fields_lost(application) = FIELDS.keys - OauthScope.directory_fields(application.scopes.to_a)
 
   def initialize(user, application)
     @user = user
@@ -73,10 +58,26 @@ class DirectoryUserSerializer
   end
 
   def as_json(*)
-    fields = self.class.allowed_fields(@application.scopes.to_a, limited: Flipper.enabled?(FLAG))
-    json = FIELDS.slice(*fields).transform_values { |value| value.call(@user, @application) }
-    json.delete(:age_band) if json[:age_band].nil?
-    json
+    fields = Flipper.enabled?(FLAG) ? FIELDS.slice(*OauthScope.directory_fields(@application.scopes.to_a)) : FIELDS
+    fields.transform_values { |value| value.call(@user, @application) }.merge(age_fields).merge(patch_fields)
+  end
+
+  private
+
+  # Only for an app allowed the age scope, like the age_band claim. The key is
+  # left out, not null, when the birthday is not known.
+  def age_fields
+    return {} unless @application.scopes.exists?("age")
+
+    { age_band: @user.age_band }.compact
+  end
+
+  # Only for an app allowed the patches scope, like the patches claim. Quilt
+  # checks a person's patch roles again before an action (see PatchRoles).
+  def patch_fields
+    return {} unless @application.scopes.exists?("patches")
+
+    { patches: PatchRoles.for(@user) }
   end
 
 end

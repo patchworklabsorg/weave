@@ -38,7 +38,7 @@ RSpec.describe OauthScope do
   end
 
   it "gives every field of the directory API to a scope" do
-    expect(described_class::ALL.flat_map(&:directory_fields).uniq).to match_array(DirectoryUserSerializer::FIELDS.keys)
+    expect(described_class::ALL.flat_map(&:directory_fields).uniq).to match_array(DirectoryUserSerializer::FIELDS.keys + %i[age_band patches])
   end
 
   it "gives no directory field for a scope it does not know" do
