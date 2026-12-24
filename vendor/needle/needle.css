@@ -6,14 +6,15 @@
  * is in.
  *
  * Two tokens belong to the bar. An app sets them once, next to its own tokens,
- * to its lead patch:
+ * to its own accent, the one its buttons and links use (not the hue the registry
+ * gives the app, which is the label a peer puts on its section):
  *
- *   --cmdk-accent        the lead patch         (Weave: var(--color-grape))
+ *   --cmdk-accent        the app's own accent   (Weave: var(--color-grape))
  *   --cmdk-accent-soft   its soft companion    (Weave: var(--color-grape-soft))
  *
  * Without them the bar falls back to ink, which is correct but plain. The
  * fallback is deliberate: a new app renders a usable bar before it has picked
- * a lead patch, and never borrows Weave's grape by accident.
+ * an accent, and never borrows Weave's grape by accident.
  */
 
 pw-command-bar {
@@ -191,7 +192,7 @@ pw-command-bar {
   background-color: var(--cmdk-accent-soft, var(--color-panel));
 }
 
-/* A selected row of this app uses the app's lead patch; a selected row that
+/* A selected row of this app uses the app's own accent; a selected row that
  * opens somewhere else keeps the neutral fill, so the two never look alike. */
 .cmdk-item--peer[aria-selected="true"] {
   background-color: var(--color-panel);

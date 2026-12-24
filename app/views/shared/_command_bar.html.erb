@@ -31,7 +31,10 @@
   ].compact
   searchable = admin_policy(:page).search?
 %>
+<%# `person` is who the bar keeps recent picks for: a digest of the p_id, so the
+    next person to sign in at this browser reads none of the last one's rows. %>
 <pw-command-bar app-name="Weave" app-hue="grape"
+                person="<%= CommandBar.person_key(current_user&.p_id) %>"
                 <%= "local-search=#{admin_search_path(format: :json).inspect}".html_safe if searchable %>>
   <%# Which apps this bar may ask, and which origins a result may point at.
       Written by the server for the environment it is running in, so the

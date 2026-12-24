@@ -10,6 +10,24 @@
 // bin/check-vendored-needle fails the build if it was edited in place.
 import "../../vendor/needle/needle.js"
 
+// Signing out by the top bar's button, not through the bar's own row. The bar
+// drops the recent picks for its own row; every other way out has to say so, or
+// the next person at this browser opens the bar and reads the last one's rows
+// (needle docs/PROTOCOL.md, "The element").
+document.addEventListener("submit", (event) => {
+  const form = event.target
+  if (!(form instanceof HTMLFormElement)) return
+  if (new URL(form.action, window.location.href).pathname !== logoutPath()) return
+  document.querySelector("pw-command-bar")?.forgetRecent?.()
+})
+
+// The one the hidden form in the bar's own markup posts to, so this file holds
+// no path of its own.
+function logoutPath() {
+  const form = document.querySelector("[data-command-bar-signout]")
+  return form ? new URL(form.action, window.location.href).pathname : "/logout"
+}
+
 document.addEventListener("command-bar:command", (event) => {
   switch (event.detail.command) {
     case "theme":

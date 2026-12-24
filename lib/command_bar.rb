@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "digest"
 require "json"
 
 # The Patchwork app registry, for the shared command bar (needle).
@@ -80,8 +81,34 @@ module CommandBar
   # What the page embeds. A key starting with "$" is a note to whoever reads
   # the registry, not a field: dropped here, because the browser has no use for
   # it and it is the only part of the file written in prose.
+  #
+  # Weave's own entry also loses its "search", and keeps everything else. The
+  # bar asks this app through local-search and calls an entry a peer when its
+  # origin is not window.location.origin, so an entry with a "search" becomes a
+  # peer of Weave itself whenever the page is served anywhere other than the
+  # registry's origin: 127.0.0.1 for localhost, a tunnel, a preview host. The
+  # bar would then ask Weave over an origin that connect-src does not hold,
+  # list Weave twice and say one of them did not answer. The strip is here and
+  # never in apps.json: that "search" is how every other app's bar reaches this
+  # one (needle docs/PROTOCOL.md, "The element").
   def self.to_json_for_page(environment = self.environment)
-    trimmed = apps(environment).map { |app| app.reject { |key, _| key.start_with?("$") } }
+    trimmed = apps(environment).map do |app|
+      row = app.reject { |key, _| key.start_with?("$") }
+      app["key"] == KEY ? row.except("search") : row
+    end
     { "apps" => trimmed }.to_json
+  end
+
+  # What the bar keeps the recent picks under: stable for this person in this
+  # app, and nothing anywhere else. The picks carry each row's label and hint (a
+  # group's name, and from a peer a member's email and public id), so the next
+  # person to sign in at this browser must read none of them. A digest of the
+  # p_id, which is unique to one account and never changes for it: equality is
+  # all the bar compares, and the value sits in localStorage where the page's
+  # own scripts can read it. Empty for nobody, and then nothing is kept.
+  def self.person_key(p_id)
+    return "" if p_id.nil? || p_id.to_s.empty?
+
+    Digest::SHA256.hexdigest("needle:#{p_id}")[0, 16]
   end
 end

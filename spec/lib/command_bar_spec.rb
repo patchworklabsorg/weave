@@ -162,5 +162,62 @@ RSpec.describe CommandBar do
       expect(page["apps"].flat_map(&:keys)).to all(satisfy { |key| !key.start_with?("$") })
       expect(described_class.apps.flat_map(&:keys)).to include(a_string_starting_with("$"))
     end
+
+    # The bar asks this app through local-search and calls an entry a peer when
+    # its origin is not window.location.origin. With a "search" in its own
+    # entry, Weave becomes a peer of Weave at any origin that is not the
+    # registry's (127.0.0.1 for localhost, a tunnel, a preview host): the fetch
+    # goes to an origin connect-src does not hold, and the bar lists Weave twice
+    # with one line saying it did not answer. The strip is here, never in
+    # apps.json, where that key is how every other app's bar reaches this one.
+    it "does not let Weave be its own peer" do
+      %w[production staging development].each do |environment|
+        own = JSON.parse(described_class.to_json_for_page(environment))["apps"]
+                  .find { |app| app["key"] == described_class::KEY }
+
+        expect(own).not_to have_key("search"), environment
+        expect(own["prefixes"]).to be_present, environment
+        expect(described_class.apps(environment).find { |app| app["key"] == described_class::KEY })
+          .to have_key("search"), environment
+      end
+    end
+
+    it "keeps the search of every app that is a peer" do
+      peers = JSON.parse(described_class.to_json_for_page)["apps"]
+                  .reject { |app| app["key"] == described_class::KEY }
+
+      expect(peers).to all(have_key("search"))
+    end
+  end
+
+  describe ".person_key" do
+    # The bar keeps the recent picks of one person, and the picks carry each
+    # row's label and hint (a member's email and public id). The value is the
+    # only thing it compares, so it says nothing about the person.
+    it "is stable for a p_id and is not the p_id" do
+      p_id = "PWL5A1B2C3D4"
+      again = +"PWL5A1B2C3D" << "4"
+
+      expect(described_class.person_key(p_id)).to eq(described_class.person_key(again))
+      expect(described_class.person_key(p_id)).not_to eq(described_class.person_key("PWL5A1B2C3D5"))
+      expect(described_class.person_key(p_id)).not_to include(p_id)
+    end
+
+    it "is empty for nobody, which keeps no picks at all" do
+      expect(described_class.person_key(nil)).to eq("")
+      expect(described_class.person_key("")).to eq("")
+    end
+
+    # The page sets `person`, and only a copy of needle from v0.1.3 or later
+    # reads it. On an older copy the attribute is ignored, one list of recent
+    # picks is kept for the whole browser, every hash check still passes and
+    # nothing warns. This is the one check that catches a copy vendored out of
+    # order.
+    it "is read by the vendored copy of needle" do
+      needle = Rails.root.join("vendor/needle/needle.js").read
+
+      expect(needle).to include('getAttribute("person")')
+      expect(needle).to include("forgetRecent")
+    end
   end
 end
