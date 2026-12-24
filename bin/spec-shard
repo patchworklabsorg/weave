@@ -9,14 +9,14 @@
 index, total = ARGV.map { |arg| Integer(arg, 10) }
 abort "usage: bin/spec-shard INDEX TOTAL (INDEX from 1 to TOTAL)" unless index && total && index.between?(1, total)
 
-files = Dir.glob("spec/**/*_spec.rb", base: File.expand_path("..", __dir__))
+Dir.chdir(File.expand_path("..", __dir__))
+files = Dir.glob("spec/**/*_spec.rb")
 abort "bin/spec-shard found no spec files" if files.empty?
 
 shards = Array.new(total) { { bytes: 0, files: [] } }
-sizes = files.to_h { |file| [ file, File.size(File.expand_path("../#{file}", __dir__)) ] }
-files.sort_by { |file| [ -sizes[file], file ] }.each do |file|
+files.sort_by { |file| [-File.size(file), file] }.each do |file|
   shard = shards.min_by { |candidate| candidate[:bytes] }
-  shard[:bytes] += sizes[file]
+  shard[:bytes] += File.size(file)
   shard[:files] << file
 end
 
