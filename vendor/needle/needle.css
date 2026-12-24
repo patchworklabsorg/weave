@@ -202,6 +202,14 @@ pw-command-bar {
   color: var(--cmdk-accent, var(--color-ink-soft));
 }
 
+/* The hint is small text, and on the selected fill `ink-faint` drops under
+ * 4.5:1 (measured 4.45 in Weave light, 4.30 in its dark theme). It is the email
+ * address and the id, on the row Enter is about to open, so it moves to
+ * `ink-soft` there. */
+.cmdk-item[aria-selected="true"] .cmdk-item-hint {
+  color: var(--color-ink-soft);
+}
+
 .cmdk-item-label {
   flex: 1 1 auto;
   min-width: 4rem;
@@ -224,11 +232,20 @@ pw-command-bar {
   white-space: nowrap;
 }
 
-/* Under about 30rem there is not room for both. The label and the "opens X"
- * mark matter more than the id, so the hint goes. */
+/* Under about 30rem there is not room for both on one line, so the hint goes
+ * under the label. It does not go away: it is often the only thing that tells
+ * two rows apart, and these rows open accounts. Two people called Adam Sidwa,
+ * one row each, and without the hint an admin picks one of them blind. */
 @media (max-width: 30rem) {
+  .cmdk-item {
+    flex-wrap: wrap;
+    row-gap: 0.125rem;
+  }
+
   .cmdk-item-hint {
-    display: none;
+    flex: 1 1 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
