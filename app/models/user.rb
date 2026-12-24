@@ -136,6 +136,11 @@ class User < ApplicationRecord
   has_many :owned_activities, class_name: "PublicActivity::Activity", as: :owner, dependent: :nullify
 
   has_many :visits, class_name: "Ahoy::Visit", dependent: :destroy
+
+  # The visit this person signed up in. nil for an account that an admin made.
+  # Later visits are no use here: the links in our emails carry UTM values too.
+  def signup_visit = visits.where(started_at: ..created_at).order(:started_at).last
+
   has_many :user_sessions, class_name: "User::Session", dependent: :destroy
   has_many :magic_links, class_name: "User::MagicLink", dependent: :destroy
   has_many :passkeys, class_name: "User::Passkey", dependent: :destroy

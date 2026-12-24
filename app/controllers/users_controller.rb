@@ -33,6 +33,10 @@ class UsersController < ApplicationController
     end
 
     if @user.save
+      # The visit started before the account, so Ahoy has it as anonymous. Its
+      # UTM values say what brought this person here (User#signup_visit).
+      ahoy.authenticate(@user)
+
       # Signing up does not sign anyone in. The member confirms the address
       # and signs in with this link, and it resumes a pending OAuth authorize
       # request. /email_confirmation needs a signed-in user, so it is no place

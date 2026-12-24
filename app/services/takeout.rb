@@ -92,6 +92,7 @@ module Takeout
     def account_profile(user)
       {
         "profile"            => user.slice(*PROFILE_FIELDS).transform_values { |value| value.respond_to?(:iso8601) ? value.iso8601 : value },
+        "signed_up_from"     => user.signup_visit&.origin,
         "email_addresses"    => user.email_addresses.map { |address| { "email" => address.email, "primary" => address.is_primary, "confirmed_at" => address.confirmed_at&.iso8601 } },
         "email_changes"      => user.email_change_requests.order(:created_at).map do |change|
           { "from" => change.old_email, "to" => change.new_email, "requested_at" => change.created_at.iso8601,

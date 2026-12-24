@@ -44,4 +44,29 @@ class Ahoy::Visit < ApplicationRecord
   has_many :events, class_name: "Ahoy::Event", dependent: :destroy
   belongs_to :user, optional: true
 
+  UTM_PARAMS = %w[utm_source utm_medium utm_campaign utm_content utm_term].freeze
+
+  # What brought the person here: the UTM values of the link, or the app that
+  # sent them to sign in. nil when the visit tells neither.
+  def origin
+    utm = slice(*UTM_PARAMS).compact_blank
+    return utm.map { |name, value| "#{name.delete_prefix("utm_")}: #{value.truncate(100)}" }.join(", ") if utm.any?
+
+    "app: #{oauth_application.name}" if oauth_application
+  end
+
+  private
+
+  # The app whose authorize request started this visit. Its client_id is in
+  # the landing page, so our apps need no UTM values on their sign-in links.
+  def oauth_application
+    return @oauth_application if defined?(@oauth_application)
+
+    uri = URI.parse(landing_page.to_s)
+    uid = Rack::Utils.parse_query(uri.query)["client_id"] if uri.path == "/oauth/authorize"
+    @oauth_application = (Doorkeeper::Application.find_by(uid:) if uid.is_a?(String))
+  rescue URI::InvalidURIError
+    @oauth_application = nil
+  end
+
 end

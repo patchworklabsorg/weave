@@ -29,6 +29,7 @@ class Admin::UsersController < Admin::BaseController
     # The old Weave ID of a merged account leads to the account that stays.
     return redirect_to(admin_user_path(@user)) if params[:id] != @user.p_id
 
+    @signup_origin = @user.signup_visit&.origin
     @account_merges = @user.account_merges.order(:completed_at)
     @sensitive_data_accesses = @user.sensitive_data_accesses.includes(:admin).recent_first.limit(50)
     @impersonations = Impersonation.where(user: @user).includes(:admin).recent_first.limit(50)
