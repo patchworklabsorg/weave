@@ -129,3 +129,76 @@ jobs:
         env:
           RAILS_ENV: development
         run: bundle exec annotaterb routes --frozen
+
+  # The full RSpec suite, split over four machines. It runs here so that nobody
+  # has to run it on a laptop: locally, run only the files for your change. The
+  # merge queue skips it, because the push to main runs it again.
+  rspec:
+    if: github.event_name != 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    # A new commit on a pull request stops the run for the commit before it.
+    # Runs on main are never stopped.
+    concurrency:
+      group: rspec-${{ github.event_name == 'push' && github.sha || github.head_ref || github.ref_name }}-${{ matrix.shard }}
+      cancel-in-progress: true
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      RAILS_ENV: test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # IdDocumentConverter needs vips with HEIC support and the poppler tools.
+      - name: Install image and PDF tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libvips-tools libheif-plugin-libde265 libheif-plugin-x265 poppler-utils
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+
+      - name: Build assets
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          bin/rails tailwindcss:build
+
+      - name: Load database schema
+        run: bin/rails db:create db:schema:load
+
+      - name: Run specs
+        run: |
+          bin/spec-shard ${{ matrix.shard }} 4 > tmp/shard.txt
+          xargs bundle exec rspec < tmp/shard.txt
