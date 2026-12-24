@@ -714,9 +714,8 @@ Rails.application.routes.draw do
     end
   end
 
-  # Change password. Google Workspace links to /password as the SSO profile's
-  # "Change password URL". /password/expired is for an AD password that
-  # expired or must change, before sign-in (see ExpiredPasswordsController).
+  # Change password. /password/expired is for an AD password that expired or
+  # must change, before sign-in (see ExpiredPasswordsController).
   get "/password", to: "passwords#show", as: :password
   patch "/password", to: "passwords#update"
   get "/password/expired", to: "expired_passwords#show", as: :expired_password

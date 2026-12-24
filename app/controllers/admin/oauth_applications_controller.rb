@@ -135,8 +135,8 @@ class Admin::OauthApplicationsController < Admin::BaseController
   end
 
   # Sets the domains the app's `email` claim must come from (see
-  # AppAccess.email_for). Google Workspace needs this. Superadmin only: users
-  # without an address on these domains lose access.
+  # AppAccess.email_for). Superadmin only: users without an address on these
+  # domains lose access.
   def email_domains
     domains = params[:email_domains].to_s.split(/[\s,]+/).map { |domain| domain.strip.downcase.delete_prefix("@") }.compact_blank.uniq
     invalid = domains.grep_v(/\A[a-z0-9-]+(\.[a-z0-9-]+)+\z/)

@@ -74,7 +74,7 @@ RSpec.describe "Changing a password", type: :request do
     end
   end
 
-  context "when Google sends a person without a Weave session" do
+  context "when a person opens the page without a Weave session" do
     before do
       directory.add_user(user.p_id, password: "Ad-password-1")
       DirectoryPasswords.link(user)

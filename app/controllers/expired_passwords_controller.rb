@@ -7,7 +7,7 @@
 #
 # The session holds only the user id and the time, for WINDOW. Nobody is
 # signed in here. After the change the person signs in with the new password,
-# and a pending OAuth authorization (for example Google) continues.
+# and a pending OAuth authorization continues.
 class ExpiredPasswordsController < ApplicationController
   include PasswordChangeMessages
 

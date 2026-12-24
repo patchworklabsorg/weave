@@ -4,8 +4,7 @@
 
 Weave is the identity provider for Patchwork Labs. It is a Rails 8 app that signs members in to other apps in two ways:
 as an OAuth 2.0 and OpenID Connect server (Doorkeeper and doorkeeper-openid_connect), and as a SAML 2.0 identity
-provider. Every Patchwork Labs app signs in through Weave, and Google Workspace can use it as its sign-in provider. A
-flaw in Weave can give access to every app that trusts it, internal servers and finance tools included.
+provider. A flaw in Weave can give access to every app that trusts it, internal servers and finance tools included.
 
 Weave also verifies identity. It stores encrypted images of government IDs for a short time, and it holds birthdays,
 addresses, phone numbers and guardian contacts. Some members are under 18.

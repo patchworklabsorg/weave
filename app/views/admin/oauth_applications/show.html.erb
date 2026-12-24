@@ -317,7 +317,7 @@
             <% if AppAccess.email_domain_required?(@application) %>
               The <code class="code-chip">email</code> claim is the user's confirmed address on <strong class="text-ink"><%= @application.email_domains.to_sentence(two_words_connector: " or ", last_word_connector: " or ") %></strong>. Users without one can't use this app.
             <% else %>
-              The <code class="code-chip">email</code> claim is the user's primary address. Set email domains for an app such as Google Workspace, which must get the user's address on its own domains.
+              The <code class="code-chip">email</code> claim is the user's primary address. Set email domains for an app that must get the user's address on its own domains.
             <% end %>
           </div>
           <%= admin_tool @application, :manage_access? do %>
