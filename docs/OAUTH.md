@@ -73,7 +73,7 @@ The OAuth provider supports the following scopes:
 
 - `openid`: makes the request an OpenID Connect request, so the app gets an ID token
 - `profile` (default): Access to basic profile information (name, username)
-- `email`: Access to email address and verification status
+- `email`: Access to email address and verification status. This is the primary address. When a superadmin sets email domains on the app, it is the user's confirmed address on one of those domains, and a user without one cannot use the app
 - `basic_info`: the same claims as `profile` and `email`, in one scope (see "Scope registry")
 - `phone`: the user's phone number (`phone_number`)
 - `admin`: Administrative privileges (restricted)

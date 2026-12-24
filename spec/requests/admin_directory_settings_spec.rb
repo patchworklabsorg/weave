@@ -2,10 +2,10 @@
 
 require "rails_helper"
 
-RSpec.describe "Admin settings for Google Workspace and sponsored projects", type: :request do
+RSpec.describe "Admin settings for email domains and sponsored projects", type: :request do
   let(:superadmin) { create(:user, :superadmin, :verified) }
   let(:admin) { create(:user, :admin, :verified) }
-  let(:application) { Doorkeeper::Application.create!(name: "Google Workspace", redirect_uri: "https://accounts.google.com/cb", scopes: "openid email profile") }
+  let(:application) { Doorkeeper::Application.create!(name: "Mail", redirect_uri: "https://mail.example.com/cb", scopes: "openid email profile") }
 
   describe "PATCH email_domains" do
     it "lets a superadmin set the email domains" do

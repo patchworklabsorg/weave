@@ -1,6 +1,6 @@
-# Active Directory passwords and Google sign-in
+# Active Directory passwords
 
-Weave can use the Patchwork Active Directory (AD) as the only password store. Google Workspace can then use Weave as its sign-in provider (OIDC). This page tells how the parts work, how to configure them, how to test them on staging, and what to set in the Google Admin console.
+Weave can use the Patchwork Active Directory (AD) as the only password store. This page tells how the parts work, how to configure them, and how to test them on staging.
 
 The feature is off by default. Turn it on in staging first.
 
@@ -11,7 +11,6 @@ The feature is off by default. Turn it on in staging first.
 - Weave checks a password with an LDAPS simple bind as the user. It finds the user with the service account `svc-weave-ldap`.
 - Weave writes a new password to AD (`unicodePwd`) as the service account.
 - Users with no AD account keep Weave's own sign-in. Password sign-in stays for admins only. Other users sign in with email links and passkeys.
-- Google Workspace is an OAuth app in Weave. Only members of the `google-workspace` group can use it.
 - A sponsored project (for example HackBoston) is a Weave group. The group can waive the Patchwork Code of Conduct and the Patchwork Slack for its members.
 
 ## Linking a Weave user to AD
@@ -96,11 +95,11 @@ A person who keeps sending wrong passwords for one user can keep that user's pas
 
 ### Expired password
 
-A bind that returns `773` or `532` proves that the old password is right. Weave keeps the user id and the time in the session for 10 minutes, never the password. It sends the user to `/password/expired`. The user types the old password and a new one. Weave sends an AD "change" as the service account. The user then signs in with the new password, and a pending Google sign-in continues.
+A bind that returns `773` or `532` proves that the old password is right. Weave keeps the user id and the time in the session for 10 minutes, never the password. It sends the user to `/password/expired`. The user types the old password and a new one. Weave sends an AD "change" as the service account. The user then signs in with the new password, and a pending sign-in to an app continues.
 
 ## Password change and reset
 
-The page is `/password`. Google links to it as the "Change password URL". A person who arrives without a Weave session signs in first and comes back to `/password`.
+The page is `/password`. A person who arrives without a Weave session signs in first and comes back to `/password`.
 
 | Who | Form | AD operation |
 | --- | --- | --- |
@@ -115,48 +114,6 @@ The value is the password in double quotes, encoded as UTF-16LE. Weave writes it
 When AD refuses the new password with `0000052D` (constraint violation), the user sees: "The new password does not meet the Patchwork password policy." A wrong current password (`00000056`) counts as a failed attempt.
 
 An admin can not change a password while impersonating a user.
-
-## Google Workspace
-
-```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant G as Google
-    participant W as Weave
-    participant A as AD
-    B->>G: open Gmail
-    G-->>B: redirect to Weave /oauth/authorize (OIDC)
-    B->>W: GET /oauth/authorize
-    W-->>B: sign in (password, email link or passkey)
-    B->>W: POST /login
-    W->>A: LDAPS bind
-    W->>W: AppAccess: google-workspace group, age and guardian consent, email domain
-    W-->>B: redirect to Google with a code
-    G->>W: POST /oauth/token
-    W-->>G: id_token (sub = p_id, email = Workspace address)
-```
-
-### Who has Google sign-in
-
-Membership of the `google-workspace` group decides it. The app is restricted, and that group is its only access grant (see `AppAccess`). The Code of Conduct is not needed for Google. This is the same rule Weave uses for every restricted app. An admin adds or removes people at `/admin/groups/google-workspace`. A person outside the group gets the "You don't have access" page. Google gets no code.
-
-Not all Weave users get Google sign-in. Add only the people whose Google account is in an SSO OU or group.
-
-### The email claim
-
-Google matches the `email` claim to the person's primary Google address. The app has `email_domains` (by default `patchworklabs.org`, `hackboston.dev`, `hackathon.help`). For this app the claim is the user's confirmed address on one of those domains, the primary address first. A user who has none gets the "You don't have access" page. Other apps still get the primary address.
-
-### Create the app
-
-Run this on the Weave host. Use the redirect URI from the Google SSO profile (see the Google Admin console steps below):
-
-```sh
-bin/rails google_workspace:setup REDIRECT_URI=https://accounts.google.com/... EMAIL_DOMAINS=patchworklabs.org,hackboston.dev,hackathon.help
-```
-
-The task is safe to run again. It keeps the client id and secret. It creates the `google-workspace` group if it does not exist. Without `EMAIL_DOMAINS`, an existing app keeps its email domains. A new app gets the three default domains. Read the client secret on the app's admin page. Do not put it in the repository.
-
-The app does not require the Code of Conduct, for anyone (staff included). The task sets the existing per-app setting `requires_code_of_conduct` to false each time it runs. Guardian consent is a separate per-app setting (`requires_guardian_consent`). It stays on, so the age and guardian consent rules still apply to Google.
 
 ## Sponsored projects
 
@@ -199,7 +156,7 @@ Weave always verifies the DC certificate against `AD_CA_FILE` and checks the hos
 
 `bin/rails active_directory:doctor` shows the settings (never the password) and what is missing.
 
-## Infra, AD and Google before staging
+## Infra and AD before staging
 
 ### Infra (`jaspermayone/infra`, `modules/weave`)
 
@@ -220,19 +177,6 @@ Weave always verifies the DC certificate against `AD_CA_FILE` and checks the hos
 7. Set the lockout threshold above 5 and the lockout counter reset to 15 minutes or less (see Limits).
 8. Do not let sponsored-project OU operators write `employeeID` (see "Linking a Weave user to AD").
 
-### Google Admin console
-
-1. On the Weave host, run `bin/rails google_workspace:setup REDIRECT_URI=https://accounts.google.com/pending`. Google shows the real redirect URI only after the profile exists, so start with this placeholder. The task prints the client id.
-2. Security > Authentication > SSO with third-party IdP > Add OIDC profile.
-3. Name: "Weave". Issuer URL: `https://weave.patchworklabs.org` (staging: `https://weave-staging.patchworklabs.org`). Client ID and client secret: from the Weave admin page of the "Google Workspace" app. Change password URL: `https://weave.patchworklabs.org/password` (staging: the staging host).
-4. Save. Copy the redirect URI from the profile. Run `bin/rails google_workspace:setup REDIRECT_URI=<that URI>` again. The task changes the redirect URI and keeps the client id and secret.
-5. Manage SSO profile assignments: assign the Weave profile to the OUs or groups that use SSO. Start with one test OU.
-6. Make a Workspace group for exemptions (for example "SSO off"), and assign "None" (Google sign-in) to it. Put people who must keep Google passwords in it, for example `mayonej`.
-7. Super admins always sign in with their Google password at `admin.google.com`. SSO does not apply to them there. Keep at least one super admin with a Google password and 2-step verification.
-8. Turn off user account recovery for the SSO OUs (Security > Account recovery), so Google can not reset a password that AD keeps.
-9. In Weave, add each SSO user to the `google-workspace` group, and make sure each has a confirmed address on a Workspace domain.
-10. Run `bin/rails active_directory:link`. Run it again after you make new AD accounts. Password sign-in is only for linked users, and an SSO user whose Weave address is the Workspace mailbox can not open an email link before the first sign-in.
-
 ## Staging test plan (real AD)
 
 Run each step on `weave-staging.patchworklabs.org` with test accounts only.
@@ -252,10 +196,6 @@ Run each step on `weave-staging.patchworklabs.org` with test accounts only.
 13. Delete the test AD user and make a new one with the same `employeeID`. Sign-in fails closed with "Contact an administrator".
 14. An admin test user with an AD account keeps the Weave password until `active_directory:link_user` links it.
 15. A test user with no AD account: email links work, and admin password sign-in works with the Weave password.
-16. Google: a test user in the SSO OU and in the `google-workspace` group opens Gmail, signs in at Weave, and reaches the inbox. Google shows the right account.
-17. A user who is not in `google-workspace` gets "You don't have access" at Weave.
-18. A HackBoston test user (no Slack, no Code of Conduct, in the HackBoston group with both waivers, and in `google-workspace`) signs in to Google with the `hackboston.dev` address. A staff test user who has not accepted the Code of Conduct also signs in to Google.
-19. Google's "Change password" link opens `/password` on Weave.
 
 ## Code
 
@@ -267,7 +207,6 @@ Run each step on `weave-staging.patchworklabs.org` with test accounts only.
 | Sign-in | `AuthController#login` |
 | Change and reset | `app/controllers/passwords_controller.rb`, `app/controllers/expired_passwords_controller.rb` |
 | Admin reset | `Admin::UsersController#update` |
-| Google app | `app/services/google_workspace_app.rb`, `lib/tasks/google_workspace.rake` |
 | Email claim and access | `AppAccess.email_for`, `lib/oauth_scope.rb` |
 | Project waivers | `Group#waives_code_of_conduct`, `Group#waives_slack`, `User#code_of_conduct_required?` |
 | Rate limits | `config/initializers/rack_attack.rb` |

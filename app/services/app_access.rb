@@ -16,7 +16,7 @@
 # A sponsored project can waive the code of conduct for its members (see
 # User#code_of_conduct_required?).
 #
-# An app with `email_domains` (Google Workspace) also needs the user to have a
+# An app with `email_domains` also needs the user to have a
 # confirmed address on one of those domains. That address becomes the app's
 # `email` claim (see .email_for).
 #

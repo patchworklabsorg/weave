@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
-# The change-password page, /password. Google Workspace links here as the SSO
-# profile's "Change password URL", so a person who arrives from Google without
-# a Weave session signs in first and then comes back here (see
-# ReturnAfterSignIn).
+# The change-password page, /password. A person who opens it without a Weave
+# session signs in first and then comes back here (see ReturnAfterSignIn).
 #
 # For a user with an Active Directory account the new password goes to AD and
 # nowhere else (see DirectoryPasswords):

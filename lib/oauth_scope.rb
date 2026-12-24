@@ -113,10 +113,8 @@ class OauthScope
                 format: ->(seconds) { Time.zone.at(seconds) })
         ]),
 
-    # An app with email_domains (Google Workspace) gets the user's confirmed
-    # address on one of those domains instead of the primary address, because
-    # Google matches the claim against the person's primary Google address.
-    # AppAccess refuses users without such an address, so it is never nil here
+    # An app with email_domains gets the user's confirmed address on one of
+    # those domains instead of the primary address. AppAccess refuses users without such an address, so it is never nil here
     # for those apps. See AppAccess.email_for.
     new(:email,
         title: "Email address", icon: :mail,
