@@ -18,7 +18,7 @@ bin/rails console                # Interactive console
 ### Testing
 ```bash
 bin/rails test                   # Run Minitest suite
-rspec                            # Run RSpec suite (both frameworks coexist)
+bundle exec rspec spec/models/user_spec.rb  # Run the specs for your change (CI runs the full suite)
 bin/rails test test/models/user_test.rb  # Single test file
 ```
 

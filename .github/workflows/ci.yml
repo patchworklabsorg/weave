@@ -168,6 +168,7 @@ jobs:
       RAILS_ENV: test
       PGUSER: postgres
       PGPASSWORD: postgres
+      PROCESSES: 4
 
     steps:
       - name: Checkout code
@@ -202,10 +203,10 @@ jobs:
       # Each machine has four cores, so it runs four processes. Each process has
       # its own copy of the two test databases.
       - name: Run specs
+        timeout-minutes: 15
         env:
           PGHOST: localhost
-          PROCESSES: 4
-          MACHINES: 4
+          MACHINES: ${{ strategy.job-total }}
         run: |
           pids=()
           for n in $(seq "$PROCESSES"); do
@@ -221,10 +222,19 @@ jobs:
           failed=0
           for n in $(seq "$PROCESSES"); do
             wait "${pids[n - 1]}" || failed=1
+          done
+          exit "$failed"
+
+      # A step of its own, so the logs also show when a spec hangs until the
+      # time limit.
+      - name: Show results
+        if: always()
+        run: |
+          for n in $(seq "$PROCESSES"); do
+            [ -f "tmp/slice_$n.log" ] || continue
             echo "::group::Process $n: $(grep -E '^[0-9]+ examples?,' "tmp/slice_$n.log" || echo 'no result')"
             cat "tmp/slice_$n.log"
             echo "::endgroup::"
           done
           # The failures again, outside the folded logs.
           grep -hE '^rspec \./' tmp/slice_*.log || true
-          exit "$failed"
