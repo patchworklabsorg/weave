@@ -29,6 +29,27 @@ RSpec.describe "Signup visit", type: :request do
     expect(sign_up.signup_visit.origin).to eq("app: Krater")
   end
 
+  it "survives a client_id that the database refuses" do
+    ["%00", "%FF", ""].each do |client_id|
+      visit = Ahoy::Visit.new(landing_page: "https://weave.example.org/oauth/authorize?client_id=#{client_id}")
+
+      expect(visit.origin).to be_nil
+    end
+  end
+
+  it "puts the origin in the member's export" do
+    get signup_path, params: { utm_source: "boston-hacks" }, headers: headers
+
+    expect(Takeout.build(sign_up).dig("categories", "account_profile", "data", "signed_up_from")).to eq("source: boston-hacks")
+  end
+
+  it "ignores an old visit that an account merge brought in" do
+    user = create(:user, :verified)
+    Ahoy::Visit.create!(user:, visit_token: SecureRandom.uuid, started_at: 2.days.ago, utm_source: "user_mailer")
+
+    expect(user.signup_visit).to be_nil
+  end
+
   it "has no origin for a plain visit" do
     get signup_path, headers: headers
 

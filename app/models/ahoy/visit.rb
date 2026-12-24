@@ -64,9 +64,13 @@ class Ahoy::Visit < ApplicationRecord
 
     uri = URI.parse(landing_page.to_s)
     uid = Rack::Utils.parse_query(uri.query)["client_id"] if uri.path == "/oauth/authorize"
-    @oauth_application = (Doorkeeper::Application.find_by(uid:) if uid.is_a?(String))
+    @oauth_application = (Doorkeeper::Application.find_by(uid:) if well_formed_uid?(uid))
   rescue URI::InvalidURIError
     @oauth_application = nil
   end
+
+  # Anyone can put anything in the landing page. The database raises an error
+  # on a null byte or invalid UTF-8.
+  def well_formed_uid?(uid) = uid.is_a?(String) && uid.valid_encoding? && uid.match?(/\A[\w-]+\z/)
 
 end
