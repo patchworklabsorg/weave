@@ -12,16 +12,22 @@ module SelvageLink
     def visible_to?(viewer) = viewer.groups.exists?(slug: GROUP_SLUGS)
 
     # nil for a user with no Slack account: Selvage knows members by Slack ID.
+    # nil as well when the registry names no Selvage for this environment.
+    #
+    # The origin comes from the command bar registry, which is also the list of
+    # origins a result row may link to. A hardcoded host agrees with it in
+    # production and staging and not in development, where Selvage is on
+    # localhost: the row would then be dropped by the bar without a word, which
+    # is exactly what the adoption checklist asks a developer to look for.
+    # Staging IDs exist only in Weave staging, which Selvage staging reads.
     def url_for(user, env: ENV)
       return if user.slack_id.blank?
 
-      "https://#{host(env)}/admin/members/weave/#{user.p_id}"
+      origin = CommandBar.origin_for("selvage", CommandBar.environment(env))
+      return if origin.blank?
+
+      "#{origin}/admin/members/weave/#{user.p_id}"
     end
-
-    private
-
-    # Staging IDs exist only in Weave staging, which Selvage staging reads.
-    def host(env) = Weave.staging?(env) ? "selvage-staging.patchworklabs.org" : "selvage.patchworklabs.org"
 
   end
 end
