@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_170200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -605,7 +605,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
 
   create_table "email_addresses", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.string "email"
     t.boolean "is_primary", default: false, null: false
     t.datetime "confirmed_at"
     t.string "confirmation_token"
@@ -615,7 +614,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.text "email_ciphertext", null: false
     t.string "email_bidx", null: false
     t.index ["confirmation_token"], name: "index_email_addresses_on_confirmation_token", unique: true
-    t.index ["email"], name: "index_email_addresses_on_email", unique: true
     t.index ["email_bidx"], name: "index_email_addresses_on_email_bidx", unique: true
     t.index ["user_id"], name: "index_email_addresses_on_user_id"
     t.index ["user_id"], name: "index_email_addresses_one_primary_per_user", unique: true, where: "is_primary"
@@ -1588,7 +1586,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.string "last_name", null: false
     t.string "p_id", null: false
     t.integer "role", default: 0, null: false
-    t.string "email"
     t.datetime "acknowledged_over_13_at"
     t.datetime "slack_joined_at"
     t.string "slack_id"
@@ -1598,8 +1595,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.datetime "locked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.date "birthday"
-    t.string "phone_number"
     t.datetime "email_confirmed_at"
     t.string "confirmation_token"
     t.datetime "confirmation_sent_at"
@@ -1607,13 +1602,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.string "slack_display_name"
     t.string "slack_status_text"
     t.string "slack_status_emoji"
-    t.string "slack_phone"
     t.date "slack_start_date"
     t.text "slack_role_description"
     t.string "slack_website"
     t.string "slack_github"
     t.string "slack_linkedin"
-    t.date "slack_birthday"
     t.string "slack_profile_image_url"
     t.string "slack_title"
     t.string "slack_city"
@@ -1657,7 +1650,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.string "onboarding_step"
     t.boolean "developer_mode", default: false, null: false
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
-    t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["email_bidx"], name: "index_users_on_email_bidx", unique: true
     t.index ["manager_id"], name: "index_users_on_manager_id"
     t.index ["p_id"], name: "index_users_on_p_id", unique: true

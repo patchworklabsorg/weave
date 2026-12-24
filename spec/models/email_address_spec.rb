@@ -19,7 +19,6 @@
 # Indexes
 #
 #  index_email_addresses_on_confirmation_token  (confirmation_token) UNIQUE
-#  index_email_addresses_on_email               (email) UNIQUE
 #  index_email_addresses_on_email_bidx          (email_bidx) UNIQUE
 #  index_email_addresses_on_user_id             (user_id)
 #  index_email_addresses_one_primary_per_user   (user_id) UNIQUE WHERE is_primary

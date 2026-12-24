@@ -249,4 +249,15 @@ RSpec.describe GuardianConsent do
       expect(described_class.purgeable).to contain_exactly(old)
     end
   end
+
+  it "keeps the guardian's name, email and signature out of the change history in plain text" do
+    consent = create(:guardian_consent, :granted, guardian_name: "Grace Hopper", guardian_email: "grace@example.org", signed_name: "G. Hopper")
+    consent.update!(guardian_name: "Grace M. Hopper", note: "called the guardian")
+    consent.destroy!
+
+    stored = PaperTrail::Version.where(item_type: "GuardianConsent", item_id: consent.id).pluck(:object).compact
+    expect(stored.size).to eq(2)
+    expect(stored.join).to include("guardian_name_ciphertext")
+    expect(stored.join).not_to match(/Hopper|grace@/)
+  end
 end
