@@ -63,7 +63,7 @@ RSpec.describe "Third-party OAuth app", type: :request do
   end
 
   it "can't mint an app token with a scope it does not have" do
-    %w[directory fulfillment quilt stash introspect admin].each do |scope|
+    [*OauthScope.app_scopes.map { |scope| scope.name.to_s }, "admin"].each do |scope|
       app_token(scope)
       expect(response).to have_http_status(:bad_request), scope
       expect(response.parsed_body["error"]).to eq("invalid_scope")

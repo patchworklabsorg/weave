@@ -10,6 +10,7 @@
 #   token, the userinfo response and `claims_supported`.
 # - The consent page: the title, the icon and the values the app receives.
 # - The scopes hint on the admin application forms.
+# - DirectoryUserSerializer: the fields the directory API sends to an app.
 #
 # A claim always belongs to a consent field, and the page shows the value of the
 # field's first claim. The field's other claims are not on the page, so they may
@@ -43,16 +44,19 @@ class OauthScope
 
   # includes: names of other scopes that this one stands for. It gives all of
   # their fields and claims.
+  # directory: the fields of the directory API that an app gets when its scopes
+  # field lists this scope (see DirectoryUserSerializer).
   # superadmin: only a superadmin may add the scope to an app or remove it (see
   # Admin::OauthApplicationsController), because it shows the app more than its
   # own users and tokens.
-  def initialize(name, title:, description:, icon: nil, fields: [], includes: [], app: false, superadmin: false)
+  def initialize(name, title:, description:, icon: nil, fields: [], includes: [], directory: [], app: false, superadmin: false)
     @name = name
     @title = title
     @description = description
     @icon = icon
     @own_fields = fields
     @includes = includes
+    @own_directory_fields = directory
     @app = app
     @superadmin = superadmin
   end
@@ -63,6 +67,8 @@ class OauthScope
   def superadmin? = @superadmin
 
   def fields = (includes.flat_map { |name| self.class.fetch(name).fields } + @own_fields).uniq(&:key)
+
+  def directory_fields = includes.flat_map { |name| self.class.fetch(name).directory_fields } + @own_directory_fields
 
   def self.field(label, format: nil, **claims) = Field.new(label:, claims:, format:)
   private_class_method :field
@@ -100,6 +106,7 @@ class OauthScope
     new(:profile,
         title: "Profile", icon: :user,
         description: "See your name, username and pronouns",
+        directory: %i[name],
         fields: [
           WEAVE_ID,
           field("Name",
@@ -119,6 +126,7 @@ class OauthScope
     new(:email,
         title: "Email address", icon: :mail,
         description: "See your email address",
+        directory: %i[email email_verified],
         fields: [
           field("Email",
                 email: ->(user, application) { AppAccess.email_for(user, application) },
@@ -152,6 +160,7 @@ class OauthScope
     new(:slack,
         title: "Slack membership", icon: :message_square,
         description: "See your Patchwork Labs Slack membership and Slack ID",
+        directory: %i[slack_id slack_member slack_required code_of_conduct_required],
         fields: [
           field("Full member", slack_member: ->(user, _application) { user.slack_member? }),
           field("Slack ID", slack_id: ->(user, _application) { user.slack_id })
@@ -163,6 +172,7 @@ class OauthScope
     new(:groups,
         title: "Groups", icon: :users,
         description: "See which of your Weave groups apply to this app",
+        directory: %i[groups],
         fields: [field("Groups", groups: ->(user, application) { AppAccess.group_slugs(user, application) })]),
 
     # Keys of the roles this app defined that the user holds, directly or
@@ -170,6 +180,7 @@ class OauthScope
     new(:roles,
         title: "Roles", icon: :key_round,
         description: "See your roles in this app",
+        directory: %i[roles],
         fields: [field("Roles", roles: ->(user, application) { AppAccess.role_keys(user, application) })]),
 
     # One of needs_submission, pending, verified or ineligible (see
@@ -178,6 +189,7 @@ class OauthScope
     new(:verification,
         title: "Identity verification", icon: :badge_check,
         description: "See if you passed identity verification (not your ID details)",
+        directory: %i[verification_status],
         fields: [
           field("Status",
                 verification_status: ->(user, _application) { user.verification_status },
@@ -189,6 +201,7 @@ class OauthScope
     new(:residency,
         title: "US residency", icon: :map_pin,
         description: "See if you live in the US, and when Weave checked it (not your address)",
+        directory: %i[us_resident us_residency_checked_on],
         fields: [
           field("Lives in the US", us_resident: ->(user, _application) { user.us_resident? }),
           field("Checked on",
@@ -202,6 +215,7 @@ class OauthScope
     new(:age,
         title: "Age group", icon: :cake,
         description: "See your age group: under 13, 13 to 17, or 18 and older (not your birthday)",
+        directory: %i[age_band minor],
         fields: [
           field("Age group",
                 age_band: ->(user, _application) { user.age_band },
@@ -233,6 +247,7 @@ class OauthScope
     new(:patches,
         title: "Patch roles", icon: :blocks,
         description: "See your roles for each patch",
+        directory: %i[patches],
         fields: [
           field("Patches",
                 patches: ->(user, application) { application&.scopes&.exists?("patches") ? PatchRoles.for(user) : {} },
@@ -240,11 +255,19 @@ class OauthScope
         ]),
 
     # Call the directory API (Api::V1::Directory).
-    new(:directory, app: true, title: "Directory API", description: "Look up users of this app"),
+    new(:directory, app: true, title: "Directory API", description: "Look up users of this app (the app's other scopes decide which fields it gets)",
+                    directory: %i[sub active]),
+    # With `directory`: two facts that only the directory sends. They are not
+    # claims, so they are app scopes. The API reads them from the app's scopes.
+    new(:guardian, app: true, title: "Guardian check", directory: %i[guardian_verified],
+                   description: "With directory: see if Weave checked a minor's guardian"),
+    new(:demographics, app: true, title: "Demographics form", directory: %i[demographics_answered],
+                       description: "With directory: see if a user answered the demographics form (never the answers)"),
     # With `directory`: the Slack ID of one user who may not use the app
     # (Api::V1::Directory::UsersController). The API reads it from the app's
     # scopes, not the token's.
-    new(:slack_lookup, app: true, superadmin: true, title: "Slack ID lookup",
+    # Users that the app may serve come with their Slack ID too.
+    new(:slack_lookup, app: true, superadmin: true, title: "Slack ID lookup", directory: %i[slack_id],
                        description: "Look up the Slack ID of anyone in Weave"),
     # Read a member's shipping address to print a label
     # (Api::V1::Directory::ShippingAddressesController).
@@ -272,6 +295,11 @@ class OauthScope
     # check for one scope must also accept those.
     def names_granting(name)
       user_scopes.select { |scope| scope.name == name || scope.includes.include?(name) }.map(&:name)
+    end
+
+    # The directory API fields that an app with these scopes gets.
+    def directory_fields(names)
+      BY_NAME.values_at(*names.map(&:to_sym)).compact.flat_map(&:directory_fields).uniq
     end
 
     # Yields each claim, the scopes that give it, and the lambda for its value.

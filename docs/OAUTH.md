@@ -80,19 +80,22 @@ The OAuth provider supports the following scopes:
 - `slack`: Patchwork Labs Slack membership (`slack_member`, `slack_id`)
 - `groups`: the user's groups that are linked to this app (`groups`)
 - `roles`: the user's roles in this app (`roles`)
+- `verification`: if the user passed identity verification, not the ID details (`verification_status`)
+- `residency`: if the user lives in the US, and when Weave checked it (`us_resident`, `us_residency_checked_on`)
 - `age`: the user's age group, not the birthday (`age_band`, see "Age band claim")
 - `social`: the accounts the user linked on other sites (`social_profiles`, see "Social profile claims")
 - `patches`: the user's roles for each patch (`patches`, see "Patch claims")
 - `directory`: the directory API, for `client_credentials` tokens only (see "Directory API")
+- `guardian`, `demographics`: one more directory field each, next to `directory` (see "Directory fields and scopes")
 - `slack_lookup`: the Slack ID of a user who may not use the app, next to `directory` (see "Directory API")
 - `fulfillment`: read a user's shipping address, for `client_credentials` tokens only (see "Shipping address API")
 - `quilt`: the Quilt patch API, for `client_credentials` tokens only (see "Resource servers")
 - `stash`: archive URLs in Stash, for `client_credentials` tokens only (see "Resource servers")
 - `introspect`: introspect the `client_credentials` tokens of other apps (see "Resource servers")
 
-`directory`, `slack_lookup`, `fulfillment`, `quilt`, `stash` and `introspect` are app scopes. A
+`directory`, `guardian`, `demographics`, `slack_lookup`, `fulfillment`, `quilt`, `stash` and `introspect` are app scopes. A
 user can't grant them: the authorization endpoint answers `invalid_scope` for
-each one. Any admin can allow `directory`, `fulfillment`, `quilt` and `stash` on
+each one. Any admin can allow `directory`, `guardian`, `demographics`, `fulfillment`, `quilt` and `stash` on
 an app. Only a superadmin can add or remove `introspect` and `slack_lookup`. An app gets an app
 scope only when its scopes field lists it: an empty scopes field allows the
 user scopes, not the app scopes.
@@ -148,6 +151,7 @@ flowchart LR
   R --> C[ID token and userinfo claims]
   R --> P[Consent page: the user's own values]
   R --> A[Admin application forms]
+  R --> F[Directory API fields]
 ```
 
 A claim always belongs to a consent field, and the page shows the value of the
@@ -660,7 +664,8 @@ curl -u "$CLIENT_ID:$CLIENT_SECRET" -d grant_type=client_credentials -d scope=di
 | `GET /api/v1/directory/users?patch=<slug>&patch_role=<key>` | `{"users": [...]}`: users who hold this role of the app's patch. `patch_role=lead` lists the patch leads |
 | `GET /api/v1/directory/users?group=<slug>` | `{"users": [...]}`: members of a group linked to this app |
 
-Each user has the same fields as the claims:
+An app with every scope in "Directory fields and scopes" gets this record (`patches`
+is left out here):
 
 ```json
 {
@@ -678,6 +683,8 @@ Each user has the same fields as the claims:
   "minor": false,
   "guardian_verified": false,
   "verification_status": "verified",
+  "us_resident": true,
+  "us_residency_checked_on": "2026-10-01",
   "demographics_answered": true,
   "age_band": "18_plus"
 }
@@ -695,6 +702,7 @@ Rules:
 - `code_of_conduct_required` is `false` when such a group waives the code of conduct, or an admin exempted the user. An exempt user can still be a Slack guest: Weave promotes guests only when they accept the code of conduct, so a Slack admin promotes them by hand.
 - `minor` is `true` when the user is under 18, from their birthday. It is `false` when Weave does not know the birthday yet. Weave asks for a missing birthday at the next sign-in. Only the directory sends this field. It is not a claim.
 - `guardian_verified` is `true` for a minor whose guardian was checked beyond the email link: a Weave admin recorded a signed form and a call or video check, or the minor passed identity verification with the guardian on the call (a pass needs a granted consent). The email consent alone does not set it. A revoked consent or a pass that no longer stands ends it. Ask for it before your app gives a minor money or other risk. It is `false` for adults.
+- A field can be missing because the app's scopes do not allow it (see "Directory fields and scopes").
 - `age_band` is in the response only when the app's scopes list `age` and Weave knows the birthday (see "Age band claim").
 - `patches` is in the response only when the app's scopes list `patches` (see "Patch claims").
 - `demographics_answered` is `true` when the user saved answers to the demographics form. Weave never sends the answers. Ask for it before a user's first grant application. To send the user to the form, link to `/profile/demographics?return_to=<url>`. After a save, Weave sends the user back to `return_to` when its origin matches a redirect URI of an internal app. Weave ignores any other `return_to`.
@@ -703,6 +711,63 @@ Rules:
 - `?patch=&patch_role=` needs `patches` in the app's scopes, or the API answers `403` with `insufficient_scope`. It works only for the patch the app belongs to (the Patch field on the app's edit page). Another patch, an app with no patch and an unknown role key give `404`, like `?role=`.
 - `?patch=&patch_role=<key>` lists the users who hold the patch role directly or through an unexpired group membership. `patch_role=lead` lists the users with an active patch lead role for the patch. Like the other lists, it leaves out users the app may not serve, and each user has the `patches` field.
 - A token with a user, a token without the `directory` scope, or a token of an app whose scopes do not list `directory` gives `403`.
+
+#### Directory fields and scopes
+
+Each field of a user belongs to a scope. The API reads the scopes that the app's
+scopes field lists, not the scopes of the token. A field that the app may not
+have is left out of the answer. It is not `null`.
+
+| The app's scopes list | Fields |
+|---|---|
+| `directory` | `sub`, `active` |
+| `profile` | `name` |
+| `email` | `email`, `email_verified` |
+| `slack` | `slack_id`, `slack_member`, `slack_required`, `code_of_conduct_required` |
+| `groups` | `groups` |
+| `roles` | `roles` |
+| `verification` | `verification_status` |
+| `residency` | `us_resident`, `us_residency_checked_on` |
+| `age` | `age_band`, `minor` |
+| `patches` | `patches` |
+| `guardian` | `guardian_verified` |
+| `demographics` | `demographics_answered` |
+| `slack_lookup` | `slack_id` |
+
+`basic_info` gives the fields of `profile` and `email`. The table comes from
+`directory:` in `lib/oauth_scope.rb`. `guardian` and `demographics` are app
+scopes, because their fields are not claims. Request the token with
+`scope=directory` as usual.
+
+The `directory_field_scopes` flag turns this rule on. While it is off, only
+`age_band` and `patches` need their scope, and every app with `directory` gets
+the other fields.
+
+**Add the scopes before you turn on the flag.** A missing field looks like a
+normal answer, so an app can do the wrong thing without an error. Turning the
+flag off does not undo what an app did with the missing field.
+
+1. Deploy Weave. The `guardian` and `demographics` scopes do not exist before.
+2. Run `bin/rails oauth:directory_fields`. It lists every app that has
+   `directory`, and the fields that each one loses. It changes nothing.
+3. Add the missing scopes to each app in `/admin/oauth_applications`. Keep the
+   scopes that the app has. These are the scopes for the fields that each app
+   uses:
+
+   | App | Scopes for the directory |
+   |---|---|
+   | Krater | `directory profile email slack groups roles patches age verification residency demographics` |
+   | Quilt | `directory profile slack roles` |
+   | Selvage | `directory profile email slack` |
+   | Stash | `directory profile email roles` |
+
+   Check the code of every other app that the task lists. Update the
+   setup guide of each app too, so that a new registration has the same scopes.
+4. Run the task again. Each field that an app still loses must be one that the
+   app does not use. Then turn on the flag for everyone at `/admin/flipper`.
+
+A scope in the app's scopes field does not change what the app gets at sign-in.
+The app gets a claim only when it asks for the scope and the user agrees.
 
 ### Shipping address API
 
