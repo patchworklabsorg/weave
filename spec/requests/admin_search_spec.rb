@@ -124,18 +124,150 @@ RSpec.describe "Admin search", type: :request do
     end
   end
 
-  it "is not available to members" do
-    sign_in_via_magic_link(member)
+  # The refusals below changed shape when the shared command bar (needle)
+  # started reading this endpoint from the other Patchwork apps. They used to
+  # be 302s to the login page. Cross-origin a redirect is opaque: the bar
+  # cannot read where it went, so it could not tell "sign in" from "you may
+  # not" and reported that Weave was down. See CommandBarEndpoint.
+  describe "refusals" do
+    it "gives a member an empty list, not an error and not a redirect" do
+      sign_in_via_magic_link(member)
 
-    get admin_search_path(q: "ada", format: :json)
+      get admin_search_path(q: "ada", format: :json)
 
-    expect(response).not_to have_http_status(:ok)
-    expect(response.body).not_to include("Ada Lovelace")
+      # Deliberately the same answer as "nothing matched". Saying "you may not
+      # search Weave" is itself a fact about this person's standing, and the
+      # bar would ask for it on every keystroke.
+      expect(response).to have_http_status(:ok)
+      expect(results).to eq([])
+      expect(response.body).not_to include("Ada Lovelace")
+    end
+
+    it "gives 401 signed out, so the bar can offer to sign in" do
+      get admin_search_path(q: "ada", format: :json)
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.body).not_to include("Ada Lovelace")
+    end
+
+    # The route used to sit inside `constraints AdminConstraint.new`, which
+    # refused three kinds of caller: no valid session, not an admin, and an
+    # admin who signed in with one factor while two are required. The route is
+    # outside that block now, so the controller chain has to refuse all three
+    # itself. One example each, below and above.
+    it "refuses an admin who still owes a second factor" do
+      sign_in_via_magic_link(admin, two_factor: false)
+
+      get admin_search_path(q: "ada", format: :json)
+
+      expect(response).not_to have_http_status(:ok)
+      expect(response).not_to have_http_status(:redirect)
+      expect(response.body).not_to include("Ada Lovelace")
+    end
+
+    it "refuses an admin whose account was suspended after they signed in" do
+      sign_in_via_magic_link(admin)
+      admin.suspend!
+
+      get admin_search_path(q: "ada", format: :json)
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.body).not_to include("Ada Lovelace")
+    end
+
+    # `defaults: { format: :json }` is the default, not a constraint:
+    # `/admin/search.html` resolves as HTML, and authentication answers HTML
+    # with a redirect to the sign-in page. Cross-origin a redirect is opaque, so
+    # rule 1 has to hold for every format the route can be asked for.
+    it "answers json even when html is asked for" do
+      get "/admin/search.html", params: { q: "ada" }
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.media_type).to eq("application/json")
+    end
+
+    it "never redirects, whoever is asking" do
+      [-> {}, -> { sign_in_via_magic_link(member) }].each do |sign_in|
+        sign_in.call
+        get admin_search_path(q: "ada", format: :json)
+        expect(response).not_to have_http_status(:redirect)
+      end
+    end
   end
 
-  it "is not available signed out" do
-    get admin_search_path(q: "ada", format: :json)
+  describe "cross-origin access" do
+    let(:peer) { CommandBar.peer_origins.first }
 
-    expect(response).not_to have_http_status(:ok)
+    before { sign_in_via_magic_link(admin) }
+
+    it "lets a registered Patchwork app read the results" do
+      get admin_search_path(q: "ada", format: :json), headers: { "Origin" => peer }
+
+      expect(response.headers["Access-Control-Allow-Origin"]).to eq(peer)
+      expect(response.headers["Access-Control-Allow-Credentials"]).to eq("true")
+      expect(response.headers["Vary"].to_s).to include("Origin")
+    end
+
+    it "does not answer an origin outside the registry" do
+      get admin_search_path(q: "ada", format: :json), headers: { "Origin" => "https://evil.example" }
+
+      expect(response.headers["Access-Control-Allow-Origin"]).to be_nil
+    end
+
+    it "does not fall for an origin that only ends with ours" do
+      get admin_search_path(q: "ada", format: :json),
+          headers: { "Origin" => "https://weave.patchworklabs.org.evil.example" }
+
+      expect(response.headers["Access-Control-Allow-Origin"]).to be_nil
+    end
+
+    it "keeps the headers on a refusal, or the 401 reads as a dead app" do
+      reset!
+      get admin_search_path(q: "ada", format: :json), headers: { "Origin" => peer }
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.headers["Access-Control-Allow-Origin"]).to eq(peer)
+    end
+
+    # The bar sends no preflight for this request as written. The day it adds a
+    # header that makes the browser ask first, a route that answers GET alone
+    # sends the preflight to `admin/*path`, which redirects with no CORS
+    # headers, and the bar reads that as "Weave did not answer".
+    it "answers a preflight from a registered app" do
+      process(:options, admin_search_path, headers: { "Origin" => peer })
+
+      expect(response).to have_http_status(:no_content)
+      expect(response.headers["Access-Control-Allow-Origin"]).to eq(peer)
+      expect(response.headers["Access-Control-Allow-Credentials"]).to eq("true")
+      expect(response.headers["Access-Control-Allow-Methods"]).to include("GET")
+    end
+
+    it "does not answer a preflight from anywhere else" do
+      process(:options, admin_search_path, headers: { "Origin" => "https://evil.example" })
+
+      expect(response.headers["Access-Control-Allow-Origin"]).to be_nil
+    end
+  end
+
+  # The rows name people: a full name, an email address and a Weave ID. Rails
+  # answers `private`, which keeps them out of a shared cache but still lets the
+  # browser write them to its own disk, where they outlive the sign-out.
+  describe "caching" do
+    let(:peer) { CommandBar.peer_origins.first }
+
+    it "keeps the answer out of every cache" do
+      sign_in_via_magic_link(admin)
+
+      get admin_search_path(q: "ada", format: :json), headers: { "Origin" => peer }
+
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+    end
+
+    it "keeps a refusal out of every cache too" do
+      get admin_search_path(q: "ada", format: :json), headers: { "Origin" => peer }
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+    end
   end
 end

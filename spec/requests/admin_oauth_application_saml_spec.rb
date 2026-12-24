@@ -143,7 +143,7 @@ RSpec.describe "Admin SAML applications", type: :request do
 
       get admin_oauth_applications_path(params: { protocol: "saml" })
       expect(response.body).to include("Payroll", "Travel")
-      expect(response.body).not_to include("Krater")
+      expect(page_without_command_bar).not_to include("Krater")
       # The search keeps the filter.
       expect(response.body).to include('<input type="hidden" name="protocol" value="saml"')
 

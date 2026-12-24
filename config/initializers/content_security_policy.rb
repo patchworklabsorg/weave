@@ -14,7 +14,12 @@ Rails.application.configure do
     policy.object_src  :none
     policy.script_src  :self, :https
     policy.style_src   :self, :https, :unsafe_inline
-    policy.connect_src :self, :https
+    # The command bar fetches each peer app's search from the browser. Those
+    # are named exactly, from the same registry that is the CORS allowlist, so
+    # the two cannot drift apart. :https alone would have worked in production
+    # and silently blocked every peer in development, where the apps are
+    # http://localhost on different ports.
+    policy.connect_src :self, *CommandBar.peer_origins
     policy.frame_ancestors :none
     policy.base_uri :self
     policy.form_action :self

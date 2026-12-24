@@ -75,15 +75,24 @@ RSpec.describe "Admin authorization", type: :request do
          .reject { |route| route.defaults[:action] == "stop_impersonating" }
   end
 
+  # One pair for each verb a route answers, because a route can answer more
+  # than one. OPTIONS is left out: a CORS preflight carries no cookies and has
+  # to be answered before anything looks at the person, so it asks no policy.
+  # See CommandBarEndpoint.
+  def admin_route_verbs
+    admin_routes.flat_map { |route| route.verb.split("|").map { |verb| [route, verb] } }
+                .reject { |_route, verb| verb == "OPTIONS" }
+  end
+
   # Whether the request stops at the policy check. Every check raises
   # `stopped` here, so a route that answers never asked, or acted first. A
   # policy without the route's query raises NameError.
-  def asks_first?(route, stopped)
+  def asks_first?(route, verb, stopped)
     values = route_params(route.defaults[:controller].delete_prefix("admin/"))
     path = route.path.required_names.reduce(route.path.spec.to_s.delete_suffix("(.:format)")) do |spec, name|
       spec.sub(":#{name}", values.fetch(name.to_sym).to_s)
     end
-    process(route.verb.downcase.to_sym, path)
+    process(verb.downcase.to_sym, path)
     false
   rescue stopped
     true
@@ -102,8 +111,8 @@ RSpec.describe "Admin authorization", type: :request do
     end
 
     expect(admin_routes.size).to be > 100
-    silent = admin_routes.reject { |route| asks_first?(route, stopped) }
-    expect(silent.map { |route| "#{route.verb} #{route.path.spec}" }).to be_empty
+    silent = admin_route_verbs.reject { |route, verb| asks_first?(route, verb, stopped) }
+    expect(silent.map { |route, verb| "#{verb} #{route.path.spec}" }).to be_empty
   end
 
   it "keeps the mounted engine pages open to an admin" do

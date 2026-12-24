@@ -43,7 +43,8 @@ RSpec.describe "Admin patches", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Project Ganymede", krater.name, "Patch leads", leads.first.full_name, "Reviewer",
                                        "viewer", viewers.first.full_name, "Viewer group")
-      expect(response.body).not_to include("Stash", edit_admin_patch_path(ganymede), "Add role", "Delete role")
+      expect(page_without_command_bar).not_to include("Stash", edit_admin_patch_path(ganymede), "Add role",
+                                                      "Delete role")
     end
 
     it "can't create or edit a patch" do

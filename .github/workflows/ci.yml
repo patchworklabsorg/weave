@@ -30,6 +30,13 @@ jobs:
       - name: Check that each migration version and name is used once
         run: bin/check-migration-versions
 
+      # vendor/needle is a copy of patchworklabsorg/needle, pinned by
+      # vendor/needle/NEEDLE-VERSION. An edit made here instead of upstream
+      # would be silent: Weave would keep working and quietly stop matching
+      # every other app's bar.
+      - name: Check the vendored command bar was not edited in place
+        run: bin/check-vendored-needle vendor/needle
+
   scan_ruby:
     runs-on: ubuntu-latest
 

@@ -13,8 +13,6 @@ application.register("break-glass", BreakGlassController)
 import ClipboardController from "./clipboard_controller"
 application.register("clipboard", ClipboardController)
 
-import CommandBarController from "./command_bar_controller"
-application.register("command-bar", CommandBarController)
 
 import ConfirmSubmitController from "./confirm_submit_controller"
 application.register("confirm-submit", ConfirmSubmitController)
