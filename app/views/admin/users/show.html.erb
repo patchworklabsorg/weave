@@ -91,6 +91,9 @@
           <% if @user.referral_source.present? || @user.referral_source_detail.present? %>
             <%= dl_row "Heard about Patchwork from", [User::REFERRAL_SOURCES[@user.referral_source], @user.referral_source_detail].compact_blank.join(": ") %>
           <% end %>
+          <% if @signup_origin %>
+            <%= dl_row "Signed up from", @signup_origin %>
+          <% end %>
           <% if @user.signup_scenario.present? %>
             <%# What the person chose, not a role: the roles are below. %>
             <%= dl_row "Signed up at", join_path(@user.signup_scenario) %>

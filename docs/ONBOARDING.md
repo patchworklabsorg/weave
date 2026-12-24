@@ -13,6 +13,26 @@ Nobody gets full Slack access before they accept the code of conduct. A scenario
 
 A join page is public, so its slug is only what the person claimed. **It gives no role, no group and no app access.** An admin still grants roles.
 
+## Where people come from
+
+The signup question ("How did you hear about Patchwork?") is what the person says. The visit is what the link says: Weave connects the visit to the new account, and the admin user page shows its UTM values as "Signed up from". When the person came from the sign-in of an app, it shows the app. An app needs no UTM values.
+
+Tag each link that you share. `https://slack.patchworklabs.org` keeps the UTM values:
+
+    https://slack.patchworklabs.org/?utm_source=boston-hacks&utm_medium=event&utm_campaign=2027-spring
+
+| Value | Use |
+| --- | --- |
+| `utm_source` | The site, partner or event that has the link |
+| `utm_medium` | `website`, `event`, `social` or `email` |
+| `utm_campaign` | The one push it belongs to (optional) |
+| `utm_content` | Which link on the page (optional) |
+
+Two cases are not counted:
+
+- A visit ends after 4 hours without a request. A person who opens the link and signs up the next day has no "Signed up from".
+- A visit belongs to one account. On a shared computer, such as a laptop at an event, only the first signup gets the values, until 4 hours without a request. Ask people to use their own phone, or close every private window and open a new one for each person.
+
 ## Add a scenario
 
 1. Add a class in `app/services/onboarding_scenarios/` that inherits from `Base`, and give it a `slug`.

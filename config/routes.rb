@@ -597,10 +597,13 @@ Rails.application.routes.draw do
 
   # slack.patchworklabs.org is the public "join our Slack" address. It sends
   # everyone to the onboarding page on the canonical host, where the session
-  # cookie lives. Declared before `root` because the first matching route wins.
+  # cookie lives. UTM values go along, so a tagged link still counts (see
+  # User#signup_visit). Declared before `root` because the first matching route
+  # wins.
   constraints(host: /\Aslack\./i) do
-    get "(*path)", format: false, to: redirect(status: 302) { |_params, _request|
-      Rails.application.routes.url_helpers.slack_onboarding_url(**Rails.application.config.action_mailer.default_url_options)
+    get "(*path)", format: false, to: redirect(status: 302) { |_params, request|
+      utm = request.query_parameters.slice(*Ahoy::Visit::UTM_PARAMS).select { |_name, value| value.is_a?(String) }
+      Rails.application.routes.url_helpers.slack_onboarding_url(**Rails.application.config.action_mailer.default_url_options, **utm.symbolize_keys)
     }
   end
 

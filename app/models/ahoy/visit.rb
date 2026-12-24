@@ -44,4 +44,32 @@ class Ahoy::Visit < ApplicationRecord
   has_many :events, class_name: "Ahoy::Event", dependent: :destroy
   belongs_to :user, optional: true
 
+  UTM_PARAMS = %w[utm_source utm_medium utm_campaign utm_content utm_term].freeze
+
+  # What brought the person here: the UTM values of the link, or the app that
+  # sent them to sign in. nil when the visit tells neither.
+  def origin
+    utm = slice(*UTM_PARAMS).compact_blank
+    return utm.map { |name, value| "#{name.delete_prefix("utm_")}: #{value.truncate(100)}" }.join(", ") if utm.any?
+
+    "app: #{oauth_application.name}" if oauth_application
+  end
+
+  private
+
+  # The client_id in the landing page of an app's authorize request. A pattern
+  # and not a URL parser: anyone can put anything in the landing page, and a
+  # parser raises an error on some of it.
+  AUTHORIZE_CLIENT_ID = /\Ahttps?:\/\/[^\/?#]+\/oauth\/authorize\?(?:[^#]*&)?client_id=([\w-]+)(?:[&#]|\z)/
+  private_constant :AUTHORIZE_CLIENT_ID
+
+  # The app whose authorize request started this visit. Our apps need no UTM
+  # values on their sign-in links.
+  def oauth_application
+    return @oauth_application if defined?(@oauth_application)
+
+    uid = landing_page.to_s[AUTHORIZE_CLIENT_ID, 1]
+    @oauth_application = (Doorkeeper::Application.find_by(uid:) if uid)
+  end
+
 end

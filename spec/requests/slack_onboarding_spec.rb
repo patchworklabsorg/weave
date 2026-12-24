@@ -17,6 +17,14 @@ RSpec.describe "Slack onboarding", type: :request do
       expect(response.location).to eq("http://example.com/slack")
     end
 
+    it "keeps the UTM values and drops every other parameter" do
+      host! "slack.patchworklabs.org"
+
+      get "/", params: { utm_source: "patchworklabs.org", utm_content: "nav", utm_term: { a: "b" }, host: "evil.example", next: "/x" }
+
+      expect(response.location).to eq("http://example.com/slack?utm_content=nav&utm_source=patchworklabs.org")
+    end
+
     it "sends any path there too" do
       host! "slack.patchworklabs.org"
 
