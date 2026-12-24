@@ -78,6 +78,28 @@ RSpec.describe "New-device sign-in email", type: :request do
       expect { sign_in_with("intruder") }.to have_enqueued_mail(UserMailer, :new_device_sign_in).once
     end
 
+    it "sends an email again when the member marked an older ended session of the device, and leaves other sessions alone" do
+      emailed, later = [3, 2].map { |days| earlier_session(fingerprint: "intruder", at: days.days.ago) }
+      [emailed, later].each { |ended| ended.update!(signed_out_at: ended.created_at + 1.hour, expiration_at: ended.created_at + 1.hour) }
+      active = earlier_session(fingerprint: "intruder", at: 5.days.ago)
+      no_fingerprint = earlier_session(fingerprint: nil, at: 40.days.ago)
+      sign_in_with("laptop")
+      delete session_path(emailed.public_id)
+
+      expect([emailed, later].map(&:reload)).to all(be_revoked_at)
+      expect([active, no_fingerprint].map { |kept| kept.reload.revoked_at }).to all(be_nil)
+      expect { sign_in_with("intruder") }.to have_enqueued_mail(UserMailer, :new_device_sign_in).once
+    end
+
+    it "marks only the one session when it has no fingerprint" do
+      marked, other = [40, 41].map { |days| earlier_session(fingerprint: nil, at: days.days.ago) }
+      sign_in_with("laptop")
+      delete session_path(marked.public_id)
+
+      expect(marked.reload).to be_revoked_at
+      expect(other.reload).not_to be_revoked_at
+    end
+
     it "sends an email for the first sign-in after an unlock, even from a device known before the lock" do
       earlier_session(at: 40.days.ago)
       earlier_session(at: 1.day.ago)

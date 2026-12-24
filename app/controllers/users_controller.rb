@@ -85,9 +85,13 @@ class UsersController < ApplicationController
       return
     end
 
-    notice = user_session.ended? ? "The session was marked as not yours." : "Session revoked."
-    user_session.revoke!
-    redirect_to profile_sessions_path, notice:
+    if user_session.ended?
+      user_session.disown!
+      redirect_to profile_sessions_path, notice: "The session was marked as not yours."
+    else
+      user_session.revoke!
+      redirect_to profile_sessions_path, notice: "Session revoked."
+    end
   end
 
   # Sign out of every session except the one making this request.

@@ -599,12 +599,14 @@ class User < ApplicationRecord
   end
 
   def lock!
-    update!(locked_at: Time.zone.now)
+    transaction do
+      update!(locked_at: Time.zone.now)
 
-    # End every session, and keep the rows: with none, the first sign-in after
-    # an unlock would look like the sign-up and send no new-device email. The
-    # ended ones are revoked too, so no device from before the lock is known.
-    user_sessions.where(revoked_at: nil).find_each(&:revoke!)
+      # End every session, and keep the rows: with none, the first sign-in after
+      # an unlock would look like the sign-up and send no new-device email. The
+      # ended ones are revoked too, so no device from before the lock is known.
+      user_sessions.where(revoked_at: nil).find_each(&:revoke!)
+    end
   end
 
   def unlock!

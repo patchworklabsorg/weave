@@ -139,14 +139,23 @@ class User
     # Signed out, revoked or out of time.
     def ended? = expired? || signed_out_at?
 
-    # The member ended this session from the sessions page, or marked an ended
-    # one as not theirs. A session that already ended keeps the time it ended.
-    # Its device is not a known device any more (see new_device?).
+    # The member ended this session from the sessions page, or the account was
+    # locked. A session that already ended keeps the time it ended. When it is
+    # the latest of its device, the device is not known any more (see
+    # new_device?).
     def revoke!
       now = Time.current
       return update!(revoked_at: now) if ended?
 
       update!(revoked_at: now, signed_out_at: now, expiration_at: now)
+    end
+
+    # The member says that this ended session was not theirs. The email is about
+    # the first sign-in of a device, so its later ended sessions go too: one that
+    # stayed would keep the device known. An active one keeps its Revoke button.
+    def disown!
+      same_device = fingerprint.present? ? user.user_sessions.where(fingerprint:, revoked_at: nil).select(&:ended?) : []
+      transaction { (same_device | [self]).each(&:revoke!) }
     end
 
     LAST_SEEN_AT_COOLDOWN = 5.minutes
