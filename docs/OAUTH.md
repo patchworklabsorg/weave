@@ -730,6 +730,7 @@ have is left out of the answer. It is not `null`.
 | `patches` | `patches` |
 | `guardian` | `guardian_verified` |
 | `demographics` | `demographics_answered` |
+| `slack_lookup` | `slack_id` |
 
 `basic_info` gives the fields of `profile` and `email`. The table comes from
 `directory:` in `lib/oauth_scope.rb`. `guardian` and `demographics` are app
@@ -738,21 +739,30 @@ scopes, because their fields are not claims. Request the token with
 
 The `directory_field_scopes` flag turns this rule on. While it is off, only
 `age_band` and `patches` need their scope, and every app with `directory` gets
-the other fields. To turn the rule on:
+the other fields.
+
+**Add the scopes before you turn on the flag.** A missing field looks like a
+normal answer, so an app can do the wrong thing without an error. Turning the
+flag off does not undo what an app did with the missing field.
 
 1. Deploy Weave. The `guardian` and `demographics` scopes do not exist before.
-2. Add the missing scopes to each app that has `directory`, in
-   `/admin/oauth_applications`. Keep the scopes that the app has. These are the
-   scopes that each app reads fields from:
+2. Run `bin/rails oauth:directory_fields`. It lists every app that has
+   `directory`, and the fields that each one loses. It changes nothing.
+3. Add the missing scopes to each app in `/admin/oauth_applications`. Keep the
+   scopes that the app has. These are the scopes for the fields that each app
+   uses:
 
-   | App | Scopes |
+   | App | Scopes for the directory |
    |---|---|
-   | Krater | `directory profile email slack groups roles patches age verification residency guardian demographics` |
-   | Quilt | `directory profile email slack roles` |
+   | Krater | `directory profile email slack groups roles patches age verification residency demographics` |
+   | Quilt | `directory profile slack roles` |
    | Selvage | `directory profile email slack` |
    | Stash | `directory profile email roles` |
 
-3. Turn on the flag for everyone at `/admin/flipper`. Turn it off to go back.
+   Check the code of every other app that the task lists. Update the
+   setup guide of each app too, so that a new registration has the same scopes.
+4. Run the task again. Each field that an app still loses must be one that the
+   app does not use. Then turn on the flag for everyone at `/admin/flipper`.
 
 A scope in the app's scopes field does not change what the app gets at sign-in.
 The app gets a claim only when it asks for the scope and the user agrees.

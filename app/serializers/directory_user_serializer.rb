@@ -55,24 +55,28 @@ class DirectoryUserSerializer
     patches: ->(user, _application) { PatchRoles.for(user) }
   }.freeze
 
+  # The fields that the flag takes away from an app with its current scopes.
+  # `rake oauth:directory_fields` prints them.
+  def self.fields_lost(application)
+    scopes = application.scopes.to_a
+    allowed_fields(scopes, limited: false) - allowed_fields(scopes, limited: true)
+  end
+
+  def self.allowed_fields(scopes, limited:)
+    scoped = OauthScope.directory_fields(scopes)
+    limited ? scoped : FIELDS.keys - (ALWAYS_SCOPED - scoped)
+  end
+
   def initialize(user, application)
     @user = user
     @application = application
   end
 
   def as_json(*)
-    json = FIELDS.slice(*allowed_fields).transform_values { |value| value.call(@user, @application) }
+    fields = self.class.allowed_fields(@application.scopes.to_a, limited: Flipper.enabled?(FLAG))
+    json = FIELDS.slice(*fields).transform_values { |value| value.call(@user, @application) }
     json.delete(:age_band) if json[:age_band].nil?
     json
-  end
-
-  private
-
-  def allowed_fields
-    scoped = OauthScope.directory_fields(@application.scopes.to_a)
-    return scoped if Flipper.enabled?(FLAG)
-
-    FIELDS.keys - (ALWAYS_SCOPED - scoped)
   end
 
 end

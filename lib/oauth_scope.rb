@@ -266,7 +266,8 @@ class OauthScope
     # With `directory`: the Slack ID of one user who may not use the app
     # (Api::V1::Directory::UsersController). The API reads it from the app's
     # scopes, not the token's.
-    new(:slack_lookup, app: true, superadmin: true, title: "Slack ID lookup",
+    # Users that the app may serve come with their Slack ID too.
+    new(:slack_lookup, app: true, superadmin: true, title: "Slack ID lookup", directory: %i[slack_id],
                        description: "Look up the Slack ID of anyone in Weave"),
     # Read a member's shipping address to print a label
     # (Api::V1::Directory::ShippingAddressesController).

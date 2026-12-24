@@ -74,6 +74,7 @@ RSpec.describe "Directory API", type: :request do
         "patches"      => %w[patches],
         "guardian"     => %w[guardian_verified],
         "demographics" => %w[demographics_answered],
+        "slack_lookup" => %w[slack_id],
         "phone"        => []
       }.each do |scope, fields|
         it "adds #{fields.any? ? fields.to_sentence : 'nothing'} for the #{scope} scope" do
