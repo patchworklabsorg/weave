@@ -17,6 +17,14 @@
 <%= csrf_meta_tags %>
 <%= csp_meta_tag %>
 
+<%# Turbo keeps its own snapshot of a visited page and shows it on Back before
+    it refetches. A page of one person's must not come back for the next person
+    at this browser: the command bar reads `person` from it. The response header
+    cannot reach Turbo's cache, so this says the same thing to Turbo. %>
+<% if current_user.present? %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
 <%# The two weights every page uses, so the first paint is in Geist. %>
 <link rel="preload" href="/fonts/geist-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/geist-600-latin.woff2" as="font" type="font/woff2" crossorigin>

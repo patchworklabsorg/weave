@@ -55,4 +55,34 @@ RSpec.describe "Command bar in the page", type: :request do
     expect(bar).to be_nil
     expect(response.body).not_to include("data-command-bar-registry")
   end
+
+  # The page carries `person`, so a copy of it that comes back later carries the
+  # person it was rendered for. The next person at that browser loses their
+  # recent picks to it, and a pick they make on it is stored under the first
+  # person. Two caches can hand that page back: the browser's own, and Turbo's
+  # snapshot, which no response header reaches.
+  describe "caching" do
+    it "keeps a signed-in page out of the browser's cache" do
+      sign_in_via_magic_link(create(:user, :verified))
+
+      get profile_sessions_path
+
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+    end
+
+    it "tells Turbo not to show the page again either" do
+      sign_in_via_magic_link(create(:user, :verified))
+
+      get profile_sessions_path
+
+      expect(response.body).to include('name="turbo-cache-control" content="no-cache"')
+    end
+
+    it "leaves a signed-out page alone" do
+      get login_path
+
+      expect(response.headers["Cache-Control"]).not_to eq("no-store")
+      expect(response.body).not_to include("turbo-cache-control")
+    end
+  end
 end

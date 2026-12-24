@@ -51,6 +51,57 @@ RSpec.describe "Public ids", type: :request do
     expect(response.body).to include("does not name a page you can open")
   end
 
+  # A p_id carries no prefix and no separator, so the RECORDS lookup cannot be
+  # asked about it. The registry still gives Weave the `PWL…` pattern, so every
+  # bar in Patchwork draws "Open PWL… in Weave" first and Enter lands here.
+  describe "a Weave ID" do
+    it "sends an admin to the person's page" do
+      sign_in_via_magic_link(admin)
+
+      get public_id_path(member.p_id)
+
+      expect(response).to redirect_to(admin_user_path(member))
+    end
+
+    it "accepts it however it was pasted" do
+      sign_in_via_magic_link(admin)
+
+      get public_id_path(member.p_id.downcase)
+
+      expect(response).to redirect_to(admin_user_path(member))
+    end
+
+    it "sends the old id of a merged account to the survivor" do
+      superadmin = create(:user, :superadmin, :verified)
+      merge = create(:account_merge, :confirmed, survivor: member, requested_by: superadmin)
+      old_id = merge.merged_user.p_id
+      expect(AccountMerges.complete(merge, by: superadmin).errors).to eq([])
+      sign_in_via_magic_link(admin)
+
+      get public_id_path(old_id)
+
+      expect(response).to redirect_to(admin_user_path(member))
+    end
+
+    it "answers a member exactly like an unknown id" do
+      sign_in_via_magic_link(member)
+
+      get public_id_path(admin.p_id)
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).not_to include(admin.full_name)
+      expect(response.body).not_to include(admin_user_path(admin))
+    end
+
+    it "answers an id in the right shape that names nobody with not found" do
+      sign_in_via_magic_link(admin)
+
+      get public_id_path("#{Weave.p_id_prefix}0000000000")
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   it "does not fall over on a malformed id" do
     sign_in_via_magic_link(admin)
 

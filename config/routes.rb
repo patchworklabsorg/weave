@@ -943,7 +943,13 @@ Rails.application.routes.draw do
   # it cannot tell "sign in here" from "you may not" and reports that Weave
   # did not answer. Admin::SearchController authenticates and asks the policy
   # itself, and answers 401 or an empty list. See CommandBarEndpoint.
-  get "/admin/search", to: "admin/search#index", as: :admin_search, defaults: { format: :json }
+  # OPTIONS as well as GET: the bar sends no preflight today, but
+  # CommandBarEndpoint answers one, and on a `get` route that handler can never
+  # run. The day the bar adds a header that makes the browser ask first, the
+  # preflight would reach `admin/*path` and be answered with a redirect that
+  # carries no CORS headers, which the bar reads as "Weave did not answer".
+  match "/admin/search", to: "admin/search#index", via: %i[get options], as: :admin_search,
+                         defaults: { format: :json }
 
   # Admin namespace with constraint
   constraints AdminConstraint.new do

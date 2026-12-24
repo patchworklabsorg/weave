@@ -96,7 +96,11 @@ class AdminPublicIdLookup
   def find(public_id)
     return unless @viewer&.admin?
 
-    public_id = public_id.to_s.strip.downcase
+    raw = public_id.to_s.strip
+    weave_id = user_by_weave_id(raw)
+    return weave_id if weave_id
+
+    public_id = raw.downcase
     entry = RECORDS[public_id.split(EncodedIds.configuration.separator, 2).first]
     record = entry&.model&.constantize&.find_by_public_id(public_id)
     subject = record && entry.subject.to_proc.call(record)
@@ -107,6 +111,24 @@ class AdminPublicIdLookup
   end
 
   private
+
+  # A p_id ("PWL8724F96B89") is not an encoded id: it carries no prefix and no
+  # separator, so RECORDS cannot be asked about it. The registry gives Weave the
+  # pattern anyway (needle, registry/apps.json, `idPatterns`), so every bar in
+  # Patchwork draws "Open PWL… in Weave" as its first row and Enter comes here.
+  # The search endpoint already answers for a p_id, through User.search, which is
+  # why the bar's other row worked and this one did not.
+  #
+  # An old p_id of an account that was merged leads to the survivor, as every
+  # other Weave-ID lookup in the app does (User.for_weave_id).
+  def user_by_weave_id(value)
+    id = value.upcase
+    return unless id.match?(User.p_id_format)
+
+    user = User.for_weave_id(id) or return
+    page = user_page(user)
+    Result.new(record: user, noun: "User", name: page.name, path: page.path) if page.allowed
+  end
 
   def user_page(user) = Page.new(view_user?(user), user.full_name, admin_user_path(user))
 

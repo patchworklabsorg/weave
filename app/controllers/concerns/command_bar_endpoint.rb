@@ -26,6 +26,9 @@ module CommandBarEndpoint
     # halt the chain.
     prepend_before_action :allow_command_bar_origin
     prepend_before_action :answer_command_bar_preflight, if: -> { request.options? }
+    # Before either, because authentication reads the format to decide between a
+    # redirect and a status code.
+    prepend_before_action :answer_in_json
 
     # Pundit's redirect is for pages. Here a refusal is a status code.
     rescue_from Pundit::NotAuthorizedError, with: :command_bar_not_authorized
@@ -33,11 +36,24 @@ module CommandBarEndpoint
 
   private
 
+  # The route answers the bar and nothing else, so it answers JSON whatever was
+  # asked for. `defaults: { format: :json }` is only the default: `/admin/search.html`
+  # resolves as HTML, and authentication answers HTML with a redirect to the
+  # sign-in page. Rule 1 holds for every format, not only the one the bar sends.
+  def answer_in_json
+    request.format = :json
+  end
+
   def allow_command_bar_origin
     origin = request.headers["Origin"]
     # Vary on Origin whatever the answer, or a cache may serve one app's
     # headers to another.
     response.headers["Vary"] = [response.headers["Vary"], "Origin"].compact_blank.join(", ")
+    # The rows name people: their full name, their email address and their
+    # Weave ID. Rails answers `private`, which keeps them out of a shared cache
+    # but still lets the browser write them to its own disk, where they outlive
+    # the sign-out. Set here, so a refusal carries it too.
+    response.headers["Cache-Control"] = "no-store"
     return unless CommandBar.allowed_origin?(origin)
 
     response.headers["Access-Control-Allow-Origin"] = origin

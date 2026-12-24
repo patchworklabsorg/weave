@@ -27,8 +27,8 @@ module CommandBar
 
   # Weave runs staging with RAILS_ENV=production and tells them apart with
   # Weave.staging?, so the registry environment follows that, not Rails.env.
-  def self.environment
-    return "staging" if Weave.staging?
+  def self.environment(env = ENV)
+    return "staging" if Weave.staging?(env)
     return "production" if Rails.env.production?
 
     "development"
@@ -58,7 +58,16 @@ module CommandBar
   # registry, not from Weave.url, which is the production URL even in
   # development and would leave localhost:3000 in the peer list.
   def self.own_origin(environment = self.environment)
-    apps(environment).find { |app| app["key"] == KEY }&.fetch("origin", nil)
+    origin_for(KEY, environment)
+  end
+
+  # One app's origin in this environment, or nil when the registry has no such
+  # app. Anything in Weave that links to another Patchwork app reads it from
+  # here: a link built from a hardcoded host disagrees with this list in
+  # development and staging, and the bar then drops that row without a word,
+  # because the registry is the link allowlist as well.
+  def self.origin_for(key, environment = self.environment)
+    apps(environment).find { |app| app["key"] == key }&.fetch("origin", nil)
   end
 
   # The peers' origins: everyone but this app. What connect-src must allow.

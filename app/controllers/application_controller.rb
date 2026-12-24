@@ -12,6 +12,7 @@ class ApplicationController < ActionController::Base
 
   before_action :authenticate_user!
   before_action :track_user_session
+  after_action :do_not_cache_a_signed_in_page
   # Tells the permanent log of privileged attributes who acts in this request
   # (see PrivilegedChangeActor).
   around_action :attribute_privileged_changes
@@ -214,6 +215,24 @@ class ApplicationController < ActionController::Base
       session.update!(signed_out_at: Time.current, expiration_at: Time.current)
     end
     reset_session
+  end
+
+  # A page rendered for one person is still that person's page when it loads
+  # again, out of the browser's back/forward cache or a proxy. Two people share
+  # a machine, the second signs in, and the first person's page comes back from
+  # Back: it carries the first person's `person` value, so the command bar takes
+  # the recent-pick key back for them and the second person's picks are gone. A
+  # pick made on that page is then stored under the first person (see
+  # patchworklabsorg/needle, docs/PROTOCOL.md).
+  #
+  # Rails answers `private, max-age=0, must-revalidate`, which keeps a page out
+  # of a shared cache but allows all of the above. Only HTML, so a controller
+  # that deliberately caches something else keeps its own header.
+  def do_not_cache_a_signed_in_page
+    return if current_user.blank?
+    return unless response.media_type == "text/html"
+
+    response.headers["Cache-Control"] = "no-store"
   end
 
   helper_method :current_user, :current_user_session, :impersonating?, :admin_user

@@ -8,7 +8,9 @@ require "rails_helper"
 RSpec.describe "Admin Selvage link", type: :request do
   let(:admin) { create(:user, :admin, :verified) }
   let(:member) { create(:user, :verified, first_name: "Ada", last_name: "Lovelace", slack_id: "U0ADA") }
-  let(:selvage_url) { "https://selvage.patchworklabs.org/admin/members/weave/#{member.p_id}" }
+  # From the registry, which is also the list of origins the bar lets a row link
+  # to. A hardcoded host here would pass while the row is dropped in the browser.
+  let(:selvage_url) { "#{CommandBar.origin_for('selvage')}/admin/members/weave/#{member.p_id}" }
 
   def page_link
     get admin_user_path(member)
@@ -74,5 +76,16 @@ RSpec.describe "Admin Selvage link", type: :request do
   it "links to Selvage staging from Weave staging" do
     expect(SelvageLink.url_for(member, env: { "WEAVE_ENV" => "staging" }))
       .to eq("https://selvage-staging.patchworklabs.org/admin/members/weave/#{member.p_id}")
+  end
+
+  # The bar keeps a row only when its origin is in the registry for this
+  # environment (needle, #safeUrl). An origin from anywhere else is dropped
+  # without a message, which is the hardest kind of mistake to notice.
+  it "links to an origin the bar is allowed to open" do
+    %w[production staging development].each do |environment|
+      origin = CommandBar.origin_for("selvage", environment)
+
+      expect(CommandBar.origins(environment)).to include(origin), environment
+    end
   end
 end
