@@ -12,7 +12,7 @@ class ApplicationController < ActionController::Base
 
   before_action :authenticate_user!
   before_action :track_user_session
-  after_action :do_not_cache_a_signed_in_page
+  before_action :do_not_cache_a_signed_in_page
   # Tells the permanent log of privileged attributes who acts in this request
   # (see PrivilegedChangeActor).
   around_action :attribute_privileged_changes
@@ -228,9 +228,14 @@ class ApplicationController < ActionController::Base
   # Rails answers `private, max-age=0, must-revalidate`, which keeps a page out
   # of a shared cache but allows all of the above. Only HTML, so a controller
   # that deliberately caches something else keeps its own header.
+  #
+  # A before_action, not an after_action: an after_action is skipped when a
+  # before_action halts the chain or when `rescue_from` renders, which is how
+  # several refused pages of this app are answered. Those pages carry the bar
+  # too.
   def do_not_cache_a_signed_in_page
     return if current_user.blank?
-    return unless response.media_type == "text/html"
+    return unless request.format.html?
 
     response.headers["Cache-Control"] = "no-store"
   end

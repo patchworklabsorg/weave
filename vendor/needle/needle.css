@@ -359,6 +359,13 @@ pw-command-bar {
 .cmdk-trigger-label {
   display: inline;
   flex: 1;
+  /* One line, cut with an ellipsis. Without this a longer label wraps inside a
+   * 2.25rem button and spills out of it: the app bar it sits in is often
+   * narrow, and a label is as long as the app wrote it. */
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   text-align: left;
   padding-right: 0.5rem;
 }

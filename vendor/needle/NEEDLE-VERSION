@@ -1,6 +1,6 @@
 # Written by needle's scripts/vendor.sh. Do not edit these files here:
 # change them in patchworklabsorg/needle and vendor again.
-version v0.1.3
+version v0.1.4
 90d58918d5f522ba56e6291db5981919bdaa1ebadc9ac6790429727fa60e509b  needle.js
-31a2f86c1c01698866d3ffd2b7596ab6196a83f0b6f48774a050bdc5baa628bc  needle.css
+1cc336111910a309f39f990eb8e170e1f20375bbcc88eea17ab67942aaf4dbd2  needle.css
 736e7ff5c429a1c36237bb10af1d0b7d31f7a5687ef290554b5cdd442a1bd445  apps.json
