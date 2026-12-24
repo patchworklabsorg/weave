@@ -24,6 +24,40 @@ RSpec.describe "Session revocation", type: :request do
     expect(response.body).to include("Current")
   end
 
+  it "offers to mark an ended session as not mine, and keeps the time it ended" do
+    ended = user.user_sessions.create!(session_token: SecureRandom.hex, device_info: "Firefox 140",
+                                       expiration_at: 2.days.ago, created_at: 9.days.ago)
+    sign_in_via_magic_link(user)
+
+    get profile_sessions_path
+    expect(response.body).to include("Not mine").and include("Mark this Firefox 140 session as not mine")
+
+    expect { delete session_path(ended.public_id) }.not_to(change { ended.reload.expiration_at })
+    expect(ended).to have_attributes(revoked_at: be_present, signed_out_at: nil)
+
+    get profile_sessions_path
+    expect(response.body).to include("Revoked")
+    expect(response.body).not_to include("Not mine")
+  end
+
+  it "does not let a member mark another member's session" do
+    other = create(:user, :verified).user_sessions.create!(session_token: SecureRandom.hex, expiration_at: 1.day.ago)
+    sign_in_via_magic_link(user)
+
+    delete session_path(other.public_id)
+
+    expect(flash[:alert]).to eq("Session not found.")
+    expect(other.reload).not_to be_revoked_at
+  end
+
+  it "keeps the sessions of a locked account, ended" do
+    sign_in_via_magic_link(user)
+
+    expect { user.lock! }.not_to(change { user.user_sessions.count })
+
+    expect(user.user_sessions).to all(be_ended.and(be_revoked_at))
+  end
+
   it "stops authenticating once the user is locked" do
     sign_in_via_magic_link(user)
 

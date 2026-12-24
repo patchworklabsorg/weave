@@ -136,9 +136,16 @@ class User
       expiration_at <= Time.zone.now
     end
 
-    # The member ended this session from the sessions page.
+    # Signed out, revoked or out of time.
+    def ended? = expired? || signed_out_at?
+
+    # The member ended this session from the sessions page, or marked an ended
+    # one as not theirs. A session that already ended keeps the time it ended.
+    # Its device is not a known device any more (see new_device?).
     def revoke!
       now = Time.current
+      return update!(revoked_at: now) if ended?
+
       update!(revoked_at: now, signed_out_at: now, expiration_at: now)
     end
 
@@ -182,12 +189,12 @@ class User
       parts << "IP: #{ip}" if ip.present?
       parts << "Device: #{device_info}" if device_info.present?
       parts << "Created: #{TimeHelper.time_text(created_at)}"
-      parts << "Status: #{expired? || signed_out_at ? 'Expired' : 'Active'}"
+      parts << "Status: #{ended? ? 'Expired' : 'Active'}"
       parts.join("<br>")
     end
 
     def session_color
-      if expired? || signed_out_at
+      if ended?
         "#6B7280" # Gray for expired sessions
       elsif impersonated?
         "#F59E0B" # Orange for impersonated sessions

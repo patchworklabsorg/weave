@@ -70,7 +70,8 @@ class UsersController < ApplicationController
     @user = current_user
   end
 
-  # Revoke a single session belonging to the current user.
+  # Revoke a single session belonging to the current user, or mark an ended one
+  # as not theirs.
   def destroy_session
     user_session = current_user.user_sessions.find_by_public_param(params[:id])
 
@@ -84,8 +85,9 @@ class UsersController < ApplicationController
       return
     end
 
+    notice = user_session.ended? ? "The session was marked as not yours." : "Session revoked."
     user_session.revoke!
-    redirect_to profile_sessions_path, notice: "Session revoked."
+    redirect_to profile_sessions_path, notice:
   end
 
   # Sign out of every session except the one making this request.

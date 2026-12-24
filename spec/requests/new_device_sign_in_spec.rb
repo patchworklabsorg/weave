@@ -67,6 +67,26 @@ RSpec.describe "New-device sign-in email", type: :request do
       expect { sign_in_with("intruder") }.to have_enqueued_mail(UserMailer, :new_device_sign_in).once
     end
 
+    it "sends an email again when the member marked the device's ended session as not theirs" do
+      earlier_session(fingerprint: "laptop")
+      signed_out = earlier_session(fingerprint: "intruder", at: 1.day.ago)
+      signed_out.update!(signed_out_at: 1.hour.ago, expiration_at: 1.hour.ago)
+      sign_in_with("laptop")
+      delete session_path(signed_out.public_id)
+      expect(flash[:notice]).to eq("The session was marked as not yours.")
+
+      expect { sign_in_with("intruder") }.to have_enqueued_mail(UserMailer, :new_device_sign_in).once
+    end
+
+    it "sends an email for the first sign-in after an unlock, even from a device known before the lock" do
+      earlier_session(at: 40.days.ago)
+      earlier_session(at: 1.day.ago)
+      user.lock!
+      user.unlock!
+
+      expect { sign_in_with("known") }.to have_enqueued_mail(UserMailer, :new_device_sign_in).once
+    end
+
     it "still emails about the first of two sign-ins at the same moment" do
       earlier_session
       first = earlier_session(fingerprint: "new", at: Time.current)
