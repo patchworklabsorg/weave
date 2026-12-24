@@ -15,7 +15,7 @@ Weave is the reference implementation of the Patchwork design system. The guide 
 | Shared partials | `app/views/shared/`: `_head`, `_topbar`, `_account_tabs`, `_sidebar`, `_wordmark`, `_theme`, `_theme_toggle`, `_flash`, `_form_errors`, `_search_form`, `_command_bar`, `_impersonation_banner`, `_staging_badge` |
 | Stimulus controllers for the UI | `app/javascript/controllers/`: `flash`, `drawer`, `command_bar`, `clipboard`, `reveal`, `search`, `address_sync`, `keynav` |
 | Command bar search | `app/controllers/admin/search_controller.rb`, `GET /admin/search.json?q=` |
-| Public ID to page (the prefix map) | `app/services/admin_public_id_lookup.rb` |
+| Public ID to page (the prefix map) | `app/services/admin_public_id_lookup.rb`, and `app/services/member_public_id_lookup.rb` for the member pages |
 | Keyboard shortcuts of the admin layout | `app/controllers/concerns/keyboard_hints.rb`, `app/views/shared/_keyboard_hints.html.erb`, `app/javascript/controllers/keynav_controller.js` |
 
 ## Which layout
