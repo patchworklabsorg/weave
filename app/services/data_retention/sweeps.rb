@@ -15,7 +15,8 @@ module DataRetention
           takeouts_expired: expire_takeouts!,
           webhook_deliveries_purged: purge_webhook_deliveries!,
           revoker_calls_purged: RevokerCall.expired.in_batches.delete_all,
-          saml_sign_ins_purged: purge_saml_sign_ins!
+          saml_sign_ins_purged: purge_saml_sign_ins!,
+          report_emails_purged: ReportEmail.expired.in_batches.delete_all
         }
       end
 
@@ -85,13 +86,24 @@ module DataRetention
       def purge_adult_guardian_contacts!
         adult_born_before = DataRetention.guardian_contact_until_age.years.ago.to_date
         # Birthdays are encrypted, so Ruby compares them.
-        adults = User.where(id: GuardianConsent.select(:user_id)).select { |user| user.birthday&.<=(adult_born_before) }
+        with_guardians = User.where(id: GuardianConsent.select(:user_id)).or(User.where(id: GuardianContact.select(:user_id)))
+        adults = with_guardians.select { |user| user.birthday&.<=(adult_born_before) }
+        purge_guardian_contacts!(adults)
         ids = GuardianConsent.where(user: adults).ids
         return 0 if ids.empty?
 
         GuardianConsent.transaction do
           PaperTrail::Version.where(item_type: "GuardianConsent", item_id: ids).delete_all
           GuardianConsent.where(id: ids).delete_all
+        end
+      end
+
+      # The parents and guardians on file for the monthly report.
+      def purge_guardian_contacts!(users)
+        ids = GuardianContact.where(user: users).ids
+        GuardianContact.transaction do
+          PaperTrail::Version.where(item_type: "GuardianContact", item_id: ids).delete_all
+          GuardianContact.where(id: ids).delete_all
         end
       end
 

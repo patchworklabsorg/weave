@@ -23,6 +23,7 @@ module AccountMerges
     "Group"                    => %w[created_by_id],
     "Group::Membership"        => %w[added_by_id],
     "GuardianConsent"          => %w[user_id],
+    "GuardianContact"          => %w[user_id],
     "Impersonation"            => %w[user_id],
     "ProgramParticipation"     => %w[user_id],
     "SensitiveDataAccess"      => %w[user_id],
@@ -39,7 +40,8 @@ module AccountMerges
     "SocialProfile"             => { owner: "user", key: %w[provider] },
     "FunderConsent"             => { owner: "user", key: %w[funder] },
     "GroupGrant"                => { owner: "grantee", key: %w[group_id permission] },
-    "AppOwner"                  => { owner: "user", key: %w[application_id] }
+    "AppOwner"                  => { owner: "user", key: %w[application_id] },
+    "ReportOptOut"              => { owner: "user", key: %w[kind] }
   }.freeze
 
   # Empty fields of the survivor that take the duplicate's value.

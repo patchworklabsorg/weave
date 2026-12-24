@@ -106,6 +106,7 @@ module StagingTestStates
     raise Error, "Guardian consent applies only to members under 18." if state != "none" && !user.minor?
 
     user.guardian_consents.find_each(&:destroy!)
+    user.guardian_contacts.find_each(&:destroy!)
     return if state == "none"
 
     consent = GuardianConsent.record_offline!(

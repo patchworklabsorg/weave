@@ -1,0 +1,14 @@
+<%# The name and email of another parent or guardian. Both are optional on the
+    consent form, and needed when the granted page adds one. %>
+<% required = local_assigns.fetch(:required, false) %>
+<p id="other_guardian_hint" class="field-hint"><%= t("guardian_contact.page.other_hint", first_name:) %></p>
+<% [[:other_guardian_name, :text_field, 100], [:other_guardian_email, :email_field, 254]].each do |field, input, maxlength| %>
+  <div class="field-group">
+    <%= form.label field, t("guardian_contact.page.#{field}"), class: "field-label" %>
+    <%= form.public_send input, field, value: params[field], required:, maxlength:, autocomplete: "off",
+          aria: { describedby: "other_guardian_hint", invalid: (true if @form_errors&.key?(field)) }, class: "field" %>
+    <% if @form_errors&.key?(field) %>
+      <p class="field-error"><%= @form_errors[field] %></p>
+    <% end %>
+  </div>
+<% end %>

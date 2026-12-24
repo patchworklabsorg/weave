@@ -167,6 +167,21 @@ class Rack::Attack
     end
   end
 
+  # Adding a guardian emails the address that was typed.
+  throttle("guardian_others/ip", limit: 5, period: 10.minutes) do |req|
+    if req.path.start_with?("/guardian/") && req.path.end_with?("/others") && req.post?
+      req.ip
+    end
+  end
+
+  # Throttle the report preference page by IP. Its token is signed, so this
+  # only limits noise.
+  throttle("report_preferences/ip", limit: 30, period: 10.minutes) do |req|
+    if req.path.start_with?("/report-preferences/")
+      req.ip
+    end
+  end
+
   # Throttle API requests
   # Limit to 100 requests per minute per IP for API endpoints
   throttle("api/ip", limit: 100, period: 1.minute) do |req|

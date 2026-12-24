@@ -88,12 +88,13 @@ The OAuth provider supports the following scopes:
 - `fulfillment`: read a user's shipping address, for `client_credentials` tokens only (see "Shipping address API")
 - `quilt`: the Quilt patch API, for `client_credentials` tokens only (see "Resource servers")
 - `stash`: archive URLs in Stash, for `client_credentials` tokens only (see "Resource servers")
+- `reports`: send monthly reports, for `client_credentials` tokens only (see "Monthly reports API")
 - `introspect`: introspect the `client_credentials` tokens of other apps (see "Resource servers")
 
-`directory`, `slack_lookup`, `fulfillment`, `quilt`, `stash` and `introspect` are app scopes. A
+`directory`, `slack_lookup`, `fulfillment`, `reports`, `quilt`, `stash` and `introspect` are app scopes. A
 user can't grant them: the authorization endpoint answers `invalid_scope` for
 each one. Any admin can allow `directory`, `fulfillment`, `quilt` and `stash` on
-an app. Only a superadmin can add or remove `introspect` and `slack_lookup`. An app gets an app
+an app. Only a superadmin can add or remove `introspect`, `reports` and `slack_lookup`. An app gets an app
 scope only when its scopes field lists it: an empty scopes field allows the
 user scopes, not the app scopes.
 
@@ -764,6 +765,20 @@ Rules:
 - Each read that gives an address writes an audit row with the app, the `sub`, the IP and the time. Admins see the reads on the user's page in `/admin/users`.
 - The response has `Cache-Control: no-store`.
 - The endpoint allows 30 requests per minute for each IP, and 30 for each token.
+
+### Monthly reports API
+
+`POST /api/v1/monthly_reports` sends one monthly report. The app writes it, and Weave finds the addresses and sends it, so the app never learns a guardian's address. It is off (`503`, `reports_off`) until `REPORTS_REPLY_TO` names the inbox for replies.
+
+| Field | What it is |
+| --- | --- |
+| `kind` | `member`, `guardian` (each parent of the member who asked for it), `reviewer`, `admin` or `partner` |
+| `reference` | The app's own name for this report, up to 200 characters. The same reference is never sent twice to one person. |
+| `sub` | The Weave ID of the member, or of the person on the team. Not for a partner. |
+| `to`, `pdf` | Only for a partner: the address, and optionally `{ "name": "x.pdf", "data": "<base64>" }`, up to 2 MB |
+| `subject`, `blocks` | The words, as plain text blocks (see `ReportContent`). A link can go only to the origin of the app's redirect URIs. |
+
+The answer is `202` with `queued`, `sent` and `skipped` (`opted_out` or `no_recipients`). For a `guardian` report it is always the same, with both counts at 0, so the app does not learn whether a guardian gets it. To ask again with the same reference is safe, and starts a report whose job was lost. Weave checks who may get a report when the app asks and again when the email goes out. The content is encrypted, and deleted when the email is sent.
 
 ### Resource servers
 

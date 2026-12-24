@@ -39,6 +39,7 @@ module DeletionPipeline
     "User::Totp"                => { "user_id" => :id },
     "SocialProfile"             => { "user_id" => :id },
     "GuardianConsent"           => { "user_id" => :id },
+    "GuardianContact"           => { "user_id" => :id },
     "AccessRequest"             => { "user_id" => :id },
     "DeveloperAppCollaborator"  => { "user_id" => :id },
     "ApplicationAccessGrant"    => { "grantee_type" => "User", "grantee_id" => :id },
@@ -251,7 +252,8 @@ module DeletionPipeline
         "AppOwner"                  => user.app_owners.ids,
         "AccessRequest"             => user.access_requests.ids,
         "DeveloperAppCollaborator"  => user.developer_app_collaborations.ids,
-        "GuardianConsent"           => GuardianConsent.where(user_id: user.id).ids
+        "GuardianConsent"           => GuardianConsent.where(user_id: user.id).ids,
+        "GuardianContact"           => GuardianContact.where(user_id: user.id).ids
       }
     end
 

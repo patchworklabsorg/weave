@@ -209,6 +209,8 @@ class User < ApplicationRecord
   # GuardianConsent). They stay after the account is deleted: the database
   # empties user_id, and PurgeGuardianConsentsJob removes them later.
   has_many :guardian_consents, dependent: nil, inverse_of: :user
+  # The parents and guardians on file, and who wants the monthly report.
+  has_many :guardian_contacts, dependent: :destroy, inverse_of: :user
   before_destroy :mark_guardian_consents_account_deleted
 
   # Identity verification attempts (see Verification). They stay after the

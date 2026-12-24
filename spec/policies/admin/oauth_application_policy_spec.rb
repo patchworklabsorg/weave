@@ -12,7 +12,7 @@ RSpec.describe Admin::OauthApplicationPolicy do
   end
 
   it "gives an admin every scope but those for a superadmin" do
-    expect(allowed(build(:user, :admin))).to match_array(server_scopes - %w[introspect slack_lookup])
+    expect(allowed(build(:user, :admin))).to match_array(server_scopes - %w[introspect reports slack_lookup])
   end
 
   it "gives a member and a visitor no scope" do

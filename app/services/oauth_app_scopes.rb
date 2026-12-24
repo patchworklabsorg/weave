@@ -11,7 +11,7 @@ module OauthAppScopes
   # The most a third-party app may have. An admin can add the scopes that are
   # not in DEVELOPER. Never on a third-party app: `admin`, private member data
   # (phone, verification, residency, age, social, patches) and the app scopes
-  # (directory, fulfillment, quilt, stash, slack_lookup, introspect).
+  # (directory, fulfillment, quilt, stash, slack_lookup, reports, introspect).
   # `basic_info` is `profile` and `email` in one scope.
   THIRD_PARTY = (DEVELOPER + %w[basic_info slack groups roles]).freeze
 

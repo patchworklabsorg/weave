@@ -17,6 +17,7 @@ RSpec.describe Takeout do
 
   it "holds the member's data in each category" do
     create(:guardian_consent, :granted, user:)
+    create(:guardian_contact, :wants_reports, user:, name: "Alan Turing")
     create(:verification, :verified, user:)
     create(:grant_disbursement, user:)
     create(:program_participation, user:, funder: "plain_funder", program: "ganymede", year: 2025)
@@ -25,7 +26,7 @@ RSpec.describe Takeout do
     categories = described_class.build(user)["categories"]
 
     expect(categories["account_profile"]["data"]["profile"]).to include("first_name" => "Ada", "pronouns" => "she/her")
-    expect(categories["guardian_contact"]["data"].sole).to include("guardian_name" => "Grace Hopper", "status" => "granted")
+    expect(categories["guardian_contact"]["data"]).to match([include("status" => "granted"), include("guardian_name" => "Alan Turing", "monthly_reports" => "on")])
     expect(categories["verification_audit"]["data"].sole).to include("status" => "verified", "document_type" => "passport")
     expect(categories["financial"]["data"].sole).to include("amount_cents" => 50_000, "payee_name" => "Ada Lovelace")
     expect(categories["participation"]["data"]).to eq([{ "program" => "ganymede", "year" => 2025, "outcome" => "granted" }])

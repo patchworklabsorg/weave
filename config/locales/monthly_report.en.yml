@@ -1,0 +1,51 @@
+# Text for the monthly reports and the parents and guardians who get them (see
+# MonthlyReports and GuardianContacts).
+#
+# A guardian reads `guardian_contact.page` before they consent. When it changes,
+# change GuardianConsent::TEXT_VERSION too.
+en:
+  guardian_contact:
+    page:
+      data: "If you ask for the monthly report, we email it to you. If you give the name and email address of another parent or guardian, we keep them in the same way and use them only to ask about the report and to send it."
+      reports_label: "Email me a monthly report about what %{first_name} is doing."
+      reports_hint: "It covers their projects, the budget used and what their team wrote about the work. You can stop it at any time from a link in each email."
+      other_title: "Add another parent or guardian (optional)"
+      other_hint: "We email them to ask if they want the monthly report about %{first_name}. They do not have to give consent too."
+      other_guardian_name: "Their full name"
+      other_guardian_email: "Their email address"
+      other_submit: "Add them"
+      other_missing: "Type their name and email address."
+      other_is_you: "This is your own address. Use the other person's."
+      other_added: "We emailed %{email} to ask about the monthly report."
+      title: "Monthly report"
+      reports_on: "You get a monthly email about what %{first_name} is doing."
+      reports_off: "You do not get a monthly email about what %{first_name} is doing. It covers their projects, the budget used and what their team wrote about the work."
+      turn_on: "Email me the monthly report"
+      turn_off: "Stop the monthly report"
+    mailer:
+      ask_subject: "Do you want a monthly report about %{first_name}?"
+      ask_body: "%{first_name} is a member of Patchwork Labs, a community where young people build and research projects together. We have you on file as a parent or guardian."
+      ask_choice: "We can email you once a month about their projects, the budget used and what their team wrote about the work. We send nothing until you say yes."
+      ask_action: "Choose yes or no"
+      ask_unknown: "If you do not know %{first_name}, ignore this email. You will get no reports."
+  report_preference:
+    title: "Monthly report"
+    guardian:
+      title: "Monthly report about %{first_name}"
+      what: "Once a month, we email you about %{first_name}'s projects, the budget used and what their team wrote about the work."
+    other:
+      title: "Your monthly report"
+    unanswered: "Do you want this email?"
+    "on": "You get this email every month."
+    "off": "You do not get this email."
+    turn_on: "Yes, send me the report"
+    turn_off: "Stop these emails"
+    no_thanks: "No, thank you"
+    cannot_turn_on: "You can't turn it on now, because %{first_name} has no guardian consent on file or is 18 or older."
+    invalid:
+      title: "This link does not work"
+      body: "The link is not correct, or your address changed. Use the newest email from Patchwork Labs, or write to %{email}."
+  monthly_report:
+    why: "You get this monthly report because you take part in %{program}."
+    why_guardian: "You get this monthly report because you are a parent or guardian of %{first_name} and asked for it."
+    stop: "Stop these emails"

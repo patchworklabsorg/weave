@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
   enable_extension "pg_catalog.plpgsql"
@@ -812,6 +812,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.index ["verified_by_id"], name: "index_guardian_consents_on_verified_by_id"
   end
 
+  create_table "guardian_contacts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.text "name_ciphertext"
+    t.text "email_ciphertext"
+    t.datetime "confirmed_at"
+    t.boolean "monthly_reports", default: false, null: false
+    t.datetime "reports_chosen_at"
+    t.bigint "reports_chosen_by_id"
+    t.bigint "added_by_id"
+    t.datetime "asked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["added_by_id"], name: "index_guardian_contacts_on_added_by_id"
+    t.index ["reports_chosen_by_id"], name: "index_guardian_contacts_on_reports_chosen_by_id"
+    t.index ["user_id"], name: "index_guardian_contacts_on_user_id"
+  end
+
   create_table "identity_governance_approvals", force: :cascade do |t|
     t.bigint "identity_governance_proposal_id", null: false
     t.bigint "approver_id"
@@ -1198,6 +1215,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
     t.index ["retained_until"], name: "index_program_participations_on_retained_until"
     t.index ["user_id", "program", "year"], name: "index_program_participations_on_user_id_and_program_and_year", unique: true, where: "(user_id IS NOT NULL)"
     t.index ["user_id"], name: "index_program_participations_on_user_id"
+  end
+
+  create_table "report_emails", force: :cascade do |t|
+    t.bigint "application_id", null: false
+    t.bigint "user_id"
+    t.bigint "guardian_contact_id"
+    t.string "reference", null: false
+    t.string "recipient_key", null: false
+    t.string "kind", null: false
+    t.string "status", default: "queued", null: false
+    t.text "to_ciphertext"
+    t.text "content_ciphertext"
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["application_id", "reference", "recipient_key"], name: "index_report_emails_on_reference_and_recipient", unique: true
+    t.index ["created_at"], name: "index_report_emails_on_created_at"
+    t.index ["guardian_contact_id"], name: "index_report_emails_on_guardian_contact_id"
+    t.index ["user_id"], name: "index_report_emails_on_user_id"
+  end
+
+  create_table "report_opt_outs", force: :cascade do |t|
+    t.bigint "user_id"
+    t.string "email_digest"
+    t.string "kind", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_digest", "kind"], name: "index_report_opt_outs_on_email_digest_and_kind", unique: true
+    t.index ["user_id", "kind"], name: "index_report_opt_outs_on_user_id_and_kind", unique: true
+    t.check_constraint "(user_id IS NULL) <> (email_digest IS NULL)", name: "report_opt_outs_one_subject"
   end
 
   create_table "residency_checks", force: :cascade do |t|
@@ -1831,6 +1878,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
   add_foreign_key "guardian_consents", "users", column: "revoked_by_id", on_delete: :nullify
   add_foreign_key "guardian_consents", "users", column: "verified_by_id", on_delete: :nullify
   add_foreign_key "guardian_consents", "users", on_delete: :nullify
+  add_foreign_key "guardian_contacts", "users", column: "added_by_id", on_delete: :nullify
+  add_foreign_key "guardian_contacts", "users", column: "reports_chosen_by_id", on_delete: :nullify
+  add_foreign_key "guardian_contacts", "users", on_delete: :cascade
   add_foreign_key "identity_governance_approvals", "identity_governance_proposals"
   add_foreign_key "identity_governance_approvals", "users", column: "approver_id", on_delete: :nullify
   add_foreign_key "identity_governance_events", "identity_governance_proposals", on_delete: :nullify
@@ -1878,6 +1928,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_160000) do
   add_foreign_key "patches", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "program_grants", "knots"
   add_foreign_key "program_participations", "users", on_delete: :nullify
+  add_foreign_key "report_emails", "guardian_contacts", on_delete: :cascade
+  add_foreign_key "report_emails", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "report_emails", "users", on_delete: :cascade
+  add_foreign_key "report_opt_outs", "users", on_delete: :cascade
   add_foreign_key "residency_checks", "users", column: "decided_by_id", on_delete: :nullify
   add_foreign_key "residency_checks", "users", column: "pre_reviewer_id", on_delete: :nullify
   add_foreign_key "residency_checks", "users", on_delete: :nullify

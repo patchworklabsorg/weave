@@ -155,6 +155,7 @@
         </div>
 
         <%= render "guardian_consent", user: @user %>
+        <%= render "guardian_contacts", user: @user %>
         <%= render "verification", user: @user %>
         <%= render "knot", user: @user %>
         <%= render "staging_test_states", user: @user if admin_policy(@user).set_staging_test_state? %>

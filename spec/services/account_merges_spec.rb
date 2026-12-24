@@ -30,7 +30,7 @@ RSpec.describe AccountMerges do
       %w[
         app_sign_ins.user_id dormancy_warnings.user_id effective_group_memberships.user_id email_change_requests.user_id
         identity_slack_threads.user_id login_attempts.user_id oauth_access_grants.resource_owner_id oauth_access_tokens.resource_owner_id
-        saml_sign_ins.user_id takeout_requests.user_id user_backup_codes.user_id user_magic_links.user_id user_passkeys.user_id user_sessions.user_id user_totps.user_id
+        report_emails.user_id saml_sign_ins.user_id takeout_requests.user_id user_backup_codes.user_id user_magic_links.user_id user_passkeys.user_id user_sessions.user_id user_totps.user_id
       ]
     end
 
@@ -44,6 +44,7 @@ RSpec.describe AccountMerges do
         break_glass_notices.delayed_by_id break_glass_records.denied_by_id break_glass_records.requested_by_id group_grants.created_by_id group_nestings.created_by_id
         console_access_requests.user_id deletion_requests.reviewed_by_id guardian_consents.recorded_by_id
         guardian_consents.reviewed_by_id guardian_consents.revoked_by_id guardian_consents.verified_by_id
+        guardian_contacts.added_by_id guardian_contacts.reports_chosen_by_id
         identity_governance_approvals.approver_id identity_governance_events.actor_id identity_governance_events.subject_id
         identity_governance_proposals.closed_by_id identity_governance_proposals.proposed_by_id identity_governance_proposals.subject_id
         identity_hardware_keys.revoked_by_id identity_hardware_keys.user_id impersonations.admin_id key_custody_challenges.user_id

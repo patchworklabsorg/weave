@@ -28,6 +28,7 @@ class AdminPublicIdLookup
     "social"  => ["SocialProfile", "Social profile", :user, :user],
     "urol"    => ["UserRole", "Role", :user, :user],
     "gcon"    => ["GuardianConsent", "Guardian consent", :user, :user],
+    "gctc"    => ["GuardianContact", "Parent or guardian", :user, :user],
     "takeout" => ["TakeoutRequest", "Data export", :user, :user],
     "sda"     => ["SensitiveDataAccess", "Access to sensitive details", :user, :user],
     "merge"   => ["AccountMerge", "Account merge", :account_merge, :itself],

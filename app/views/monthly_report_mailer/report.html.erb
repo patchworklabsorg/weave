@@ -1,0 +1,36 @@
+<% content_for(:program) { @program } %>
+<% paragraph = "margin: 0 0 14px 0; color: #2a2050;" %>
+<% @blocks.each do |block| %>
+  <% case block["type"] %>
+  <% when "heading" %>
+    <h2 style="margin: 28px 0 10px 0; color: #2a2050; font-size: 18px; font-weight: 700;"><%= block["text"] %></h2>
+  <% when "text" %>
+    <%= simple_format(h(block["text"]), { style: paragraph }, sanitize: false) %>
+  <% when "quote" %>
+    <div style="margin: 0 0 14px 0; padding: 4px 0 4px 14px; border-left: 3px solid #c7b7e2;">
+      <%= simple_format(h(block["text"]), { style: "margin: 0 0 8px 0; color: #2a2050;" }, sanitize: false) %>
+      <% if block["by"] %><p style="margin: 0; color: #6f6791; font-size: 13px;"><%= block["by"] %></p><% end %>
+    </div>
+  <% when "facts" %>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 14px 0;">
+      <% block["items"].each do |item| %>
+        <tr>
+          <td style="padding: 6px 12px 6px 0; border-bottom: 1px solid #ebe3f9; color: #6f6791; font-size: 14px;"><%= item["label"] %></td>
+          <td align="right" style="padding: 6px 0; border-bottom: 1px solid #ebe3f9; color: #2a2050; font-size: 14px; font-weight: 600;"><%= item["value"] %></td>
+        </tr>
+      <% end %>
+    </table>
+  <% when "list" %>
+    <ul style="margin: 0 0 14px 0; padding: 0 0 0 20px; color: #2a2050;">
+      <% block["items"].each do |item| %><li style="margin: 0 0 6px 0;"><%= item %></li><% end %>
+    </ul>
+  <% when "link" %>
+    <p style="<%= paragraph %>"><a href="<%= block["url"] %>" style="color: #6c3ec1; font-weight: 600;"><%= block["text"] %></a></p>
+  <% end %>
+<% end %>
+<% content_for(:footer) do %>
+  <p style="margin: 0; color: #8a83a8; font-size: 12px; line-height: 1.5;">
+    <%= @member ? t("monthly_report.why_guardian", first_name: @member.first_name) : t("monthly_report.why", program: @program) %>
+    <% if @preference_url %><a href="<%= @preference_url %>" style="color: #6c3ec1;"><%= t("monthly_report.stop") %></a><% end %>
+  </p>
+<% end %>
