@@ -19,8 +19,7 @@ class RemindVerificationCallsJob < ApplicationJob
 
   private
 
-  # The emails go out after the event is committed: jobs go to a separate
-  # queue database, so a rollback would not take them back.
+  # The emails go out after the event is committed, so a rollback sends none.
   def remind(verification)
     reminder, parties = verification.with_lock { record_reminder(verification) }
     parties&.each_value { |recipient| VerificationMailer.call_reminder(verification, recipient, reminder).deliver_later }

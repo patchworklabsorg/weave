@@ -10,6 +10,11 @@
 class EraseDigitalIdFacesJob < ApplicationJob
   queue_as :low
 
+  # Enqueued at once, also in a transaction: the account or consent that names
+  # the template goes in that transaction, so nothing could find a job that
+  # failed to enqueue after the commit. Now the failure stops the deletion.
+  self.enqueue_after_transaction_commit = false
+
   retry_on DigitalIdProvider::Error, wait: :polynomially_longer, attempts: 8
   discard_on DigitalIdProvider::NotConfigured
 

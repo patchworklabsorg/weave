@@ -58,6 +58,17 @@ RSpec.describe DeletionPipeline, "retention matrix" do # rubocop:disable RSpec/S
     expect(request.reload.receipt["removed"]).to include("id_check_provider")
   end
 
+  it "data at the ID check provider: the account stays when the queue can't take the face template job" do
+    create(:verification, :verified, user:, digital_id_provider: "didit")
+    allow(EraseDigitalIdFacesJob.queue_adapter).to receive(:enqueue).and_call_original
+    allow(EraseDigitalIdFacesJob.queue_adapter).to receive(:enqueue).with(an_instance_of(EraseDigitalIdFacesJob)).and_raise("queue down")
+
+    result = described_class.run!(request)
+
+    expect(result).not_to be_success
+    expect(User.exists?(user.id)).to be(true)
+  end
+
   it "account and profile: deleted for real, with its PaperTrail rows" do
     user.update!(pronouns: "she/her")
     address_id = user.email_addresses.first.id

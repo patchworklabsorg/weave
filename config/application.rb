@@ -22,8 +22,9 @@ module Weave
     # Solid Queue writes to its own database, so a job enqueued inside a
     # transaction on the primary database was visible to workers before that
     # transaction committed. A worker could then run it before its records
-    # existed (ActiveJob::DeserializationError). Rails 8.1 defaults to this.
-    config.active_job.enqueue_after_transaction_commit = true
+    # existed (ActiveJob::DeserializationError), and a rollback left the job in
+    # the queue. Set on the class: Rails 8.1 ignores the config.active_job key.
+    ActiveSupport.on_load(:active_job) { self.enqueue_after_transaction_commit = true }
 
     # Weave makes no Active Storage image variants, and the image has no
     # image_processing gem or libvips.
