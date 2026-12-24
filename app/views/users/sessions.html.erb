@@ -49,7 +49,10 @@
 
   <section class="card card-flush">
     <div class="card-header">
-      <h2 class="card-title">Session details</h2>
+      <div>
+        <h2 class="card-title">Session details</h2>
+        <p class="card-lede">If you don't recognize an ended session, mark it as not yours and revoke any active session of the same device. We then email you if that device signs in again.</p>
+      </div>
     </div>
     <% if @sessions.any? %>
       <div class="table-wrap">
@@ -71,7 +74,9 @@
               <tr class="<%= "is-current" if is_current %>">
                 <td>
                   <div class="flex flex-wrap gap-1">
-                    <% if session.expired? || session.signed_out_at %>
+                    <% if session.revoked_at? %>
+                      <%= badge("Revoked", tone: :neutral) %>
+                    <% elsif session.ended? %>
                       <%= badge("Expired", tone: :neutral) %>
                     <% else %>
                       <%= badge(is_current ? "Current" : "Active", tone: :success) %>
@@ -101,12 +106,17 @@
                 <td class="actions">
                   <% if is_current %>
                     <span class="text-ink-faint">Current Session</span>
-                  <% elsif !session.expired? && !session.signed_out_at %>
+                  <% elsif !session.ended? %>
                     <%= button_to "Revoke", session_path(session), method: :delete,
                           class: "btn btn-danger btn-sm",
                           data: { turbo_confirm: "Are you sure you want to revoke this session?" } %>
+                  <% elsif session.revoked_at? %>
+                    <span class="text-ink-faint">Revoked</span>
                   <% else %>
-                    <span class="text-ink-faint">Expired</span>
+                    <%= button_to "Not mine", session_path(session), method: :delete,
+                          class: "btn btn-secondary btn-sm",
+                          "aria-label": "Mark this #{session.device_info || "unknown device"} session as not mine",
+                          data: { turbo_confirm: "Are you sure? This marks this session, and the other ended sessions from the same device, as not yours." } %>
                   <% end %>
                 </td>
               </tr>
