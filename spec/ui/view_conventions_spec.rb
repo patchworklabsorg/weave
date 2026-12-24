@@ -98,6 +98,14 @@ RSpec.describe "View conventions" do # rubocop:disable RSpec/DescribeClass
     expect(bad).to be_empty, "add <% content_for :title, \"…\" %> to:\n#{bad.join("\n")}"
   end
 
+  # Array#join drops the "already escaped" mark of content_for, so the title is
+  # escaped twice.
+  it "builds the title of every layout with safe_join" do
+    titles = views.select { |path| path.include?("/layouts/") }.index_with { |path| File.read(root.join(path))[/<title>.*?<\/title>/m] }
+    bad = titles.reject { |_, title| title&.include?("safe_join(") }.keys
+    expect(bad).to be_empty, "use safe_join, not join, in the <title> of:\n#{bad.join("\n")}"
+  end
+
   it "starts every layout with a skip link and names the main landmark" do
     layouts = views.select { |path| path.include?("/layouts/") }
     bad = layouts.reject do |path|

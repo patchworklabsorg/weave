@@ -29,7 +29,7 @@ Weave is the reference implementation of the Patchwork design system. The guide 
 
 ## Adding a page
 
-1. `<% content_for :title, "Groups" %>` first. It becomes the `<title>` and the admin crumb.
+1. `<% content_for :title, "Groups" %>` first. It becomes the `<title>` and the admin crumb. A layout builds its `<title>` with `safe_join`, because `join` escapes the title twice.
 2. On member pages wrap the content in `<div class="page">` (`page page-narrow` for a form). Admin pages are already wrapped.
 3. Start with `page_header("Groups", lede: "…") do … end`. The one `btn-primary` goes in that block.
 4. Cards for each group of content. Tables in `card card-flush`. Lists of things with actions in `.record-list`.

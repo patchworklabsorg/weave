@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en" class="h-full">
   <head>
-    <title><%= [content_for(:title) || "Authorize", "Weave"].compact_blank.join(" · ") %></title>
+    <title><%= safe_join([content_for(:title) || "Authorize", "Weave"].compact_blank, " · ") %></title>
     <%= render "shared/head" %>
   </head>
 
