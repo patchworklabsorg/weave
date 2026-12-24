@@ -31,7 +31,7 @@ Tag each link that you share. `https://slack.patchworklabs.org` keeps the UTM va
 Two cases are not counted:
 
 - A visit ends after 4 hours without a request. A person who opens the link and signs up the next day has no "Signed up from".
-- A visit belongs to one account. On a shared computer, such as a laptop at an event, only the first signup gets the values, until 4 hours without a request. Ask people to use their own phone, or open a new private window for each person.
+- A visit belongs to one account. On a shared computer, such as a laptop at an event, only the first signup gets the values, until 4 hours without a request. Ask people to use their own phone, or close every private window and open a new one for each person.
 
 ## Add a scenario
 

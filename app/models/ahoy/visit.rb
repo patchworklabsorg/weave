@@ -57,20 +57,19 @@ class Ahoy::Visit < ApplicationRecord
 
   private
 
-  # The app whose authorize request started this visit. Its client_id is in
-  # the landing page, so our apps need no UTM values on their sign-in links.
+  # The client_id in the landing page of an app's authorize request. A pattern
+  # and not a URL parser: anyone can put anything in the landing page, and a
+  # parser raises an error on some of it.
+  AUTHORIZE_CLIENT_ID = /\Ahttps?:\/\/[^\/?#]+\/oauth\/authorize\?(?:[^#]*&)?client_id=([\w-]+)(?:[&#]|\z)/
+  private_constant :AUTHORIZE_CLIENT_ID
+
+  # The app whose authorize request started this visit. Our apps need no UTM
+  # values on their sign-in links.
   def oauth_application
     return @oauth_application if defined?(@oauth_application)
 
-    uri = URI.parse(landing_page.to_s)
-    uid = Rack::Utils.parse_query(uri.query)["client_id"] if uri.path == "/oauth/authorize"
-    @oauth_application = (Doorkeeper::Application.find_by(uid:) if well_formed_uid?(uid))
-  rescue URI::InvalidURIError
-    @oauth_application = nil
+    uid = landing_page.to_s[AUTHORIZE_CLIENT_ID, 1]
+    @oauth_application = (Doorkeeper::Application.find_by(uid:) if uid)
   end
-
-  # Anyone can put anything in the landing page. The database raises an error
-  # on a null byte or invalid UTF-8.
-  def well_formed_uid?(uid) = uid.is_a?(String) && uid.valid_encoding? && uid.match?(/\A[\w-]+\z/)
 
 end

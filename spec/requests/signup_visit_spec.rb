@@ -29,8 +29,8 @@ RSpec.describe "Signup visit", type: :request do
     expect(sign_up.signup_visit.origin).to eq("app: Krater")
   end
 
-  it "survives a client_id that the database refuses" do
-    ["%00", "%FF", ""].each do |client_id|
+  it "survives a landing page that is not a normal authorize request" do
+    ["%00", "%FF", "", "x&#{"a&" * 4500}", "[]=x"].each do |client_id|
       visit = Ahoy::Visit.new(landing_page: "https://weave.example.org/oauth/authorize?client_id=#{client_id}")
 
       expect(visit.origin).to be_nil
