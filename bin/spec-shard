@@ -1,0 +1,23 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Prints the spec files of one shard, so CI can split the suite over several
+# machines: bin/spec-shard 1 4
+#
+# It puts the largest files first, each in the shard with the fewest bytes so
+# far. File size stands in for run time, so no timing file has to be kept.
+index, total = ARGV.map { |arg| Integer(arg, 10) }
+abort "usage: bin/spec-shard INDEX TOTAL (INDEX from 1 to TOTAL)" unless index && total && index.between?(1, total)
+
+Dir.chdir(File.expand_path("..", __dir__))
+files = Dir.glob("spec/**/*_spec.rb")
+abort "bin/spec-shard found no spec files" if files.empty?
+
+shards = Array.new(total) { { bytes: 0, files: [] } }
+files.sort_by { |file| [-File.size(file), file] }.each do |file|
+  shard = shards.min_by { |candidate| candidate[:bytes] }
+  shard[:bytes] += File.size(file)
+  shard[:files] << file
+end
+
+puts shards[index - 1][:files].sort
