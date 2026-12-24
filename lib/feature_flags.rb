@@ -15,6 +15,9 @@ module FeatureFlags
                     "group or everyone.",
     digital_id_open_without_credit: "Keeps the digital ID path open when the provider's credit is used up. Without it, Weave closes " \
                                     "the path and members use the upload. Turn it on for everyone, not for one member.",
+    directory_field_scopes: "Limits each user in the directory API to the fields that the app's scopes allow (docs/OAUTH.md, " \
+                            "\"Directory fields and scopes\"). First add the scopes that each app needs, or its checks fail. Turn it " \
+                            "on for everyone, not for one member.",
     github_student_status: "Asks GitHub Education if a member is a verified student when they link or refresh GitHub. Without it, Weave " \
                            "does not ask, and the page mentions the status only if one is saved. Keep it off until GitHub stops " \
                            "answering 401 to our apps.",

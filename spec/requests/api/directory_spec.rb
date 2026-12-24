@@ -52,6 +52,54 @@ RSpec.describe "Directory API", type: :request do
       expect(directory_get(api_v1_directory_user_path(reviewer.p_id))).to include("patches" => { "ganymede" => ["viewer"] })
     end
 
+    context "when the directory_field_scopes flag is on" do
+      before { Flipper.enable(:directory_field_scopes) }
+
+      it "gives an app with only the directory scope the ID and whether the user can sign in" do
+        application.update!(scopes: "directory")
+
+        expect(directory_get(api_v1_directory_user_path(reviewer.p_id))).to eq("sub" => reviewer.p_id, "active" => true)
+      end
+
+      {
+        "profile"      => %w[name],
+        "email"        => %w[email email_verified],
+        "basic_info"   => %w[name email email_verified],
+        "slack"        => %w[slack_id slack_member slack_required code_of_conduct_required],
+        "groups"       => %w[groups],
+        "roles"        => %w[roles],
+        "verification" => %w[verification_status],
+        "residency"    => %w[us_resident us_residency_checked_on],
+        "age"          => %w[age_band minor],
+        "patches"      => %w[patches],
+        "guardian"     => %w[guardian_verified],
+        "demographics" => %w[demographics_answered],
+        "phone"        => []
+      }.each do |scope, fields|
+        it "adds #{fields.any? ? fields.to_sentence : 'nothing'} for the #{scope} scope" do
+          application.update!(scopes: "directory #{scope}")
+
+          expect(directory_get(api_v1_directory_user_path(reviewer.p_id)).keys).to match_array(%w[sub active] + fields)
+        end
+      end
+
+      it "limits the lists too" do
+        application.update!(scopes: "directory roles")
+
+        body = directory_get(api_v1_directory_users_path, params: { role: "reviewer" })
+
+        expect(body["users"]).to eq([{ "sub" => reviewer.p_id, "roles" => ["reviewer"], "active" => true }])
+      end
+
+      it "reads the app's scopes, so a token with only the directory scope gets every allowed field" do
+        application.update!(scopes: "directory email")
+
+        body = directory_get(api_v1_directory_user_path(reviewer.p_id), token: app_token(scopes: "directory"))
+
+        expect(body).to include("email" => reviewer.email)
+      end
+    end
+
     context "with a user the app may not serve" do
       let(:outsider) { create(:user, :verified, slack_id: "U0OUTSIDE") }
 

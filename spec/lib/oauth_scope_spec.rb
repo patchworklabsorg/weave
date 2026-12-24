@@ -37,6 +37,16 @@ RSpec.describe OauthScope do
     expect(secondary).to match_array(known)
   end
 
+  it "gives every field of the directory API to exactly one scope" do
+    fields = (described_class::ALL - [described_class.fetch(:basic_info)]).flat_map(&:directory_fields)
+
+    expect(fields).to match_array(DirectoryUserSerializer::FIELDS.keys)
+  end
+
+  it "gives no directory field for a scope it does not know" do
+    expect(described_class.directory_fields(%w[emial profile])).to eq(%i[name])
+  end
+
   it "keeps a composite scope to the scopes it includes, for users only" do
     expect(described_class.fetch(:basic_info).fields.map(&:key))
       .to match_array((described_class.fetch(:profile).fields + described_class.fetch(:email).fields).map(&:key))
