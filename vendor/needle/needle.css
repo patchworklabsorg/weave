@@ -242,8 +242,21 @@ pw-command-bar {
     row-gap: 0.125rem;
   }
 
+  /* A wrapping flex container puts an item on a new line by the width the item
+   * wants, before any shrinking. The label asks for its whole text, so without
+   * a zero basis a long name takes the first line alone and pushes "opens X"
+   * down. With it, the label shrinks and ends in an ellipsis, as it does on a
+   * wide screen. */
+  .cmdk-item-label {
+    flex: 1 1 0;
+  }
+
+  /* The hint takes a line of its own, so it must come after the mark that says
+   * the row leaves this app. Otherwise the mark lands on a third line, under
+   * the hint, and every peer row is three lines high. */
   .cmdk-item-hint {
     flex: 1 1 100%;
+    order: 1;
     white-space: normal;
     overflow-wrap: anywhere;
   }
