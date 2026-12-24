@@ -54,8 +54,6 @@ RSpec.describe "Public ids", type: :request do
   # Every page a member can reach outside the admin panel. Each redirect is
   # followed, so a result is never a dead end.
   describe "a member" do
-    let(:owner) { create(:user, :verified, developer_mode: true) }
-
     def open_id(id, as:)
       sign_in_via_magic_link(as)
       get public_id_path(id)
@@ -98,10 +96,10 @@ RSpec.describe "Public ids", type: :request do
     end
 
     it "reaches the developer page of an app they build" do
-      app = create(:developer_app, owner:)
+      app = create(:developer_app)
       collaborator = create(:developer_app_collaborator, :accepted, application: app).user
 
-      [owner, collaborator].each do |developer|
+      [app.owner, collaborator].each do |developer|
         open_id(app.public_id, as: developer)
         expect(response).to redirect_to(developer_app_path(app))
         follow_redirect!
@@ -121,16 +119,17 @@ RSpec.describe "Public ids", type: :request do
     end
 
     describe "with an id they may not open" do
-      let(:expired_grant) { build(:group_grant, grantee: member, expires_at: 1.day.ago).tap { |grant| grant.save!(validate: false) } }
+      # Developer mode is on, so an invited app is refused for the invitation.
+      let(:viewer) { create(:user, :verified, developer_mode: true) }
+      let(:expired_grant) { build(:group_grant, grantee: viewer, expires_at: 1.day.ago).tap { |grant| grant.save!(validate: false) } }
       let(:hidden_records) do
         {
-          "another person"                         => admin,
-          "a group"                                => create(:group),
-          "a group they are only a member of"      => create(:group_membership, user: member).group,
-          "a group with an expired grant"          => expired_grant.group,
-          "an app"                                 => create(:oauth_application),
-          "an app they are only invited to"        => create(:developer_app_collaborator, email: member.email).application,
-          "their own app, with developer mode off" => create(:developer_app, owner: member)
+          "another person"                    => admin,
+          "a group"                           => create(:group),
+          "a group they are only a member of" => create(:group_membership, user: viewer).group,
+          "a group with an expired grant"     => expired_grant.group,
+          "an app"                            => create(:oauth_application),
+          "an app they are only invited to"   => create(:developer_app_collaborator, user: viewer, email: viewer.email).application
         }
       end
 
@@ -144,10 +143,21 @@ RSpec.describe "Public ids", type: :request do
       # The rule that keeps the 404 from telling a member which records exist.
       it "gets the same page as for an unknown id" do
         ids = hidden_records.transform_values(&:public_id).merge("another person's Weave ID" => admin.p_id)
-        sign_in_via_magic_link(member)
+        sign_in_via_magic_link(viewer)
+        # The first page after sign-in carries the "Signed in." notice.
+        not_found_page("usr_doesnotexist")
         unknown = not_found_page("usr_doesnotexist")
 
         ids.each { |what, id| expect(not_found_page(id)).to eq(unknown), what }
+      end
+
+      it "gets not found for their own app when developer mode is off" do
+        app = create(:developer_app, owner: member)
+        sign_in_via_magic_link(member)
+
+        get public_id_path(app.public_id)
+
+        expect(response).to have_http_status(:not_found)
       end
     end
   end
