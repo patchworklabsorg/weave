@@ -140,12 +140,17 @@ RSpec.describe "Keyboard hints", type: :request do
     expect(response).to redirect_to("/login")
   end
 
-  # A controller that declares the list hint promises rows to move through.
+  # A controller that declares the list hint promises rows to move through. The
+  # rows can be in a partial that the index renders from its own folder.
   it "declares the list hint exactly where an index marks its rows" do
     Rails.application.eager_load!
     declared = [Admin::BaseController, Identity::BaseController].flat_map(&:descendants)
                                                                 .select { |controller| controller.keyboard_hint_rules.assoc(:list) }.map(&:controller_path)
-    marked = Rails.root.glob("app/views/{admin,identity}/**/index.html.erb").select { |path| path.read.include?("row_link: true") }
+    marks_rows = lambda do |path|
+      partials = path.read.scan(/render "(\w+)"/).flatten.map { |name| path.dirname.join("_#{name}.html.erb") }
+      [path, *partials].any? { |file| file.read.include?("row_link: true") }
+    end
+    marked = Rails.root.glob("app/views/{admin,identity}/**/index.html.erb").select(&marks_rows)
                   .map { |path| path.dirname.relative_path_from(Rails.root.join("app/views")).to_s }
 
     expect(declared).to match_array(marked)
