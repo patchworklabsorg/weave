@@ -683,6 +683,8 @@ is left out here):
   "minor": false,
   "guardian_verified": false,
   "verification_status": "verified",
+  "us_resident": true,
+  "us_residency_checked_on": "2026-10-01",
   "demographics_answered": true,
   "age_band": "18_plus"
 }
