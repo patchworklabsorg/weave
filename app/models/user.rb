@@ -71,7 +71,6 @@
 # Indexes
 #
 #  index_users_on_confirmation_token  (confirmation_token) UNIQUE
-#  index_users_on_email               (email) UNIQUE
 #  index_users_on_email_bidx          (email_bidx) UNIQUE
 #  index_users_on_manager_id          (manager_id)
 #  index_users_on_p_id                (p_id) UNIQUE
@@ -114,11 +113,9 @@ class User < ApplicationRecord
   # Personal data, encrypted with Lockbox. email has a blind index, so
   # find_by(email:), where(email:) and the uniqueness check work, but only for
   # the whole address: SQL can't match a part of it, sort by it or compare
-  # birthdays. The plain-text columns are ignored until a later migration drops
-  # them.
+  # birthdays.
   ENCRYPTED_FIELDS = %i[email phone_number slack_phone].freeze
   ENCRYPTED_DATES = %i[birthday slack_birthday].freeze
-  self.ignored_columns += (ENCRYPTED_FIELDS + ENCRYPTED_DATES).map(&:to_s)
   has_encrypted(*ENCRYPTED_FIELDS)
   has_encrypted(*ENCRYPTED_DATES, type: :date)
   blind_index :email

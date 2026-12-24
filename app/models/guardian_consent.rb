@@ -93,8 +93,10 @@ class GuardianConsent < ApplicationRecord
   KEEP_AFTER_ACCOUNT_DELETION = 1.year
   KEEP_UNANSWERED = 30.days
 
-  has_paper_trail
-  has_encrypted :guardian_name, :guardian_email, :signed_name
+  ENCRYPTED_FIELDS = %i[guardian_name guardian_email signed_name].freeze
+  has_encrypted(*ENCRYPTED_FIELDS)
+  # The versions keep the ciphertext columns, never the values.
+  has_paper_trail skip: ENCRYPTED_FIELDS
 
   # Empty after the account is deleted: the consent stays until
   # PurgeGuardianConsentsJob removes it.

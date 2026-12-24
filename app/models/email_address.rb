@@ -19,7 +19,6 @@
 # Indexes
 #
 #  index_email_addresses_on_confirmation_token  (confirmation_token) UNIQUE
-#  index_email_addresses_on_email               (email) UNIQUE
 #  index_email_addresses_on_email_bidx          (email_bidx) UNIQUE
 #  index_email_addresses_on_user_id             (user_id)
 #  index_email_addresses_one_primary_per_user   (user_id) UNIQUE WHERE is_primary
@@ -35,9 +34,7 @@ class EmailAddress < ApplicationRecord
   include EncodedIds::HashidIdentifiable
   set_public_id_prefix :eml
 
-  # Encrypted with Lockbox. The blind index finds a whole address only. The
-  # plain-text column is ignored until a later migration drops it.
-  self.ignored_columns += ["email"]
+  # Encrypted with Lockbox. The blind index finds a whole address only.
   has_encrypted :email
   blind_index :email
   skip_unchanged_ciphertext :email

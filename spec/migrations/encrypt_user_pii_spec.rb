@@ -2,15 +2,25 @@
 
 require "rails_helper"
 require Rails.root.join("db/migrate/20261222050500_encrypt_user_pii")
+require Rails.root.join("db/migrate/20261224170100_drop_plaintext_pii_columns")
 
 # The data migration: each plain-text value is copied into its Lockbox column,
-# and User and EmailAddress read it with their own keys.
+# and User and EmailAddress read it with their own keys. A later migration
+# drops the plain-text columns, so a rollback goes through both.
 RSpec.describe EncryptUserPii do
   delegate :connection, to: :'ActiveRecord::Base'
 
   let!(:user) { create(:user, :verified) }
 
-  def migrate(direction) = ActiveRecord::Migration.suppress_messages { described_class.new.migrate(direction) }
+  after { [User, EmailAddress].each(&:reset_column_information) }
+
+  def run(migration, direction) = ActiveRecord::Migration.suppress_messages { migration.new.migrate(direction) }
+
+  def migrate(direction)
+    steps = [described_class, DropPlaintextPiiColumns]
+    steps.reverse! if direction == :down
+    steps.each { |migration| run(migration, direction) }
+  end
 
   def plaintext(table, id, *columns)
     connection.select_one("SELECT #{columns.join(', ')} FROM #{table} WHERE id = #{id}")
@@ -18,7 +28,7 @@ RSpec.describe EncryptUserPii do
 
   # A row as it was before the migration: plain text and no ciphertext.
   def make_legacy_row
-    ActiveRecord::Migration.suppress_messages { described_class.new.migrate(:down) }
+    migrate(:down)
     connection.execute(<<~SQL.squish)
       UPDATE users SET email = 'Ada@Patchworklabs.org', phone_number = '+18025550100', slack_phone = NULL,
         birthday = '2001-02-03', slack_birthday = '2001-02-04', email_ciphertext = NULL, email_bidx = NULL,
@@ -75,9 +85,10 @@ RSpec.describe EncryptUserPii do
 
   it "rolls back when a stale plain-text email belongs to another user now" do
     other = create(:user, :verified)
+    run(DropPlaintextPiiColumns, :down)
     connection.execute("UPDATE users SET email = '#{user.email}' WHERE id = #{other.id}")
 
-    migrate(:down)
+    run(described_class, :down)
 
     expect(plaintext("users", user.id, "email")).to eq("email" => user.email)
     expect(plaintext("users", other.id, "email")).to eq("email" => other.email)
@@ -85,7 +96,6 @@ RSpec.describe EncryptUserPii do
 
   it "writes the current values back to plain text on a rollback" do
     user.update!(birthday: Date.new(1999, 9, 9), phone_number: "+18025550100")
-    expect(plaintext("users", user.id, "email", "birthday").values).to all(be_nil)
 
     migrate(:down)
 
