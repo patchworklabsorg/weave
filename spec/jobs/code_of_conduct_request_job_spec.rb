@@ -18,6 +18,16 @@ RSpec.describe CodeOfConductRequestJob do
     expect(user.reload.slack_coc_requested_at).to be_present
   end
 
+  it "escapes the name for Slack, not for the email" do
+    user.update!(first_name: "A&<!channel>")
+    expect(slack).to receive(:post_code_of_conduct)
+      .with("U1", title: anything, paragraphs: include("Hi A&amp;&lt;!Channel&gt;,"), form: false)
+
+    described_class.perform_now(user.id)
+
+    expect(described_class.paragraphs(user)).to include("Hi A&<!Channel>,")
+  end
+
   it "sends the onboarding text to a new guest" do
     user.update!(slack_membership: "pending")
     expect(slack).to receive(:post_code_of_conduct)

@@ -53,6 +53,9 @@ class CodeOfConductRequestJob < ApplicationJob
     ].compact
   end
 
+  # The same paragraphs for the Slack DM, which reads them as mrkdwn.
+  def self.slack_paragraphs(user, **) = paragraphs(user, **).map { |paragraph| SlackService.escape(paragraph) }
+
   # The header of the Slack DM for a reason (see .paragraphs).
   def self.slack_title(reason) = I18n.t("code_of_conduct_request.slack_titles.#{reason}")
 
@@ -82,7 +85,7 @@ class CodeOfConductRequestJob < ApplicationJob
   end
 
   def slack_message(user, deadline, reason)
-    { title: self.class.slack_title(reason), paragraphs: self.class.paragraphs(user, deadline:, reason:), form: user.name_missing? }
+    { title: self.class.slack_title(reason), paragraphs: self.class.slack_paragraphs(user, deadline:, reason:), form: user.name_missing? }
   end
 
 end
