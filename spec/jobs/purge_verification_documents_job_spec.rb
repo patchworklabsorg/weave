@@ -17,6 +17,14 @@ RSpec.describe PurgeVerificationDocumentsJob do
     expect(recent.reload.id_document).to be_attached
   end
 
+  it "deletes the provider session of a deleted account's open attempt, and keeps a member's" do
+    create(:verification, digital_id_session_id: "sess-member")
+    orphan = create(:verification, digital_id_session_id: "sess-orphan")
+    orphan.update_columns(user_id: nil, account_deleted_at: 1.day.ago) # rubocop:disable Rails/SkipsModelValidations
+
+    expect { run }.to have_enqueued_job(DeleteDigitalIdSessionJob).once.with(orphan.id)
+  end
+
   it "purges the image of a closed attempt after its window" do
     failed = create(:verification, :failed, decided_at: VerificationSettings.purge_image_after_close.ago - 1.hour)
     rejected = create(:verification, status: "needs_resubmission", resubmission_note: "Blurry",

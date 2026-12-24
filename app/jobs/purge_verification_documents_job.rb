@@ -40,11 +40,12 @@ class PurgeVerificationDocumentsJob < ApplicationJob
 
   private
 
-  # A closed digital ID attempt whose session is still at the provider: the
-  # delete at the decision failed or never ran.
+  # A closed digital ID attempt, or any attempt of a deleted account, whose
+  # session is still at the provider: the delete failed or never ran.
   def delete_digital_id_sessions
     Verification.where.not(digital_id_session_id: nil).where(digital_id_deleted_at: nil)
-                .where.not(status: Verification::OPEN_STATES).pluck(:id).each do |id|
+                .merge(Verification.where.not(status: Verification::OPEN_STATES).or(Verification.where(user_id: nil)))
+                .pluck(:id).each do |id|
       DeleteDigitalIdSessionJob.perform_later(id)
     end
   end

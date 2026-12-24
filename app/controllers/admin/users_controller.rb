@@ -115,6 +115,7 @@ class Admin::UsersController < Admin::BaseController
 
   def regen_pid
     old_pid = @user.p_id
+    # Recorded first: regen_pid can queue a job, which a rollback can't undo.
     new_pid = User.transaction do
       AdminActivity.record!(@user, :admin_regenerate_weave_id, by: current_user, reason: change_reason, changed_fields: %w[p_id])
       @user.regen_pid
