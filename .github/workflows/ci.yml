@@ -144,9 +144,10 @@ jobs:
         shard: [1, 2, 3, 4]
 
     # A new commit on a pull request stops the run for the commit before it.
-    # Runs on main are never stopped.
+    # Runs on main are never stopped. The repository is in the name because two
+    # forks can use the same branch name.
     concurrency:
-      group: rspec-${{ github.event_name == 'push' && github.sha || github.head_ref || github.ref_name }}-${{ matrix.shard }}
+      group: rspec-${{ github.event_name == 'push' && github.sha || format('{0}-{1}', github.event.pull_request.head.repo.full_name || github.repository, github.head_ref || github.ref_name) }}-${{ matrix.shard }}
       cancel-in-progress: true
 
     services:
