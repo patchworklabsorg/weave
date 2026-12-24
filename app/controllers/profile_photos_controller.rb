@@ -42,7 +42,7 @@ class ProfilePhotosController < ApplicationController
 
     svg = generate_initials_svg(@user.initials, size)
 
-    render inline: svg, content_type: "image/svg+xml"
+    render body: svg, content_type: "image/svg+xml"
   end
 
   def initials_circle
@@ -51,7 +51,7 @@ class ProfilePhotosController < ApplicationController
 
     svg = generate_initials_svg(@user.initials, size, circle: true)
 
-    render inline: svg, content_type: "image/svg+xml"
+    render body: svg, content_type: "image/svg+xml"
   end
 
   private
@@ -89,7 +89,7 @@ class ProfilePhotosController < ApplicationController
           font-size="#{font_size}"
           font-weight="bold"
           fill="white"
-        >#{initials.upcase}</text>
+        >#{ERB::Util.html_escape(initials.upcase)}</text>
       </svg>
     SVG
   end

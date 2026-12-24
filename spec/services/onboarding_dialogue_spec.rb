@@ -88,6 +88,16 @@ RSpec.describe OnboardingDialogue do
     expect(user.reload.onboarding_step).to eq("say_hello")
   end
 
+  # The header is plain_text, which Slack shows as written.
+  it "escapes a name in the notification text, not in the header" do
+    user.update!(first_name: "A&<b>", signup_scenario: "staff", onboarding_step: "code_of_conduct")
+
+    dialogue.advance(from: "code_of_conduct")
+
+    expect(sent.sole[:text]).to include("A&amp;&lt;b&gt;")
+    expect(sent.sole[:blocks].first.dig(:text, :text)).to include("A&<b>")
+  end
+
   it "keeps the header within Slack's limit for a very long name" do
     user.update!(first_name: "A" * 300, signup_scenario: "staff", onboarding_step: "code_of_conduct")
 

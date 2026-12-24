@@ -49,7 +49,7 @@ class DemoteForCodeOfConductJob < ApplicationJob
       service.post_code_of_conduct(
         user.slack_id,
         title: CodeOfConductRequestJob.slack_title(reason),
-        paragraphs: CodeOfConductRequestJob.paragraphs(user, reason:),
+        paragraphs: CodeOfConductRequestJob.slack_paragraphs(user, reason:),
         form: form
       )
     rescue => e

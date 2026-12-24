@@ -22,6 +22,15 @@ RSpec.describe DemoteForCodeOfConductJob do
     expect(user.slack_onboarding_step).to eq(:accept_code_of_conduct)
   end
 
+  it "escapes the name in the DM" do
+    user.update!(first_name: "A&<!channel>")
+    allow(slack).to receive(:demote_to_guest).and_return({ ok: true })
+    expect(slack).to receive(:post_code_of_conduct)
+      .with("U1", title: anything, paragraphs: include("Hi A&amp;&lt;!Channel&gt;,"), form: false)
+
+    described_class.perform_now(user.id)
+  end
+
   it "keeps the member when Slack refuses" do
     allow(slack).to receive(:demote_to_guest).and_return({ ok: false, error: "not_allowed" })
 

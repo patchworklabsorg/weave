@@ -374,6 +374,11 @@ class SlackService
     @client.chat_postMessage(channel: identity_channel, text:, unfurl_links: false, **options)["ts"]
   end
 
+  # For a name inside message text. Slack reads "<...>" as a link or a mention,
+  # so "<!channel>" in a name would notify the channel. Slack wants only these
+  # three characters escaped, so html_escape does too much. Not for plain_text.
+  def self.escape(text) = text.to_s.gsub(/[&<>]/, "&" => "&amp;", "<" => "&lt;", ">" => "&gt;")
+
   # Slack errors that mean Weave's own Slack setup is wrong (a scope, the
   # token, the bot not in a channel), not a problem with one member. Jobs log
   # these at error level, so they are not lost among the warnings.

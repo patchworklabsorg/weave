@@ -90,7 +90,8 @@ class OnboardingDialogue
     if button && step_after(step)
       blocks << { type: "actions", elements: [{ type: "button", text: views.plain(I18n.t("onboarding.next")), action_id: NEXT_ACTION, value: step }] }
     end
-    { text: title, blocks: }
+    # The header is plain_text. The notification text is not.
+    { text: SlackService.escape(title), blocks: }
   end
 
   def run_hook(name)
