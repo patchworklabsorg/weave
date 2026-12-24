@@ -199,7 +199,32 @@ jobs:
       - name: Load database schema
         run: bin/rails db:create db:schema:load
 
+      # Each machine has four cores, so it runs four processes. Each process has
+      # its own copy of the two test databases.
       - name: Run specs
+        env:
+          PGHOST: localhost
+          PROCESSES: 4
+          MACHINES: 4
         run: |
-          bin/spec-shard ${{ matrix.shard }} 4 > tmp/shard.txt
-          xargs bundle exec rspec < tmp/shard.txt
+          pids=()
+          for n in $(seq "$PROCESSES"); do
+            createdb --template patchwork-idp_test "weave_$n"
+            createdb --template patchwork-idp_test_queue "weave_${n}_queue"
+            slice=$(( (${{ matrix.shard }} - 1) * PROCESSES + n ))
+            bin/spec-shard "$slice" "$(( MACHINES * PROCESSES ))" > "tmp/slice_$n.txt"
+            DATABASE_URL="postgres://postgres:postgres@localhost/weave_$n" \
+              xargs bundle exec rspec < "tmp/slice_$n.txt" > "tmp/slice_$n.log" 2>&1 &
+            pids+=($!)
+          done
+
+          failed=0
+          for n in $(seq "$PROCESSES"); do
+            wait "${pids[n - 1]}" || failed=1
+            echo "::group::Process $n: $(grep -E '^[0-9]+ examples?,' "tmp/slice_$n.log" || echo 'no result')"
+            cat "tmp/slice_$n.log"
+            echo "::endgroup::"
+          done
+          # The failures again, outside the folded logs.
+          grep -hE '^rspec \./' tmp/slice_*.log || true
+          exit "$failed"
