@@ -1,10 +1,5 @@
 @import "tailwindcss";
 @import "./fonts.css";
-/* The shared command bar, vendored from patchworklabsorg/needle. It styles
-   itself from the tokens below, so it looks like Weave without holding a
-   copy of Weave's palette. Do not edit vendor/needle by hand:
-   bin/check-vendored-needle fails the build if you do. */
-@import "../../../vendor/needle/needle.css";
 
 /* ─────────────────────────────────────────────────────────────
    Patchwork "quilt" design tokens.
@@ -50,14 +45,6 @@
   --color-sky-soft: light-dark(#dfebfa, #1d2c49);
   --color-teal: light-dark(#2aa187, #4fc4a9);
   --color-teal-soft: light-dark(#daf1ea, #163a32);
-
-  /* Weave's lead patch, for the shared command bar (needle). The names are
-     the same in every app and the values are each app's own, so the bar
-     wears the app it is in. Without them needle falls back to ink, so a new
-     app gets a usable bar before it has chosen a patch and never borrows
-     Weave's grape by accident. */
-  --cmdk-accent: var(--color-grape);
-  --cmdk-accent-soft: var(--color-grape-soft);
 
   /* Semantic. Success is the teal patch and info is the sky patch;
      warning and danger are the only colors from outside the quilt. */
@@ -1102,6 +1089,33 @@
   .sidebar-menu-btn { display: inline-flex; }
   @media (min-width: 64rem) { .sidebar-menu-btn { display: none; } }
 
+  /* The command-bar trigger that lives in both top bars */
+  .cmdk-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding: 0 0.625rem 0 0.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-paper);
+    color: var(--color-ink-faint);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+  }
+  .cmdk-trigger:hover { border-color: var(--color-seam); color: var(--color-ink-soft); }
+  .cmdk-trigger svg { width: 1rem; height: 1rem; }
+  .cmdk-trigger-label { display: none; }
+  .cmdk-trigger .kbd { display: none; }
+  @media (min-width: 40rem) {
+    .cmdk-trigger .kbd { display: inline-flex; }
+    /* Only the admin top bar shows the words; the member bar keeps an icon and ⌘K */
+    .admin-topbar .cmdk-trigger { min-width: 15rem; }
+    .admin-topbar .cmdk-trigger-label { display: inline; flex: 1; text-align: left; padding-right: 0.5rem; }
+  }
 
   /* ── Banners ────────────────────────────────────────────── */
 
@@ -1232,10 +1246,86 @@
 
 
 
-  /* The command bar's own look is needle's, vendored in vendor/needle and
-     imported at the top of this file. It reads --cmdk-accent and
-     --cmdk-accent-soft, set with the tokens below, so it wears Weave's
-     grape without carrying a copy of Weave's palette. */
+  /* ── Command bar (⌘K) ───────────────────────────────────── */
+
+  .cmdk {
+    width: min(40rem, calc(100vw - 2rem));
+    max-height: min(32rem, calc(100dvh - 4rem));
+    margin: 10vh auto auto;
+    padding: 0;
+    border: 1px dashed var(--color-seam);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-overlay);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .cmdk[open] { display: flex; animation: cmdk-in var(--duration-base) var(--ease-out); }
+  .cmdk::backdrop {
+    background-color: light-dark(rgb(42 32 80 / 0.35), rgb(0 0 0 / 0.6));
+    backdrop-filter: blur(2px);
+  }
+  @keyframes cmdk-in { from { opacity: 0; transform: translateY(-0.5rem) scale(0.985); } }
+  .cmdk-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--color-hairline);
+  }
+  .cmdk-input-row > svg { width: 1.125rem; height: 1.125rem; color: var(--color-ink-faint); flex: none; }
+  .cmdk-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--color-ink);
+  }
+  .cmdk-input:focus { outline: none; box-shadow: none; }
+  .cmdk-input::placeholder { color: var(--color-ink-faint); }
+  .cmdk-list { overflow-y: auto; padding: 0.5rem; flex: 1; }
+  .cmdk-section-title {
+    padding: 0.5rem 0.625rem 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+  .cmdk-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--radius-control);
+    text-align: left;
+    font-size: 0.875rem;
+    color: var(--color-ink);
+    cursor: pointer;
+    scroll-margin: 0.5rem;
+  }
+  .cmdk-item > svg { width: 1rem; height: 1rem; flex: none; color: var(--color-ink-faint); }
+  .cmdk-item[aria-selected="true"] { background-color: var(--color-grape-soft); }
+  .cmdk-item[aria-selected="true"] > svg { color: var(--color-grape); }
+  .cmdk-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cmdk-item-hint { font-size: 0.75rem; color: var(--color-ink-faint); white-space: nowrap; }
+  .cmdk-empty { padding: 2rem 1rem; text-align: center; font-size: 0.875rem; color: var(--color-ink-faint); }
+  .cmdk-foot {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid var(--color-hairline);
+    background-color: var(--color-panel);
+    font-size: 0.75rem;
+    color: var(--color-ink-faint);
+  }
+  .cmdk-foot span { display: inline-flex; align-items: center; gap: 0.25rem; }
 
   /* ── Tabs ───────────────────────────────────────────────── */
 

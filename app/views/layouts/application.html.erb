@@ -4,14 +4,6 @@
     <title><%= [content_for(:title), "Weave"].compact_blank.join(" · ") %></title>
     <link rel="canonical" href="<%= Weave.url %>/">
     <%= render "shared/head" %>
-    <%# Turbo keeps its own snapshot of a visited page and shows it on Back
-        before it refetches. A page of one person's must not come back for the
-        next person at this browser: the bar below reads `person` from it. The
-        response header does not reach Turbo's cache, so this says the same
-        thing to Turbo. Only the layouts that carry the bar: Doorkeeper's
-        controllers do not descend from ApplicationController, so shared/head is
-        rendered for them without a current_user at all. %>
-    <meta name="turbo-cache-control" content="no-cache">
   </head>
 
   <body class="bg-quilt text-ink font-sans min-h-dvh flex flex-col">

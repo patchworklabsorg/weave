@@ -10,8 +10,6 @@
 # For a Selvage moderator, each user found also gives an "Open in Selvage"
 # action (see SelvageLink).
 class Admin::SearchController < Admin::BaseController
-  include CommandBarEndpoint
-
   before_action { authorize :page, :search? }
 
   LIMIT = 5
@@ -22,24 +20,6 @@ class Admin::SearchController < Admin::BaseController
   end
 
   private
-
-  # Admin::BaseController refuses by redirecting, which is right for a page and
-  # wrong here: cross-origin a redirect is opaque, so the bar in Krater cannot
-  # read it and reports that Weave did not answer. A member who is signed in
-  # but is not an admin gets the same empty list as an admin whose policy says
-  # no, so neither the bar nor the person can tell "not allowed" from "nothing
-  # matched".
-  #
-  # Signed out is different and is handled before this, by
-  # ApplicationController#authenticate_user!, which already answers 401 for
-  # JSON. The bar turns that into "Sign in to Weave to search it".
-  def require_admin
-    return if current_user&.admin?
-
-    command_bar_not_authorized
-  end
-
-  def user_not_authorized(_error) = command_bar_not_authorized
 
   def results(query)
     match = AdminPublicIdLookup.new(current_user, impersonating: impersonating?).find(query)
