@@ -39,7 +39,7 @@ class NotifyIdentityTeamJob < ApplicationJob
     service = SlackService.new
     return unless service.configured? && service.identity_channel.present?
 
-    text = I18n.t("verification.slack.team.#{kind}", link: link(record), actor: actor&.full_name || "Someone",
+    text = I18n.t("verification.slack.team.#{kind}", link: link(record), actor: SlackService.escape(actor&.full_name || "Someone"),
                                                      **details.transform_values { |value| format_value(value) })
     post(service, record.user, text, broadcast: NEEDS_ACTION.include?(kind))
   rescue Slack::Web::Api::Errors::SlackError => e
@@ -85,7 +85,7 @@ class NotifyIdentityTeamJob < ApplicationJob
 
   # A time shows in each reader's own time zone (Slack date formatting).
   def format_value(value)
-    return value.to_s unless value.acts_like?(:time)
+    return SlackService.escape(value) unless value.acts_like?(:time)
 
     "<!date^#{value.to_i}^{date_short_pretty} at {time}|#{value.utc.strftime('%Y-%m-%d %H:%M UTC')}>"
   end

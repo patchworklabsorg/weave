@@ -33,6 +33,15 @@ RSpec.describe NotifyIdentityTeamJob do
       described_class.perform_now("pre_review_started", verification, actor: verifier)
     end
 
+    it "escapes a name, so it can't mention the channel" do
+      IdentitySlackThread.create!(user: member, channel: "CIDENTITY", ts: "1")
+      actor = create(:user, :identity_team, first_name: "Robin", last_name: "O'Neil & <!channel>")
+      expect(service).to receive(:post_to_identity_channel)
+        .with(a_string_including("O'Neil &amp; &lt;!Channel&gt; took <#{Weave.url}/"), thread_ts: "1", broadcast: false)
+
+      described_class.perform_now("pre_review_started", verification, actor:)
+    end
+
     it "also sends new work to the channel, so a new attempt in an old thread is seen" do
       IdentitySlackThread.create!(user: member, channel: "CIDENTITY", ts: "1700000000.000100")
       expect(service).to receive(:post_to_identity_channel).with(anything, thread_ts: "1700000000.000100", broadcast: true)
