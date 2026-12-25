@@ -173,7 +173,7 @@ GEM
       addressable
       base64
       ssrf_filter (~> 1.5)
-    csv (3.3.8)
+    csv (3.4.0)
     date (3.7.1)
     debug (1.13.3)
       irb (~> 1.17)
@@ -507,7 +507,7 @@ GEM
       io-console (~> 0.9)
     request_store (1.7.0)
       rack (>= 1.4)
-    resend (1.24.1)
+    resend (1.25.0)
       base64
       httparty (>= 0.22.0)
     rexml (3.5.1)
