@@ -2,6 +2,7 @@
 
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
+require_relative "create_test_databases"
 require "rails/test_help"
 
 module ActiveSupport

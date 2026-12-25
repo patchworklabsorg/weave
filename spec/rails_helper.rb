@@ -31,12 +31,8 @@ Rails.root.glob("spec/support/**/*.rb").sort_by(&:to_s).each { |f| require f }
 # If there are pending migrations it will invoke `db:test:prepare` to
 # recreate the test database by loading the schema.
 # If you are not using ActiveRecord, you can remove these lines.
+require_relative "../test/create_test_databases"
 begin
-  ActiveRecord::Migration.maintain_test_schema!
-rescue ActiveRecord::NoDatabaseError
-  # The first run in a git worktree, which has test databases of its own (config/database.yml).
-  warn "Creating the test databases of this checkout..."
-  system({ "RAILS_ENV" => "test" }, Rails.root.join("bin/rails").to_s, "db:create", "db:schema:load", out: File::NULL, exception: true)
   ActiveRecord::Migration.maintain_test_schema!
 rescue ActiveRecord::PendingMigrationError => e
   abort e.to_s.strip
