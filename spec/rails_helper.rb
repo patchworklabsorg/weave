@@ -33,6 +33,11 @@ Rails.root.glob("spec/support/**/*.rb").sort_by(&:to_s).each { |f| require f }
 # If you are not using ActiveRecord, you can remove these lines.
 begin
   ActiveRecord::Migration.maintain_test_schema!
+rescue ActiveRecord::NoDatabaseError
+  # The first run in a git worktree, which has test databases of its own (config/database.yml).
+  warn "Creating the test databases of this checkout..."
+  system({ "RAILS_ENV" => "test" }, Rails.root.join("bin/rails").to_s, "db:create", "db:schema:load", out: File::NULL, exception: true)
+  ActiveRecord::Migration.maintain_test_schema!
 rescue ActiveRecord::PendingMigrationError => e
   abort e.to_s.strip
 end

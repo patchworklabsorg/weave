@@ -181,7 +181,7 @@ Both RSpec (`spec/`) and Minitest (`test/`) coexist. New tests should follow the
 
 System tests use Capybara + Selenium WebDriver.
 
-CI runs the full RSpec suite on each pull request and on `main` (the `rspec` job, split over four machines with four processes each by `bin/spec-shard`). Do not run the full suite on your own machine. Run only the spec files for your change, in one process. When several sessions share the machine, take turns: `lockf -k /tmp/weave-rspec.lock bundle exec rspec <files>`.
+CI runs the full RSpec suite on each pull request and on `main` (the `rspec` job, split over four machines with four processes each by `bin/spec-shard`). Do not run the full suite on your own machine. Run only the spec files for your change, in one process. When several sessions share the machine, each worktree has test databases of its own (`config/database.yml`; the first RSpec run makes them, and `RAILS_ENV=test bin/rails db:drop` removes them with the worktree), so runs do not deadlock, but they share the CPU: take turns with `lockf -k /tmp/weave-rspec.lock bundle exec rspec <files>`.
 
 ### Audit Logging
 An admin edit to a user needs a reason. Call `AdminActivity.record!` in the same transaction as the change: it writes a `public_activity` event with the admin, the reason and the names of the changed fields, never the values. Admins read the events at `/admin/audit_log`. PaperTrail keeps the field-level diff, with the IP and user agent of the request. `MemberActivity` picks what a member sees on `/activity`: it never shows the admin, the reason or an impersonation. The events stay after an account is deleted, without the link to the person.
