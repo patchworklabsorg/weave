@@ -13,7 +13,6 @@ require_relative "../lib/link_token"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
-# app name should be InThisCase
 module Weave
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
@@ -59,14 +58,6 @@ module Weave
     # config/initializers/console_access.rb sets the username resolver: the
     # person signs each console in to Weave. There is no name prompt.
     config.console1984.protected_environments = %i[production staging]
-
-    # Configuration for the application, engines, and railties goes here.
-    #
-    # These settings can be overridden in specific environments using the files
-    # in config/environments, which are processed later.
-    #
-    # config.time_zone = "Central Time (US & Canada)"
-    # config.eager_load_paths << Rails.root.join("extras")
 
     # Store a link token encrypted in the job arguments (see lib/link_token.rb).
     config.active_job.custom_serializers << LinkToken::Serializer

@@ -15,7 +15,6 @@ blazer_send_failing_checks:
   command: "Blazer.send_failing_checks"
   schedule: every day at 8am
 
-# Slack bidirectional sync - runs every 6 hours
 slack_sync_bidirectional:
   command: "SlackSyncJob.perform_later(direction: 'both')"
   schedule: every 6 hours

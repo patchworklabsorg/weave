@@ -570,7 +570,6 @@ Rails.application.routes.draw do
     skip_controllers :userinfo
   end
 
-  # OAuth 2.0 endpoints
   namespace :oauth do
     get "userinfo", to: "userinfo#show"
 
@@ -593,8 +592,6 @@ Rails.application.routes.draw do
   post "/saml/sso", to: "saml/sso#create"
   get "/saml/sso/resume", to: "saml/sso#show", as: :saml_sso_resume
 
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
-
   # slack.patchworklabs.org is the public "join our Slack" address. It sends
   # everyone to the onboarding page on the canonical host, where the session
   # cookie lives. UTM values go along, so a tagged link still counts (see
@@ -607,8 +604,6 @@ Rails.application.routes.draw do
     }
   end
 
-  # Defines the root path route ("/")
-  # root "articles#index"
   root "home#index"
 
   # Joining the Patchwork Labs Slack: shows each person the next step
@@ -954,16 +949,13 @@ Rails.application.routes.draw do
   match "/admin/search", to: "admin/search#index", via: %i[get options], as: :admin_search,
                          defaults: { format: :json }
 
-  # Admin namespace with constraint
   constraints AdminConstraint.new do
     namespace :admin do
-      # Admin dashboard is the root of the admin namespace
       root to: "dashboard#index"
 
       # What admins did to user accounts, and why (see AdminActivity)
       resource :audit_log, only: [:show]
 
-      # Resources and sub-resources
       # No destroy: accounts are deleted only through a deletion request, which
       # runs the deletion pipeline (DeletionPipeline) and sends the receipt.
       resources :users, except: [:destroy] do
@@ -1137,7 +1129,6 @@ Rails.application.routes.draw do
       # Staging only: mail allowlist entries an owner adds in the app.
       resources :staging_mail_allowlist_entries, path: "staging/mail-allowlist", only: [:index, :create, :destroy]
 
-      # Mount engines under /admin path
       mount MissionControl::Jobs::Engine, at: "/jobs"
       mount Audits1984::Engine => "/console"
       mount Flipper::UI.app(Flipper) { |builder| builder.use FeatureFlags::UserActorAdapter::UnknownActorRedirect }, at: "/flipper"

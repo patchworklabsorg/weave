@@ -33,7 +33,6 @@ shared: &shared
       # The patch lead of a program is a patch_lead role scoped to the
       # program key (see config/roles.yml). The patch lead records grants and
       # asks for a grant over the cap. A board member signs off the override.
-      # Ganymede: Adam (migrated from the old patch_lead_p_ids list).
 
 development:
   <<: *shared

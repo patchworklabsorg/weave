@@ -164,14 +164,6 @@ group :test do
   gem "ruby-saml", "~> 1.18"
 end
 
-# Analytics/ML gems - commented out to reduce bloat
-# Uncomment and implement when needed for specific use cases:
-# gem "rollups"              # Time-series data aggregation
-# gem "prophet-rb"           # Time-series forecasting
-# gem "anomaly_detection"    # Detect anomalies in data
-# gem "breakout-detection"   # Detect breakouts/shifts in metrics
-# gem "disco"                # Recommendations engine
-
 gem "mapkick-rb"
 gem "phonelib"
 
