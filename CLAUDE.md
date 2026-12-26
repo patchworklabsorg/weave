@@ -17,9 +17,7 @@ bin/rails console                # Interactive console
 
 ### Testing
 ```bash
-bin/rails test                   # Run Minitest suite
 bundle exec rspec spec/models/user_spec.rb  # Run the specs for your change (CI runs the full suite)
-bin/rails test test/models/user_test.rb  # Single test file
 ```
 
 ### Code Quality
@@ -177,11 +175,11 @@ Shared model behavior lives in `app/models/concerns/`. Examples:
 - State machine definitions (via AASM gem)
 
 ### Testing Structure
-Both RSpec (`spec/`) and Minitest (`test/`) coexist. New tests should follow the existing pattern for the model/controller being tested.
+Tests are RSpec (`spec/`). New tests should follow the existing pattern for the model/controller being tested.
 
 System tests use Capybara + Selenium WebDriver.
 
-CI runs the full RSpec suite on each pull request and on `main` (the `rspec` job, split over eight machines with four processes each by `bin/spec-shard`). Do not run the full suite on your own machine. Run only the spec files for your change, in one process. When several sessions share the machine, each worktree has test databases of its own (`config/database.yml`; the first test run makes them, and `RAILS_ENV=test bin/rails db:drop` removes them with the worktree, but not the numbered copies of a parallel Minitest run, which end in `_0`, `_1` and so on: remove those with `dropdb`), so runs do not deadlock, but they share the CPU: take turns with `lockf -k /tmp/weave-rspec.lock bundle exec rspec <files>`. A run of 40 spec files or more takes a lock of its own and waits for another big run (`spec/support/big_run_lock.rb`), so start it in the background.
+CI runs the full RSpec suite on each pull request and on `main` (the `rspec` job, split over eight machines with four processes each by `bin/spec-shard`). Do not run the full suite on your own machine. Run only the spec files for your change, in one process. When several sessions share the machine, each worktree has test databases of its own (`config/database.yml`; the first test run makes them, and `RAILS_ENV=test bin/rails db:drop` removes them with the worktree), so runs do not deadlock, but they share the CPU: take turns with `lockf -k /tmp/weave-rspec.lock bundle exec rspec <files>`. A run of 40 spec files or more takes a lock of its own and waits for another big run (`spec/support/big_run_lock.rb`), so start it in the background.
 
 ### Audit Logging
 An admin edit to a user needs a reason. Call `AdminActivity.record!` in the same transaction as the change: it writes a `public_activity` event with the admin, the reason and the names of the changed fields, never the values. Admins read the events at `/admin/audit_log`. PaperTrail keeps the field-level diff, with the IP and user agent of the request. `MemberActivity` picks what a member sees on `/activity`: it never shows the admin, the reason or an impersonation. The events stay after an account is deleted, without the link to the person.

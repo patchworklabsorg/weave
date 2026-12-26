@@ -60,7 +60,6 @@ Done on 2026-10-23 for the rebase onto `main` 5c34223: the full suite passes on 
   export DATABASE_URL=postgres://localhost/weave_kyc_rollout_test RAILS_ENV=test
   bin/rails db:drop db:create db:schema:load
   bundle exec rspec
-  bin/rails test test/models/user_test.rb
   bin/rails zeitwerk:check
   ```
 
