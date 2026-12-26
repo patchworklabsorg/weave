@@ -47,7 +47,6 @@ Two cases are not counted:
 | `guest_tier`, `starter_channels` | What the guest sees before the code of conduct. |
 | `promotion_channels` | The channels a new full member joins. |
 | `steps` | The welcome messages, in order. |
-| `before_first_message`, `after_promotion` | Code to run at that moment. An error in it is logged and stops nothing. |
 
 4. Put the texts in `config/locales/onboarding.en.yml`.
 

@@ -27,7 +27,6 @@ class OnboardingDialogue
     # First, so that a DM that fails does not end the dialogue: the member can
     # accept on /slack too.
     @user.update_columns(onboarding_step: CODE_OF_CONDUCT) # rubocop:disable Rails/SkipsModelValidations
-    run_hook(:before_first_message)
     @service.post_code_of_conduct(@user.slack_id, form: @user.name_missing?)
   end
 
@@ -36,7 +35,6 @@ class OnboardingDialogue
   def promoted
     return unless @user.onboarding_step == CODE_OF_CONDUCT
 
-    run_hook(:after_promotion)
     OnboardingStepJob.perform_later(@user.slack_id, from: CODE_OF_CONDUCT)
   end
 
@@ -92,12 +90,6 @@ class OnboardingDialogue
     end
     # The header is plain_text. The notification text is not.
     { text: SlackService.escape(title), blocks: }
-  end
-
-  def run_hook(name)
-    @scenario.public_send(name)
-  rescue => e
-    Rails.logger.error "[OnboardingDialogue] #{@scenario.class.name}##{name} failed for user #{@user.id}: #{e.message}"
   end
 
 end

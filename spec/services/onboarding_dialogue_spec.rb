@@ -105,25 +105,4 @@ RSpec.describe OnboardingDialogue do
 
     expect(sent.sole[:text].length).to be <= 150
   end
-
-  describe "hooks" do
-    let(:scenario) { OnboardingScenarios::Default.new(user) }
-
-    before { allow(user).to receive(:onboarding_scenario).and_return(scenario) }
-
-    it "runs them, and an error in one does not stop the messages" do
-      ran = []
-      %i[before_first_message after_promotion].each do |hook|
-        allow(scenario).to receive(hook) do
-          ran << hook
-          raise "boom"
-        end
-      end
-      expect(service).to receive(:post_code_of_conduct)
-
-      dialogue.start
-      expect { dialogue.promoted }.to have_enqueued_job(OnboardingStepJob).with("U1", from: "code_of_conduct")
-      expect(ran).to eq(%i[before_first_message after_promotion])
-    end
-  end
 end
