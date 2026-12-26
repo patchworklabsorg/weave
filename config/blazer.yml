@@ -53,7 +53,7 @@ user_name: username
 before_action_method: require_admin
 
 # email to send checks from
-from_email: blazer@phish.directory
+from_email: "<%= Weave.mail_from %>"
 
 # webhook for Slack
 # slack_webhook_url: <%= ENV["BLAZER_SLACK_WEBHOOK_URL"] %>
