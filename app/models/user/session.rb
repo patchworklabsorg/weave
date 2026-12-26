@@ -62,7 +62,6 @@ class User
     scope :not_impersonated, -> { where(impersonated_by_id: nil) }
     scope :expired, -> { where("expiration_at <= ?", Time.zone.now) }
     scope :not_expired, -> { where("expiration_at > ?", Time.zone.now) }
-    scope :recently_expired_within, ->(date) { expired.where("expiration_at >= ?", date) }
 
     extend Geocoder::Model::ActiveRecord
     geocoded_by :ip do |session, results|

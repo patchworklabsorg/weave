@@ -382,8 +382,4 @@ class AuthController < ApplicationController
     end
   end
 
-  def user_params
-    params.expect(user: [:email, :username, :first_name, :last_name, :role])
-  end
-
 end

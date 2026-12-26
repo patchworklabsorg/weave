@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-# A named set of users. Groups are the unit of access: later, an OAuth app is
-# opened to groups instead of to people one by one.
+# A named set of users.
 #
 # A `manual` group is managed by hand in the admin panel. A `system` group is
 # kept in sync from user attributes (staff, board, ...), so nobody may rename

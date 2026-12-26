@@ -61,19 +61,4 @@ class AddressSerializer
     }
   end
 
-  def to_json(*args)
-    as_json.to_json(*args)
-  end
-
-  class << self
-    def render(address)
-      new(address).as_json
-    end
-
-    def render_collection(addresses)
-      addresses.map { |address| new(address).as_json }
-    end
-
-  end
-
 end

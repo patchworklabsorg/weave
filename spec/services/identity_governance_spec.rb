@@ -126,11 +126,11 @@ RSpec.describe IdentityGovernance do
 
       it "lets a person on the age exception list in under the minimum age" do
         candidate = ready_candidate(birthday: 16.years.ago.to_date)
-        expect(described_class.preconditions_met?(candidate)).to be(false)
+        expect(described_class.preconditions(candidate).all?(&:met)).to be(false)
 
         allow(IdentityGovernanceSettings).to receive(:verifier_age_exceptions).and_return([candidate.p_id])
 
-        expect(described_class.preconditions_met?(candidate)).to be(true)
+        expect(described_class.preconditions(candidate).all?(&:met)).to be(true)
         expect(described_class.preconditions(candidate).find { |check| check.key == :adult }.detail).to include("age exception")
       end
 
@@ -138,7 +138,7 @@ RSpec.describe IdentityGovernance do
         candidate = ready_candidate(birthday: 19.years.ago.to_date)
         allow(IdentityGovernanceSettings).to receive(:verifier_minimum_age).and_return(21)
 
-        expect(described_class.preconditions_met?(candidate)).to be(false)
+        expect(described_class.preconditions(candidate).all?(&:met)).to be(false)
       end
     end
 
@@ -352,7 +352,7 @@ RSpec.describe IdentityGovernance do
     it "refuses a key holder who is not on the team" do
       result = described_class.propose(kind: "add_key_holder", subject: create(:user, :verified), by: owner, reason: "x")
 
-      expect(result).not_to be_success
+      expect(result.message).to include("must be on the identity team first")
     end
 
     it "refuses a key holder change when the owner is the only board member, so nobody approves it alone" do
@@ -518,7 +518,7 @@ RSpec.describe IdentityGovernance do
         create(:verification, :verified, user: row[:user], verifier: row[:verifier])
       end
 
-      expect(circle.map { |user| described_class.preconditions_met?(user.reload) }).to all(be(true))
+      expect(circle.map { |user| described_class.preconditions(user.reload).all?(&:met) }).to all(be(true))
       expect(described_class.bootstrap_status.map { |row| row[:verified_by] }).to eq([adam, jasper, kieran])
       expect(described_class.bootstrap_open?).to be(false)
     end
@@ -588,7 +588,7 @@ RSpec.describe IdentityGovernance do
         [[kieran, jasper], [adam, kieran], [jasper, adam]].each { |user, verifier| decide(call_for(user), by: verifier) }
 
         expect(described_class.bootstrap_status.map { |row| row[:verified_by] }).to eq([adam, jasper, kieran])
-        expect(circle.map { |user| described_class.preconditions_met?(user.reload) }).to all(be(true))
+        expect(circle.map { |user| described_class.preconditions(user.reload).all?(&:met) }).to all(be(true))
       end
 
       it "lets a bootstrap member verify anyone once they are verified" do

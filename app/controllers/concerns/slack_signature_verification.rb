@@ -11,7 +11,6 @@ module SlackSignatureVerification
   private
 
   def verify_slack_signature
-    # Get the signing secret from credentials or ENV
     signing_secret = slack_signing_secret
 
     if signing_secret.blank?
@@ -20,7 +19,6 @@ module SlackSignatureVerification
       return
     end
 
-    # Get signature and timestamp from headers
     slack_signature = request.headers["X-Slack-Signature"]
     slack_timestamp = request.headers["X-Slack-Request-Timestamp"]
 
@@ -37,7 +35,6 @@ module SlackSignatureVerification
       return
     end
 
-    # Compute expected signature
     # Format: v0=HMAC-SHA256(signing_secret, "v0:timestamp:body")
     sig_basestring = "v0:#{slack_timestamp}:#{request.raw_post}"
     computed_signature = "v0=" + OpenSSL::HMAC.hexdigest(
@@ -47,18 +44,13 @@ module SlackSignatureVerification
     )
 
     # Use constant-time comparison to prevent timing attacks
-    unless ActiveSupport::SecurityUtils.secure_compare(computed_signature, slack_signature)
-      Rails.logger.warn "[Slack Webhook] Signature verification failed"
-      render json: { error: "Invalid signature" }, status: :unauthorized
-      return
-    end
+    return if ActiveSupport::SecurityUtils.secure_compare(computed_signature, slack_signature)
 
-    # Signature is valid
-    true
+    Rails.logger.warn "[Slack Webhook] Signature verification failed"
+    render json: { error: "Invalid signature" }, status: :unauthorized
   end
 
   def slack_signing_secret
-    # Try Rails credentials first, then ENV
     Rails.application.credentials.dig(:slack, :signing_secret).presence || ENV["SLACK_SIGNING_SECRET"]
   end
 end

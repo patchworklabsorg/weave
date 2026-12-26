@@ -61,10 +61,6 @@ class AccessRequest < ApplicationRecord
   validates :reason, presence: true, length: { maximum: REASON_MAX_LENGTH }
   validate :one_pending_request_per_app, if: :pending?
 
-  scope :newest_first, -> { order(created_at: :desc) }
-
-  def decided? = !pending?
-
   private
 
   # The partial unique index has the last word. This gives a form error first.

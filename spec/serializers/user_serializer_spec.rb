@@ -92,7 +92,7 @@ RSpec.describe UserSerializer do
   end
 
   it "leaves the legal name out" do
-    json = described_class.render(user, include_addresses: true)
+    json = described_class.render(user)
 
     expect(json.keys.map(&:to_s)).not_to include(a_string_matching(/legal/))
     expect(json.to_json).not_to include("Jonathan", "Dorian")

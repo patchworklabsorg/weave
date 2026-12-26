@@ -27,8 +27,6 @@
 #
 #  fk_rails_...  (user_id => users.id)
 #
-require "securerandom"
-
 class EmailAddress < ApplicationRecord
   include UnchangedCiphertext
   include EncodedIds::HashidIdentifiable

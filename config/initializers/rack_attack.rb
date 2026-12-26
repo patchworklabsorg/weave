@@ -96,8 +96,6 @@ class Rack::Attack
     end
   end
 
-  # Throttle signup attempts by IP
-  # Limit to 5 signups per hour per IP
   # Passkey sign-in has no email to key on, so limit it by IP. The login page
   # asks for options once on load and again for the button, so this leaves
   # room for a few tries.

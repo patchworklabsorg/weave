@@ -37,8 +37,6 @@ class BreakGlassApproval < ApplicationRecord
 
   validates :approver_id, uniqueness: { scope: :break_glass_record_id, conditions: -> { where(lapsed_at: nil) } }, on: :create
 
-  scope :live, -> { where(lapsed_at: nil) }
-
   def lapsed? = lapsed_at.present?
 
   def self.lapse!(ids)

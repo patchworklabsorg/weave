@@ -22,9 +22,6 @@ module Api
         # Only a digest of the key is stored (see Service::Key).
         key = Service::Key.find_by_api_key(api_key) # rubocop:disable Rails/DynamicFindBy -- a real method that digests the key
 
-        # Store the key for logging purposes
-        @current_key_for_logging = key
-
         # Create initial usage record for detailed logging
         if key
           @usage_record = key.usages.create(
@@ -147,13 +144,9 @@ module Api
       end
 
       def filter_sensitive_headers(headers)
-        # Remove sensitive headers.
-        #
-        # request.headers.to_h yields raw Rack env keys (e.g. "HTTP_AUTHORIZATION",
-        # "HTTP_X_API_KEY", "HTTP_COOKIE"), so a naive `key.downcase` comparison
-        # against "authorization" etc. never matches and the secrets are persisted
-        # verbatim. Normalize each key (strip leading HTTP_, downcase, "_" -> "-")
-        # before matching so sensitive headers are actually redacted.
+        # The keys are Rack env keys ("HTTP_AUTHORIZATION"), so normalize each one
+        # (strip HTTP_, downcase, "_" -> "-") before the match. Without that no
+        # key matches, and the secrets are stored.
         sensitive_headers = %w[
           authorization x-api-key cookie set-cookie
           x-csrf-token x-forwarded-for x-real-ip

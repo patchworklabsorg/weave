@@ -19,14 +19,6 @@ class ApplicationController < ActionController::Base
   # Times on the page in the viewer's zone (see the concern).
   include ViewerTimeZone
 
-  # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
-  # allow_browser versions: :modern
-
-  # before_action do
-  #   # Disallow indexing
-  # response.set_header("X-Robots-Tag", "noindex")
-  # end
-
   def find_current_auditor
     current_user if current_user&.superadmin?
   end

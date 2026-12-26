@@ -58,7 +58,7 @@ RSpec.describe "Thread Count stays internal" do # rubocop:disable RSpec/Describe
     end
 
     it "is not in the user serializer" do
-      expect(leak?(UserSerializer.new(member, include_addresses: true).as_json)).to be(false)
+      expect(leak?(UserSerializer.new(member).as_json)).to be(false)
     end
 
     it "is not in the directory API serializer" do

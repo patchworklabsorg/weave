@@ -14,9 +14,6 @@
 #   member leaves  -> fold! (envelope parked without a link to the person)
 #                  -> next reporting run counts it into the departed totals
 module DemographicsVault
-  # Earlier records can hold this answer. The form no longer offers it: a
-  # member answers every question before their first grant application.
-  PREFER_NOT_TO_SAY = "prefer_not_to_say"
   SELF_DESCRIBE = "self_describe"
   NOT_ANSWERED = "not_answered"
   UNKNOWN_AGE = "unknown"

@@ -163,8 +163,7 @@ This IDP application includes:
 bin/dev
 
 # Run tests
-bin/rails test
-rspec  # If using RSpec
+bundle exec rspec
 
 # Code quality checks
 rubocop  # Ruby linting

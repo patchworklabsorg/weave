@@ -15,8 +15,5 @@ module IdentityGovernanceSettings
     # p_ids that may join the identity team under verifier_minimum_age.
     def verifier_age_exceptions = Array(config[:verifier_age_exceptions]).map(&:to_s)
 
-    # For specs that change a value.
-    def reset! = @config = nil
-
   end
 end

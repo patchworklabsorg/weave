@@ -1,8 +1,8 @@
 # Weave (patchworklabsorg/weave), the Patchwork Labs identity provider and OAuth 2.0 / OpenID Connect server, a Rails 8
 # app.
 #
-# /src    the checkout, bundled with every Gemfile group, with JavaScript and Tailwind CSS built, so the RSpec and
-#         Minitest suites run offline.
+# /src    the checkout, bundled with every Gemfile group, with JavaScript and Tailwind CSS built, so the RSpec
+#         suite runs offline.
 #
 # PostgreSQL 17 is installed in the image and the test databases are created at build time. There is no init system
 # in the container: run `weave-services-start` before the tests. It is safe to run again.
@@ -10,7 +10,6 @@
 #   weave-services-start
 #   cd /src && bundle exec rspec spec/requests/oauth/introspection_spec.rb
 #   cd /src && bundle exec rspec                                 # the RSpec suite
-#   cd /src && bin/rails test                                    # the Minitest suite; system tests use headless Chromium
 # Keep the Ruby version equal to .ruby-version (the Gemfile accepts only that version) and Bun equal to mise.toml.
 FROM ruby:4.0.10-trixie
 

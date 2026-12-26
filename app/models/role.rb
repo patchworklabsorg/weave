@@ -36,6 +36,4 @@ class Role < ApplicationRecord
     find_by(key:) || RoleRegistry.sync!.fetch(key)
   end
 
-  def definition = RoleRegistry.fetch(key)
-
 end

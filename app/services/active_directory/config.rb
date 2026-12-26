@@ -45,7 +45,6 @@ module ActiveDirectory
       names << "AD_BIND_DN" if bind_dn.blank?
       names << "AD_BIND_PASSWORD_FILE or AD_BIND_PASSWORD" if bind_password.blank?
       names << "AD_CA_FILE (a readable file)" unless ca_file.present? && File.file?(ca_file) && File.readable?(ca_file)
-      names << "AD_HOSTS" if hosts.empty?
       names
     end
 

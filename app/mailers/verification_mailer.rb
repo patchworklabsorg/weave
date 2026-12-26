@@ -10,7 +10,6 @@ class VerificationMailer < ApplicationMailer
   # One email for each step the member must know about. The text comes from
   # config/locales/verification.en.yml, by status.
   def status_changed(verification)
-    @verification = verification
     @user = verification.user
     @key = mail_key(verification)
     @status_url = verification_url
@@ -55,7 +54,6 @@ class VerificationMailer < ApplicationMailer
   end
 
   def escalated(verification, lead)
-    @verification = verification
     @user = verification.user
     @failed_calls = VerificationFlow.failed_calls_since_reset(@user)
     @admin_url = identity_verification_url(verification)

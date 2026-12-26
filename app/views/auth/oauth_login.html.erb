@@ -1,6 +1,3 @@
 <% content_for :title, "Sign in" %>
-<%# The same screen as /login. Password sign-in is admin-only (see
-    AuthController#login), so the old dedicated OAuth form — which asked every
-    visitor for a password and marked the field required — could not be
-    completed by the people it was shown to. %>
+<%# The same screen as /login. %>
 <%= render "magic_link_form", user: @user, oauth_client_name: @oauth_client_name, oauth_client_third_party: @oauth_client_third_party %>

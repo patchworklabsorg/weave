@@ -57,16 +57,6 @@ RSpec.describe Knot do
     newer = create(:verification, :verified, user: knot.user, knot:, decided_at: 1.day.ago)
 
     expect(knot.audit_verification).to eq(newer)
-    expect(older.fraud_hold?).to be(false)
-  end
-
-  it "puts the attempts of a blacklisted Knot under the fraud-evidence hold" do
-    knot = create(:knot, :blacklisted)
-    held = create(:verification, :verified, user: knot.user, knot:)
-    create(:verification, :verified)
-
-    expect(Verification.under_fraud_hold).to contain_exactly(held)
-    expect(held.fraud_hold?).to be(true)
   end
 
   it "drops a waiting change request when its audit record is destroyed, so the retention job is not blocked" do

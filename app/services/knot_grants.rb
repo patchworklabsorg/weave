@@ -33,14 +33,6 @@ module KnotGrants
 
     def eligible?(user, program) = eligibility(user, program) == :eligible
 
-    # Grants left under the cap, or nil when the program has no cap.
-    def remaining(user, program)
-      settings = KnotSettings.program(program)
-      return nil if settings&.grant_cap.nil?
-
-      [settings.grant_cap - (user&.knot&.grants_received(settings.key) || 0), 0].max
-    end
-
     # The patch lead of a program holds the patch_lead role scoped to the
     # program key (see RoleGrants and config/roles.yml).
     def patch_lead?(user, program)

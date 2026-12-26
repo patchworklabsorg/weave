@@ -88,13 +88,8 @@ class UserSerializer
 
   def as_json
     base_attributes.tap do |json|
-      json[:addresses] = address_attributes if @options[:include_addresses]
       json[:sessions] = session_attributes if @options[:include_sessions]
     end
-  end
-
-  def to_json(*args)
-    as_json.to_json(*args)
   end
 
   private
@@ -123,13 +118,6 @@ class UserSerializer
     }
   end
 
-  def address_attributes
-    {
-      shipping: @user.shipping_address ? AddressSerializer.new(@user.shipping_address).as_json : nil,
-      billing: @user.billing_address ? AddressSerializer.new(@user.billing_address).as_json : nil
-    }
-  end
-
   def session_attributes
     @user.user_sessions.recent.limit(5).map do |session|
       SessionSerializer.new(session).as_json
@@ -139,10 +127,6 @@ class UserSerializer
   class << self
     def render(user, options = {})
       new(user, options).as_json
-    end
-
-    def render_collection(users, options = {})
-      users.map { |user| new(user, options).as_json }
     end
 
   end

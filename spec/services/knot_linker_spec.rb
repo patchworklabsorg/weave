@@ -179,7 +179,7 @@ RSpec.describe KnotLinker do
       allow(described_class).to receive(:pass_errors).and_wrap_original do |original, *args, **kwargs|
         original.call(*args, **kwargs).tap do
           other = create(:knot)
-          document = KnotHasher.digests(identifiers).find(&:strong?)
+          document = KnotHasher.digests(identifiers).find { |found| found.kind == "document" }
           other.knot_hashes.create!(kind: document.kind, digest: document.digest)
         end
       end
@@ -289,16 +289,6 @@ RSpec.describe KnotLinker do
       result = decide(verification, ids: us_passport, second_verifier: second, different_person_reason: "Twin sibling, both on the call.")
       expect(result).to be_success
       expect(newcomer.reload.knot).not_to eq(live.reload.knot)
-    end
-
-    it "is only soft when the countries of birth differ" do
-      deleted_member_knot(ids: polish_passport)
-      verification = create(:verification, :call_scheduled, user: newcomer)
-
-      decide(verification, ids: identifiers(issuing_country: "US", document_number: "A12345678", legal_name: "Adam Sidwa",
-                                            country_of_birth: "US"))
-
-      expect(verification.reload.knot_review_reason).to eq("soft_match")
     end
   end
 

@@ -48,9 +48,6 @@ class Service::Key < ApplicationRecord
   validates :hash_key, presence: true
 
   # Scopes
-  scope :active, -> { where(status: "active") }
-  scope :deprecated, -> { where(status: "deprecated") }
-  scope :revoked, -> { where(status: "revoked") }
   scope :usable, -> { where(status: %w[active deprecated]) }
 
   # Callbacks

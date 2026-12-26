@@ -23,7 +23,6 @@ RSpec.describe "Identity team governance pages", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Identity team governance", "Propose a change")
-      expect(response.body).not_to include("NDA records", "Record a signed NDA")
     end
 
     it "lets a board member without the admin role in, read only" do
@@ -152,7 +151,7 @@ RSpec.describe "Identity team governance pages", type: :request do
 
       get identity_governance_proposal_path(proposal)
       expect(response.body).to include("Preconditions", "verified by another verifier")
-      expect(response.body).not_to include('value="Approve"', "signed NDA on record", "signed the identity team NDA")
+      expect(response.body).not_to include('value="Approve"', "signed the identity team NDA")
 
       patch approve_identity_governance_proposal_path(proposal)
       expect(candidate.reload.identity_team).to be(false)

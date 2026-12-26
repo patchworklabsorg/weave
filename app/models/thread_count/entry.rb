@@ -116,8 +116,6 @@ class ThreadCount::Entry < ApplicationRecord
 
   def reversed? = self.class.exists?(reverses_id: id)
 
-  def manual? = service_id.nil?
-
   private
 
   def needs_level? = %w[staff_vouch moderation_case external_signal].include?(kind)

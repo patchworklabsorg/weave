@@ -14,6 +14,7 @@ RSpec.describe "Admin session revoker", type: :request do
 
     it "shows the settings but changes nothing" do
       revoker = create(:application_revoker, application:)
+      secret = revoker.secret
 
       patch page, params: { revoker: { url: "https://evil.example.com" } }
       post test_admin_oauth_application_revoker_path(application)
@@ -22,7 +23,7 @@ RSpec.describe "Admin session revoker", type: :request do
 
       expect(revoker.reload.url).to eq(url)
       expect(RevokerCall.count).to eq(0)
-      expect(revoker.secret).to eq(ApplicationRevoker.sole.secret)
+      expect(revoker.secret).to eq(secret)
       get page
       expect(response.body).to include(url)
       expect(response.body).not_to include("Send test")

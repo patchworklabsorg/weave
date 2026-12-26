@@ -95,9 +95,6 @@ class BreakGlassRecord < ApplicationRecord
     nil
   end
 
-  # Who saw the image: the requester, who opened it in their browser.
-  def viewer = decryptions.first&.viewer
-
   # pending, ready (granted, waits for the requester to open it), opened,
   # expired (the handoff window passed) or denied.
   def status

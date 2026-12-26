@@ -24,11 +24,3 @@ Rails.application.configure do
     PaperTrail.request.whodunnit = signed_in&.id || "console #{ENV.fetch('USER', 'unknown')}"
   end
 end
-
-# Trying to update a bunch of records and need to change the edit history per record? Try this out:
-
-# PaperTrail.request(whodunnit: 'Dorian Marié') do
-#   widget.update name: 'Wibble'
-# end
-
-# See https://github.com/paper-trail-gem/paper_trail#setting-whodunnit-temporarily for more details

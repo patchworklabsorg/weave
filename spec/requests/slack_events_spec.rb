@@ -93,6 +93,7 @@ RSpec.describe "Slack events webhook", type: :request do
       post "/webhooks/slack/events", params: forged, headers: { "CONTENT_TYPE" => "application/json" }
     end
 
+    expect(response).to have_http_status(:unauthorized)
     expect(victim.reload.email).not_to eq("attacker@example.net")
     expect(User.find_for_any_email("attacker@example.net")).to be_nil
   end

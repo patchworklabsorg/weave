@@ -74,6 +74,4 @@ class ProgramParticipation < ApplicationRecord
   # The time until the record stays after a deletion at from, or nil.
   def individual_record_until(from = Time.current) = DataRetention.individual_record_until(funder_key, program:, from:)
 
-  def program_name = KnotSettings.program(program)&.name || program
-
 end

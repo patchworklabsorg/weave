@@ -175,10 +175,4 @@ class UsersController < ApplicationController
     params.require(:user).permit(:referral_source, :referral_source_detail).to_h.symbolize_keys.transform_values { |value| value.to_s.strip.presence }
   end
 
-  def user_params
-    params.require(:user).permit(:first_name, :last_name, :legal_first_name, :legal_last_name, :email, :pronouns, :password, :password_confirmation, :birthday,
-                                 shipping_address_attributes: UserAddress::PARAMS + [:id],
-                                 billing_address_attributes: UserAddress::PARAMS + [:id])
-  end
-
 end

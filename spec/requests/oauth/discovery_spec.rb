@@ -65,7 +65,6 @@ RSpec.describe "OAuth/OIDC discovery", type: :request do
     it "advertises exactly the claims in the scope registry, plus the registered ones" do
       configured = Doorkeeper::OpenidConnect.configuration.claims.to_h.keys.map(&:to_s)
 
-      expect(json["claims_supported"]).to include(*configured)
       expect(json["claims_supported"]).to match_array(%w[iss sub aud exp iat] | configured)
     end
 
