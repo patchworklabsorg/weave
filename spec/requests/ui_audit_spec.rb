@@ -121,6 +121,14 @@ RSpec.describe "UI audit fixes", type: :request do
       expect(response.body).to include("Send magic link")
       expect(response.body).not_to match(/<input[^>]*type="submit"[^>]*disabled/)
     end
+
+    it "names the password group and has a place to announce it" do
+      get login_path
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("form fieldset")["aria-label"]).to be_present
+      expect(page.at_css("form [role=status]").text.strip).to eq("")
+    end
   end
 
   describe "the static error pages" do

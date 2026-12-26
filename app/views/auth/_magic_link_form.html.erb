@@ -64,9 +64,11 @@
           <%= tag.p "We'll email you a link for a password-free sign in.", class: "field-hint", data: { login_form_target: "linkOnly" }, hidden: password_sign_in %>
         </div>
 
+        <p class="sr-only" role="status" data-login-form-target="status"></p>
+
         <%# disabled keeps a password that a password manager filled in the
             closed field out of the post. %>
-        <%= tag.fieldset class: "field-group", data: { login_form_target: "passwordOnly", controller: "fingerprint" }, hidden: !password_sign_in, disabled: !password_sign_in do %>
+        <%= tag.fieldset class: "field-group", aria: { label: "Password sign-in" }, data: { login_form_target: "passwordOnly", controller: "fingerprint" }, hidden: !password_sign_in, disabled: !password_sign_in do %>
           <%= hidden_field_tag :fingerprint, "", id: "password_fingerprint", data: { fingerprint_target: "fingerprint" } %>
           <%= hidden_field_tag :timezone, "", id: "password_timezone", data: { fingerprint_target: "timezone" } %>
           <%= f.label :password, "Password", class: "field-label" %>
