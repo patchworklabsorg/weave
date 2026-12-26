@@ -13,10 +13,20 @@ require_relative "../lib/link_token"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
+require_relative "client_ip"
+
 module Weave
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.0
+
+    # The client address comes from config/client_ip.rb. Behind Cloudflare,
+    # ActionDispatch::RemoteIp answers with the address of a Cloudflare edge.
+    config.middleware.swap ActionDispatch::RemoteIp, ClientIp
+
+    # Never read the `Forwarded` header. Rack reads it before X-Forwarded-*,
+    # and nothing in front of the app writes it, so only a client would.
+    Rack::Request.forwarded_priority = [:x_forwarded]
 
     # Solid Queue writes to its own database, so a job enqueued inside a
     # transaction on the primary database was visible to workers before that
