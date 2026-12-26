@@ -79,7 +79,7 @@ Business logic lives in service objects (`app/services/`), not controllers or mo
 Example: `SlackService` handles Slack API interactions, `SyncUserToSlackJob` orchestrates profile sync workflow.
 
 ### Model Serializers
-**Always create serializers for models exposed via API** (`app/serializers/`). Use Jbuilder for JSON API responses. Never return raw ActiveRecord objects from API endpoints.
+**Always create serializers for models exposed via API** (`app/serializers/`). Never return raw ActiveRecord objects from API endpoints.
 
 ### Public ID System
 Uses `encoded_ids` gem for Stripe-style public IDs (e.g., `user_01HQXYZ...`). All public-facing IDs use this format instead of database primary keys.
