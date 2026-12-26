@@ -23,7 +23,7 @@ services:
       DATABASE_USER: ${DATABASE_USER}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD}
       DATABASE_URL: postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@db:5432/patchwork-idp_${RAILS_ENV}
-      REDIS_URL: redis://redis:6379
+      REDIS_CACHE_URL: redis://redis:6379
     depends_on:
       - db
       - redis
