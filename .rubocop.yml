@@ -33,8 +33,6 @@ Style/RescueStandardError:
 Style/FrozenStringLiteralComment:
   Enabled: true
   EnforcedStyle: always
-  Exclude:
-    - "app/views/**/*.jbuilder"
 
 Lint/UselessAssignment:
   Enabled: false

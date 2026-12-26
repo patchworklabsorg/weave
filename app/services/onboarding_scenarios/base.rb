@@ -58,14 +58,5 @@ module OnboardingScenarios
     # onboarding.steps in the locale file (see OnboardingDialogue).
     def steps = %i[say_hello find_your_way get_help]
 
-    # Hooks. An error in one is logged and stops nothing. Two accepts at the
-    # same moment can run after_promotion twice, so make it idempotent.
-
-    # Before the first Slack message (the code of conduct).
-    def before_first_message; end
-
-    # After the person accepted the code of conduct and is a full member.
-    def after_promotion; end
-
   end
 end
