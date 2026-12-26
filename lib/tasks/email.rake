@@ -8,7 +8,6 @@ namespace :email do
     puts "Sending test email to #{recipient}..."
 
     TestMailer.test_email(recipient).deliver_now
-    puts "✅ Test email sent successfully!"
-    puts "Check your inbox at #{recipient}"
+    puts "✅ Test email delivered with #{ActionMailer::Base.delivery_method}."
   end
 end

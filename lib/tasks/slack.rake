@@ -10,6 +10,8 @@ namespace :slack do
     cleared_count = 0
     error_count = 0
 
+    abort "SLACK_USER_TOKEN is not configured" if service.send(:user_token).blank?
+
     field_id = service.send(:custom_field_id, SlackService::PWL_ID_FIELD)
     abort "Slack workspace has no \"#{SlackService::PWL_ID_FIELD}\" profile field" unless field_id
 
