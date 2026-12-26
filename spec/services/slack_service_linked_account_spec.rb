@@ -81,6 +81,14 @@ RSpec.describe SlackService do
       expect(pushed_to).to eq(["U1"])
     end
 
+    it "returns false when Slack refuses the write" do
+      user = create(:user, :verified, slack_id: "U1")
+      allow(service).to receive(:find_user_by_email).and_return("id" => "U1", "updated" => 0)
+      allow(user_client).to receive(:users_profile_set).and_raise(Slack::Web::Api::Errors::SlackError, "fatal_error")
+
+      expect(service.sync_weave_id(user)).to be(false)
+    end
+
     it "links the account found by email when the user has none" do
       user = create(:user, :verified, email: "new@example.com", slack_id: nil)
       allow(service).to receive(:find_user_by_email).with(user.email).and_return("id" => "U3", "updated" => 0)

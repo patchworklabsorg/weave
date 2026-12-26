@@ -26,6 +26,23 @@ RSpec.describe "Admin OAuth application scopes", type: :request do
   context "when signed in as a plain admin" do
     before { sign_in_via_magic_link(admin) }
 
+    it "gets profile and email filled in on the form for a new app" do
+      get new_admin_oauth_application_path
+
+      field = Nokogiri::HTML(response.body).at_css("input[name='doorkeeper_application[scopes]']")
+      expect(field["value"]).to eq("profile email")
+    end
+
+    it "keeps what they typed when a new app is refused" do
+      post admin_oauth_applications_path, params: {
+        doorkeeper_application: { name: "", redirect_uri: "https://new.example.com/cb", scopes: "", confidential: "0" }
+      }
+
+      form = Nokogiri::HTML(response.body)
+      expect(form.at_css("input[name='doorkeeper_application[scopes]']")["value"]).to be_blank
+      expect(form.at_css("input[type=checkbox][name='doorkeeper_application[confidential]']")["checked"]).to be_nil
+    end
+
     it "can allow the quilt, stash and directory scopes" do
       update_scopes("profile quilt stash directory")
 

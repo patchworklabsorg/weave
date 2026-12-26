@@ -23,7 +23,7 @@
     </div>
     <div class="card stat">
       <span class="stat-label">Unique locations</span>
-      <span class="stat-value"><%= session_map_data.size %></span>
+      <span class="stat-value"><%= session_map_data.pluck(:latitude, :longitude).uniq.size %></span>
     </div>
   </div>
 

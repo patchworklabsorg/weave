@@ -2,7 +2,7 @@
 
 OkComputer::Registry.register "database", OkComputer::ActiveRecordCheck.new
 OkComputer::Registry.register "migrations", OkComputer::ActiveRecordMigrationsCheck.new
-OkComputer::Registry.register "cache", OkComputer::CacheCheckSolidCache.new
+OkComputer::Registry.register "cache", OkComputer::GenericCacheCheck.new
 OkComputer::Registry.register "ruby_version", OkComputer::RubyVersionCheck.new
 
 # Only require authentication if credentials are available (not during asset precompilation)

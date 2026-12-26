@@ -2,7 +2,7 @@
 
 # app/controllers/users_controller.rb
 class UsersController < ApplicationController
-  skip_before_action :authenticate_user!, only: [:new, :create, :username_conflict]
+  skip_before_action :authenticate_user!, only: [:new, :create]
 
   before_action :set_scenario, only: [:new, :create]
 
@@ -41,17 +41,8 @@ class UsersController < ApplicationController
         redirect_to login_path, alert: "Account created, but we could not send a sign-in link. Enter your email below to get one."
       end
     else
-      # Check if this is a username conflict error
-      if @user.errors[:base]&.any? { |message| message.include?("snafu") }
-        redirect_to username_conflict_path
-      else
-        render :new, status: :unprocessable_content
-      end
+      render :new, status: :unprocessable_content
     end
-  end
-
-  def username_conflict
-    render "errors/username_conflict", layout: false
   end
 
   def show

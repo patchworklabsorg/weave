@@ -31,7 +31,7 @@ class Admin::OauthApplicationsController < Admin::BaseController
   end
 
   def new
-    @application = Doorkeeper::Application.new
+    @application = Doorkeeper::Application.new(scopes: "profile email")
     @application.build_saml_service_provider if saml_requested?
   end
 

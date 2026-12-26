@@ -36,7 +36,7 @@ module DemographicsVault
         cipher.key = data_key
         cipher.iv = iv
         cipher.auth_data = aad
-        ciphertext = cipher.update(json.ljust(size)) + cipher.final
+        ciphertext = cipher.update(json + (" " * (size - json.bytesize))) + cipher.final
 
         {
           "v"   => VERSION,

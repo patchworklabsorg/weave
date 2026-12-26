@@ -613,7 +613,6 @@ class SlackService
     end
 
     update_slack_profile_field(user.slack_id, user.p_id)
-    true
   end
 
   # Links the user to slack_user. A new account (one that takes the place of a
@@ -865,19 +864,20 @@ class SlackService
   end
 
   # Update Slack custom profile field with PWL ID
-  # Uses user token (requires users.profile:write scope)
+  # Uses user token (requires users.profile:write scope). Returns true when
+  # the ID was sent.
   def update_slack_profile_field(slack_user_id, p_id)
-    return unless slack_user_id.present? && p_id.present?
+    return false unless slack_user_id.present? && p_id.present?
 
     unless @user_client
       Rails.logger.warn "Slack user token not configured, cannot update profile fields"
-      return
+      return false
     end
 
     field_id = custom_field_id(PWL_ID_FIELD)
     unless field_id
       Rails.logger.warn "Slack workspace has no \"#{PWL_ID_FIELD}\" profile field, cannot sync PWL ID"
-      return
+      return false
     end
 
     @user_client.users_profile_set(
@@ -886,8 +886,10 @@ class SlackService
     )
 
     Rails.logger.info "Updated Slack profile field for user #{slack_user_id} with PWL ID #{p_id}"
+    true
   rescue Slack::Web::Api::Errors::SlackError => e
     Rails.logger.error "Error updating Slack profile field for #{slack_user_id}: #{e.message}"
+    false
   end
 
   # Label -> field ID for this workspace's custom profile fields, from

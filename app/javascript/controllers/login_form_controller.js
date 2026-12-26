@@ -5,7 +5,6 @@ export default class extends Controller {
 
   connect() {
     this.emailCheckTimeout = null
-    this.lastCheckedEmail = ""
     this.passwordLoginEnabled = false
 
     this.hideLoadingIndicator()
@@ -38,10 +37,6 @@ export default class extends Controller {
       return
     }
 
-    if (email === this.lastCheckedEmail) {
-      return
-    }
-
     // Show loading indicator
     this.showLoadingIndicator()
 
@@ -51,8 +46,6 @@ export default class extends Controller {
   }
 
   async checkPasswordLoginEnabled(email) {
-    this.lastCheckedEmail = email
-
     try {
       const response = await fetch('/auth/check_password_login', {
         method: 'POST',

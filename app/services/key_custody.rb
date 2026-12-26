@@ -49,6 +49,22 @@ module KeyCustody
     # waiting for its rotation.
     def current_key_set = KeyCustodyKeySet.current.order(:id).last
 
+    # The current key set, with a shared row lock. A rotation takes an
+    # exclusive lock on the old set while it re-wraps, so nothing is sealed to
+    # the old set after the re-wrap has read the list. When a rotation ended
+    # during the wait, the second try reads the new set. uncached: in a
+    # request, the query cache would give the old set again.
+    def lock_current_key_set!
+      2.times do
+        key_set = KeyCustodyKeySet.uncached { current_key_set }
+        raise NotSetUp, "Key custody is not set up: run the key ceremony first." if key_set.nil?
+
+        key_set = KeyCustodyKeySet.lock("FOR SHARE").find(key_set.id)
+        return key_set if key_set.current?
+      end
+      raise NotSetUp, "The key set changed during the seal. Try again."
+    end
+
     def pending_key_set = KeyCustodyKeySet.pending.order(:id).last
 
     def set_up? = current_key_set.present?

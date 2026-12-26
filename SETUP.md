@@ -119,7 +119,7 @@ DATABASE_PASSWORD=your_postgres_password
 HASH_KEY=your_hash_key_for_encryption
 
 # External Services (if applicable)
-REDIS_URL=redis://localhost:6379
+REDIS_CACHE_URL=redis://localhost:6379
 DATABASE_URL=postgres://user:password@localhost/patchwork-idp_development
 ```
 
@@ -206,7 +206,7 @@ When running locally:
 
 4. **Redis Connection Issues**
    - Ensure Redis is running on port 6379
-   - Check REDIS_URL environment variable
+   - Check REDIS_CACHE_URL environment variable
 
 ### Getting Help
 

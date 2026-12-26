@@ -26,11 +26,7 @@ module ResidencyDocumentVault
       return false unless check.document.attached? && check.document_purged_at.nil?
       return false if check.sealed_document.present?
 
-      key_set = KeyCustody.current_key_set
-      raise KeyCustody::NotSetUp, "Key custody is not set up: run the key ceremony first." if key_set.nil?
-
-      key_set = KeyCustodyKeySet.lock("FOR SHARE").find(key_set.id)
-      raise KeyCustody::NotSetUp, "The key set changed during the seal. Try again." unless key_set.current?
+      key_set = KeyCustody.lock_current_key_set!
 
       attachment = check.document
       plaintext = attachment.download
