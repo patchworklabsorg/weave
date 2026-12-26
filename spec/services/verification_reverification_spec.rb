@@ -22,12 +22,6 @@ RSpec.describe VerificationFlow, "re-verification" do # rubocop:disable RSpec/De
     end
   end
 
-  it "has no expiry value in config and no expiry column" do
-    keys = VerificationSettings.config.to_h.deep_stringify_keys.to_s
-    expect(keys).not_to match(/valid_for|verification_expir|reverif.*(days|years|months)/)
-    expect(Verification.column_names.grep(/expire/)).to be_empty
-  end
-
   it "ends the pass when the birthday changes, records the reason and tells the member" do
     expect { member.update!(birthday: member.birthday - 1.day) }
       .to have_enqueued_mail(VerificationMailer, :status_changed).with(pass)

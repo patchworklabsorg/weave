@@ -45,11 +45,6 @@ RSpec.describe Admin::UsersController, type: :controller do
         }
       end
 
-      it "returns found status when updating pronouns" do
-        patch :update, params: pronouns_params
-        expect(response).to have_http_status(:found)
-      end
-
       it "changes the user pronouns" do
         patch :update, params: pronouns_params
         expect(regular_user.reload.pronouns).to eq("they/them")

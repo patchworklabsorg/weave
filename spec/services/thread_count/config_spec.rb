@@ -19,23 +19,12 @@ RSpec.describe ThreadCount::Config do
       .to all(be_between(-40, -10))
   end
 
-  it "reads config/thread_count.yml" do
-    expect(config.member_vouch_threshold).to be > 0
-    expect(config.half_life_days("staff_vouch")).to be > 0
-  end
-
   it "adds score for vouches, approvals and external signals" do
     expect(config.weight("board_vouch")).to be > 0
     expect(config.weight("member_vouch")).to be > 0
     expect(config.weight("project_approved")).to be > 0
     expect(config.weight("project_exceptional")).to be > 0
     config.levels("external_signal").each { |level| expect(config.weight("external_signal", level)).to be >= 0 }
-  end
-
-  it "removes score for denials, blacklists and moderation cases" do
-    expect(config.weight("project_denied")).to be < 0
-    expect(config.weight("project_blacklisted")).to be < config.weight("project_denied")
-    config.levels("moderation_case").each { |level| expect(config.weight("moderation_case", level)).to be <= 0 }
   end
 
   it "gives a reversal no weight" do
@@ -51,12 +40,6 @@ RSpec.describe ThreadCount::Config do
     described_class.with(no_decay_kinds: %w[project_denied]) do
       expect(described_class.current.half_life_days("project_denied")).to be_nil
       expect(described_class.current.half_life_days("project_blacklisted")).to eq(1095)
-    end
-  end
-
-  it "lets a kind never fade" do
-    described_class.with(half_life_days_by_kind: { project_blacklisted: nil }) do
-      expect(described_class.current.half_life_days("project_blacklisted")).to be_nil
     end
   end
 

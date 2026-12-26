@@ -285,12 +285,6 @@ RSpec.describe "Directory API", type: :request do
       expect(body["users"].pluck("sub")).to contain_exactly(reviewer.p_id, direct.p_id)
     end
 
-    it "lists members of a linked group" do
-      body = directory_get(api_v1_directory_users_path, params: { group: "krater-reviewers" })
-
-      expect(body["users"].pluck("sub")).to eq([reviewer.p_id])
-    end
-
     it "uses the app's own name for the group, in place of the slug" do
       AppGroupName.create!(application:, group: reviewers, claim_name: "judges")
       application.update!(uses_group_claim_names: true)

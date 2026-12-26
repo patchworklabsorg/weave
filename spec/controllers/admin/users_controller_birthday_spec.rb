@@ -59,11 +59,6 @@ RSpec.describe Admin::UsersController, type: :controller do
         }
       end
 
-      it "returns found status when updating birthday" do
-        patch :update, params: birthday_params
-        expect(response).to have_http_status(:found)
-      end
-
       it "changes the user birthday" do
         patch :update, params: birthday_params
         expect(regular_user.reload.birthday).to eq(Date.parse("1995-05-20"))

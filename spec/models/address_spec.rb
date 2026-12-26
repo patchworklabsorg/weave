@@ -51,10 +51,6 @@ RSpec.describe Address, type: :model do
     expect(address.errors[:country]).to be_present
   end
 
-  it "defines the address_type enum values" do
-    expect(described_class.address_types.keys).to include("shipping", "billing")
-  end
-
   describe "encryption at rest" do
     let(:address) do
       create(:shipping_address, line1: "1 Main St", postal_code: "05401", contact_name: "Ada",

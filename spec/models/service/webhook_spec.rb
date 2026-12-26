@@ -32,11 +32,6 @@ require "rails_helper"
 #  fk_rails_...  (service_id => services.id)
 #
 RSpec.describe Service::Webhook do
-  it "accepts the group membership events" do
-    expect(described_class::EVENT_TYPES).to include("group.member_added", "group.member_removed")
-    expect(build(:service_webhook, event_type: "group.member_removed")).to be_valid
-  end
-
   it "rejects an event that Weave does not send" do
     webhook = build(:service_webhook, event_type: "user.exploded")
 

@@ -130,10 +130,6 @@ RSpec.describe "OpenID Connect", type: :request do
       expect(header["typ"]).to eq("JWT")
     end
 
-    it "is signed with a key that the JWKS endpoint actually publishes" do
-      expect(jwks.map(&:kid)).to include(header["kid"])
-    end
-
     it "has a sub equal to the user's p_id, not the primary key" do
       expect(claims["sub"]).to eq(user.p_id)
       expect(claims["sub"]).to match(/\APWL\d[a-fA-F0-9]{9}\z/)

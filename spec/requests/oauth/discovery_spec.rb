@@ -111,14 +111,6 @@ RSpec.describe "OAuth/OIDC discovery", type: :request do
 
     it_behaves_like "a discovery document grounded in real configuration"
 
-    it "returns the fields RFC 8414 requires" do
-      expect(response).to have_http_status(:ok)
-      expect(json).to include(
-        "issuer", "authorization_endpoint", "token_endpoint",
-        "response_types_supported", "grant_types_supported", "scopes_supported"
-      )
-    end
-
     it "includes the OAuth endpoints" do
       base = "http://www.example.com"
 

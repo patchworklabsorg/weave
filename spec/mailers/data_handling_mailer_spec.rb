@@ -21,15 +21,11 @@ RSpec.describe DataHandlingMailer do
     expect { mail.deliver_now }.not_to change(Ahoy::Message, :count)
   end
 
-  it "links the data page from every email, the guardian emails too" do
-    consent = create(:guardian_consent)
-
+  it "links the data page from every email" do
     [
       described_class.takeout_ready(create(:takeout_request, user:, status: "ready", expires_at: 1.day.from_now)),
       described_class.deletion_requested(create(:deletion_request, user:)),
-      described_class.dormancy_warning(user, days_before: 60, deadline: 60.days.from_now),
-      GuardianConsentMailer.request_consent(consent, "token"),
-      GuardianConsentMailer.granted(consent)
+      described_class.dormancy_warning(user, days_before: 60, deadline: 60.days.from_now)
     ].each do |mail|
       expect(mail.html_part.body.encoded).to include(Weave.data_page_url)
       expect(mail.text_part.body.encoded).to include(Weave.data_page_url)

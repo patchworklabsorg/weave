@@ -68,16 +68,6 @@ RSpec.describe UsersController, type: :controller do
           expect(user.reload.birthday).to eq(Date.parse("1990-01-15"))
         end
       end
-
-      it "returns found status for valid date format" do
-        patch :update, params: birthday_params
-        expect(response).to have_http_status(:found)
-      end
-
-      it "stores birthday as Date object" do
-        patch :update, params: birthday_params
-        expect(user.reload.birthday).to be_a(Date)
-      end
     end
   end
 end

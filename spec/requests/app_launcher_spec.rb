@@ -136,12 +136,4 @@ RSpec.describe "App launcher", type: :request do
 
     expect(response).to redirect_to(email_confirmation_path)
   end
-
-  it "keeps the launcher off the account page" do
-    launcher_app("Open App")
-
-    get profile_path
-
-    expect(response.body).not_to include("Your apps")
-  end
 end

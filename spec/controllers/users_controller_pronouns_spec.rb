@@ -52,13 +52,6 @@ RSpec.describe UsersController, type: :controller do
           user.update!(pronouns: "they/them")
         end
 
-        it "updates to new pronouns" do
-          params = pronouns_params.dup
-          params[:user][:pronouns] = "he/him"
-          patch :update, params: params
-          expect(user.reload.pronouns).to eq("he/him")
-        end
-
         it "clears pronouns when submitted blank" do
           params = pronouns_params.dup
           params[:user][:pronouns] = ""

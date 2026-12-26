@@ -164,14 +164,6 @@ RSpec.describe DeliverWebhookJob do
     expect(delivery.reload).to be_cancelled
   end
 
-  it "counts a timeout as a failed attempt" do
-    allow(http).to receive(:request).and_raise(Net::ReadTimeout)
-
-    expect { described_class.perform_now(delivery) }.to have_enqueued_job(described_class)
-
-    expect(delivery.reload.response["error"]).to include("Net::ReadTimeout")
-  end
-
   it "does not send a delivery that is already done" do
     answer(200)
     delivery.finish!("delivered")

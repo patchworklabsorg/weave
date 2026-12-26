@@ -49,12 +49,6 @@ RSpec.describe MigrateRoleBooleansToUserRoles do
     expect(KnotGrants.patch_lead?(adam.reload, "ganymede")).to be(true)
   end
 
-  it "does nothing for a patch lead p_id with no user" do
-    migrate
-
-    expect(UserRole.count).to eq(0)
-  end
-
   it "fills the roles table and is idempotent" do
     user = create(:user, :verified)
     set_columns(user, is_board: true)

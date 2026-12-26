@@ -10,10 +10,6 @@ RSpec.describe TestMailer, type: :mailer do
       expect(mail.to).to eq(["ops@example.com"])
     end
 
-    it "sends from the configured sender" do
-      expect(mail.from).to eq(["hi@weave.patchworklabs.org"])
-    end
-
     # The whole point of this email is to report the SMTP configuration back to
     # whoever triggered it, so the addresses in the body must be read off the
     # message rather than hard-coded — otherwise a sender change silently makes

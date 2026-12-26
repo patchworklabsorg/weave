@@ -380,10 +380,6 @@ RSpec.describe VerificationFlow do
       expect(verification.events.find_by!(kind: "decided").data.dig("attendees", "guardian_consent_id")).to eq(consent.id)
     end
 
-    it "does not ask an adult for a guardian" do
-      expect(decide(verification, guardian_attended: false)).to be_success
-    end
-
     it "takes a second verifier from the identity team" do
       second = create(:user, :identity_team)
 

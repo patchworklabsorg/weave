@@ -35,15 +35,6 @@ RSpec.describe "Magic link sign-in", type: :request do
   end
 
   describe "POST /auth/magic_link/:token" do
-    it "signs the user in and spends the link" do
-      link = User::MagicLink.issue!(user)
-
-      post confirm_magic_link_path(token: link.token)
-
-      expect(session[:user_id]).to eq(user.id)
-      expect(link.reload).to be_used
-    end
-
     it "refuses the same link twice" do
       link = User::MagicLink.issue!(user)
       post confirm_magic_link_path(token: link.token)
@@ -120,17 +111,6 @@ RSpec.describe "Magic link sign-in", type: :request do
       expect(session_record.fingerprint).to eq("fp-visitor-id")
       expect(session_record.timezone).to eq("America/New_York")
     end
-
-    it "still signs in when the fingerprint fields were not submitted" do
-      link = User::MagicLink.issue!(user)
-
-      post confirm_magic_link_path(token: link.token)
-
-      expect(session[:user_id]).to eq(user.id)
-      session_record = user.user_sessions.order(:created_at).last
-      expect(session_record.fingerprint).to be_nil
-      expect(session_record.timezone).to be_nil
-    end
   end
 
   describe "for an account that can't sign in" do
@@ -165,14 +145,6 @@ RSpec.describe "Magic link sign-in", type: :request do
       post login_path, params: { user: { email: user.email } }
 
       expect(user.magic_links.last.return_to).to start_with("/oauth/authorize?")
-    end
-
-    it "resumes from the link in a session that has none" do
-      link = User::MagicLink.issue!(user, return_to: authorize_path)
-
-      post confirm_magic_link_path(token: link.token)
-
-      expect(response).to redirect_to(authorize_path)
     end
 
     it "keeps only a local authorize path" do

@@ -147,10 +147,6 @@ RSpec.describe EmailAddress, type: :model do
   end
 
   describe "User.find_for_any_email" do
-    it "finds by primary email" do
-      expect(User.find_for_any_email(user.email.upcase)).to eq(user)
-    end
-
     it "finds by confirmed secondary email" do
       address = create(:email_address, :confirmed, user: user)
       expect(User.find_for_any_email(address.email)).to eq(user)

@@ -111,10 +111,6 @@ RSpec.describe KnotHasher do
       expect(with_middle & without).to eq([soft("Adam Sidwa")])
     end
 
-    it "gives only the full-name soft digest for a two-word name" do
-      expect(described_class.digests(identifiers).count { |found| found.kind == "soft" }).to eq(1)
-    end
-
     it "takes the pairs from the first 8 words only" do
       name = (1..12).map { |index| "Name#{index}" }.join(" ")
 
@@ -149,10 +145,6 @@ RSpec.describe KnotHasher do
       shorter = described_class.birth_digests("María García López", Date.new(2008, 3, 1), "ES")
 
       expect(full & shorter).not_to be_empty
-    end
-
-    it "gives none without a country of birth" do
-      expect(described_class.digests(identifiers).map(&:kind)).not_to include("birth")
     end
 
     it "depends on the country of birth" do

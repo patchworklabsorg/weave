@@ -139,7 +139,6 @@ RSpec.describe "Required two-factor sign-in", type: :request do
       expect(link["data-turbo"]).to eq("false")
       get link["href"]
       expect(response.headers["Content-Security-Policy"]).to include("form-action 'self' https://client.example.com")
-      expect(response.headers["Content-Security-Policy"]).to include("form-action 'self' https://client.example.com")
     end
   end
 
