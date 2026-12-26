@@ -219,6 +219,14 @@ class Rack::Attack
 
   ### Custom Response ###
 
+  # A browser that posts a form gets a page. Its text also reads well without
+  # the time to wait, which the responder puts in the place of "a few minutes".
+  THROTTLED_PAGE = Rails.public_path.join("429.html").read.freeze
+
+  def self.wants_page?(req)
+    req.get_header("HTTP_ACCEPT").to_s.include?("text/html") && !req.path.start_with?("/api/")
+  end
+
   # Customize the response for throttled requests
   self.throttled_responder = lambda do |request|
     match_data = request.env["rack.attack.match_data"]
@@ -230,6 +238,12 @@ class Rack::Attack
       "RateLimit-Remaining" => "0",
       "RateLimit-Reset"     => (now + (match_data[:period] - (now % match_data[:period]))).to_s
     }
+
+    if wants_page?(request)
+      minutes = ((match_data[:period] - (now % match_data[:period])) / 60.0).ceil
+      page = THROTTLED_PAGE.sub("a few minutes", minutes == 1 ? "1 minute" : "#{minutes} minutes")
+      next [429, headers.merge("Content-Type" => "text/html; charset=utf-8"), [page]]
+    end
 
     body = {
       error: "Rate limit exceeded. Please try again later.",

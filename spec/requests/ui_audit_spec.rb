@@ -125,7 +125,7 @@ RSpec.describe "UI audit fixes", type: :request do
 
   describe "the static error pages" do
     it "carry the dark theme tokens" do
-      %w[400 404 422 500 503 406-unsupported-browser].each do |code|
+      %w[400 404 422 429 500 503 406-unsupported-browser].each do |code|
         html = Rails.root.join("public/#{code}.html").read
         expect(html).to include("@media (prefers-color-scheme: dark)"), "#{code}.html has no dark tokens"
         expect(html).to include("--on-grape"), "#{code}.html button text is not tokenized"
