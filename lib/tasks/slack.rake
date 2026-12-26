@@ -48,6 +48,7 @@ namespace :slack do
   task sync_to_idp: :environment do
     puts "🔄 Syncing Slack → IDP..."
     service = SlackService.new
+    abort "Slack is not configured: set the bot token and the team ID." unless service.configured?
     result = service.sync_slack_users_to_idp
     puts "✅ Synced #{result[:synced]} users, skipped #{result[:skipped]}"
   end
@@ -56,6 +57,7 @@ namespace :slack do
   task sync_to_slack: :environment do
     puts "🔄 Syncing IDP → Slack (PWL IDs)..."
     service = SlackService.new
+    abort "Slack is not configured: set the bot token and the team ID." unless service.configured?
     result = service.sync_idp_users_to_slack
     puts "✅ Synced #{result[:synced]} PWL IDs, skipped #{result[:skipped]}"
   end
