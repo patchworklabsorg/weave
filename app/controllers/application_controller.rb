@@ -35,11 +35,6 @@ class ApplicationController < ActionController::Base
     raise ActionController::RoutingError, "Not Found"
   end
 
-  def confetti!(emojis: nil)
-    flash[:confetti] = true
-    flash[:confetti_emojis] = emojis.join(",") if emojis
-  end
-
   private
 
   def user_not_authorized
@@ -205,15 +200,6 @@ class ApplicationController < ActionController::Base
 
   def sign_out
     current_user_session&.update(signed_out_at: Time.current, expiration_at: Time.current)
-    reset_session
-  end
-
-  def sign_out_of_all_sessions
-    return unless current_user
-
-    current_user.user_sessions.not_expired.each do |session|
-      session.update!(signed_out_at: Time.current, expiration_at: Time.current)
-    end
     reset_session
   end
 
