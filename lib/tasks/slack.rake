@@ -16,22 +16,17 @@ namespace :slack do
     User.where.not(slack_id: nil).find_each do |user|
       begin
         # Set the PWL ID field to empty string
-        if service.send(:user_token).present?
-          client = Slack::Web::Client.new(token: service.send(:user_token))
-          client.users_profile_set(
-            user: user.slack_id,
-            profile: {
-              fields: {
-                field_id => { value: "" }
-              }
-            }.to_json
-          )
-          cleared_count += 1
-          puts "  ✅ Cleared PWL ID for #{user.email}"
-        else
-          puts "  ⚠️  User token not configured, skipping"
-          break
-        end
+        client = Slack::Web::Client.new(token: service.send(:user_token))
+        client.users_profile_set(
+          user: user.slack_id,
+          profile: {
+            fields: {
+              field_id => { value: "" }
+            }
+          }.to_json
+        )
+        cleared_count += 1
+        puts "  ✅ Cleared PWL ID for #{user.email}"
       rescue => e
         error_count += 1
         puts "  ❌ Error for #{user.email}: #{e.message}"
