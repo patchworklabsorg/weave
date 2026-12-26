@@ -326,7 +326,10 @@ class User < ApplicationRecord
   has_many :created_service_webhooks, class_name: "Service::Webhook",
                                       foreign_key: :created_by_id, dependent: :nullify, inverse_of: :created_by
 
-  accepts_nested_attributes_for :shipping_address, :billing_address, allow_destroy: true
+  # update_only: without an id, Rails would replace the saved address. That
+  # deletes it before the new one is checked, and hides a move from
+  # UserAddress#moved_for_residency?.
+  accepts_nested_attributes_for :shipping_address, :billing_address, allow_destroy: true, update_only: true
 
   before_save :set_address_types
   after_create :send_confirmation_email

@@ -62,11 +62,15 @@ class Address < ApplicationRecord
   validates :city, presence: true
   validates :state, presence: true
   validates :postal_code, presence: true, unless: :allow_partial_address
-  validates :country, presence: true
+  # The reader answers nil for a code that is not in ISO 3166.
+  validates :country, presence: { message: "must be a two-letter code, such as US" }
 
   # Contact field validations
-  validates :contact_name, presence: true, if: -> { contact_email.present? || contact_phone_number.present? }
-  validates_email_format_of :contact_email, allow_nil: true
+  # The profile form asks for a first and last name, and not for contact_name.
+  validates :contact_first_name, presence: true, if: lambda {
+    (contact_email.present? || contact_phone_number.present?) && contact_name.blank? && contact_last_name.blank?
+  }
+  validates_email_format_of :contact_email, allow_blank: true
   validate :validate_phone_number, if: -> { contact_phone_number.present? }
 
   validates :supports_weekend_deliveries, :residential, inclusion: [true, false]
@@ -75,6 +79,9 @@ class Address < ApplicationRecord
     scope: [:addressable_type, :addressable_id, :type],
     message: "already exists for this addressable entity"
   }
+
+  # Residency checks compare the stored code with "US".
+  normalizes :country, with: ->(code) { code.strip.upcase }
 
   # Phone number parsing callback
   before_save :parse_phone_number
