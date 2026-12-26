@@ -269,13 +269,10 @@ pw-command-bar {
  * a seam line on the leading edge, and the app's name at the end of the row.
  */
 
-/* A row that leaves this app carries a thread of the app it opens, down its
- * leading edge. Dashed, because in this house a dashed line is a seam, and
- * crossing from one app to another is the seam. */
 /* A row that leaves this app carries a short dashed thread down its leading
- * edge, in the colour of the app it opens. A left border would follow the
- * row's rounded corners and read as a broken arc, so the thread is drawn as
- * its own straight line inside the row. */
+ * edge, in the colour of the app it opens: a dashed line is a seam. A left
+ * border would follow the row's rounded corners and read as a broken arc, so
+ * the thread is drawn as its own straight line inside the row. */
 .cmdk-item--peer {
   position: relative;
 }
@@ -328,10 +325,6 @@ pw-command-bar {
   color: var(--color-ink-faint);
 }
 
-.cmdk-note--searching {
-  color: var(--color-ink-faint);
-}
-
 .cmdk-empty {
   padding: 2rem 1rem;
   text-align: center;
@@ -373,7 +366,6 @@ pw-command-bar {
 }
 
 .cmdk-trigger:hover {
-  border-color: var(--color-seam);
   color: var(--color-ink-soft);
 }
 
