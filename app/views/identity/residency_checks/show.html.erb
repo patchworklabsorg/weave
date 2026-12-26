@@ -95,7 +95,11 @@
           <% else %>
             <%= dl_row "Lives in the US", "no" %>
           <% end %>
-          <%= dl_row "Decided by" do %><%= @check.decided_by&.full_name || "the member's own statement" %>, <%= time_label(@check.decided_at || @check.pre_reviewed_at, :datetime) %><% end %>
+          <% if @check.needs_resubmission? %>
+            <%= dl_row "Pre-reviewed by" do %><%= (@check.pre_reviewer || @check.verification&.pre_reviewer)&.full_name || "unknown" %>, <%= time_label(@check.pre_reviewed_at, :datetime) %><% end %>
+          <% else %>
+            <%= dl_row "Decided by" do %><%= @check.decided_by&.full_name || (@check.evidence_type == ResidencyCheck::MEMBER_STATEMENT ? "the member's own statement" : "a deleted account") %>, <%= time_label(@check.decided_at, :datetime) %><% end %>
+          <% end %>
           <%= dl_row "Document" do %><% if @check.document_purged_at %>deleted <%= time_label(@check.document_purged_at, :datetime) %><% else %><%= @check.document_sealed? ? "sealed" : "none" %><% end %><% end %>
         </dl>
       </div>

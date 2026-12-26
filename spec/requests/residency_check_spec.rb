@@ -111,6 +111,16 @@ RSpec.describe "US residency check", type: :request do
       expect(options).to eq([["", "Choose"], ["yes", "Yes"], ["no", "No"]])
     end
 
+    it "names the pre-reviewer of a check that was sent back, not the member" do
+      ResidencyFlow.start_pre_review(check, by: verifier)
+      ResidencyFlow.reject_document(check.reload, by: verifier, note: "The page is cut off.")
+
+      get identity_residency_check_path(check)
+
+      expect(response.body).to include("Pre-reviewed by", verifier.full_name)
+      expect(response.body).not_to include("the member's own statement", "the member&#39;s own statement")
+    end
+
     it "lists the check, takes it, and records a yes" do
       get identity_residency_checks_path
       expect(response.body).to include(check.public_id)
