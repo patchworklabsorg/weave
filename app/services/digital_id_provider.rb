@@ -65,8 +65,6 @@ module DigitalIdProvider
 
     def to_s = inspect
 
-    def us_driving_licence? = document_type == "driving_licence" && issuing_country == "US"
-
     # A US document that its state numbers: the Knot needs the state.
     def state_scoped? = issuing_country == "US" && VerificationIdentifiers::STATE_SCOPED_DOCUMENT_TYPES.include?(document_type)
 
