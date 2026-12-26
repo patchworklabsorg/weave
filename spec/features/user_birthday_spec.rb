@@ -52,17 +52,7 @@ RSpec.feature "User birthday management", type: :feature do
     visit edit_profile_path
     expect(page).to have_current_path(edit_profile_path)
     expect(page).to have_no_field("Birthday")
-  end
-
-  scenario "User sees birthday value when set" do
-    user.update!(birthday: Date.parse("1990-01-15"))
-    visit edit_profile_path
     expect(page).to have_text("Jan 15, 1990")
-  end
-
-  scenario "User sees birthday cannot be changed message" do
-    user.update!(birthday: Date.parse("1990-01-15"))
-    visit edit_profile_path
     expect(page).to have_text("Birthday cannot be changed")
   end
 end

@@ -96,8 +96,6 @@ RSpec.describe "OAuth/OIDC discovery", type: :request do
   describe "GET /oauth/.well-known/openid-configuration (legacy alias)" do
     before { get "/oauth/.well-known/openid-configuration" }
 
-    it_behaves_like "a discovery document grounded in real configuration"
-
     it "serves the identical document as the canonical location" do
       legacy = response.parsed_body
       get "/.well-known/openid-configuration"

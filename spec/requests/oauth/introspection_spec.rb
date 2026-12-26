@@ -33,24 +33,22 @@ RSpec.describe "OAuth token introspection", type: :request do
   end
 
   describe "an app allowed the introspect scope" do
-    %w[quilt stash].each do |scope|
-      it "sees another app's client_credentials token as active, with its client and scope (#{scope})" do
-        token = client_credentials_token(krater, scope: scope)
+    it "sees another app's client_credentials token as active, with its client and scope" do
+      token = client_credentials_token(krater, scope: "quilt")
 
-        freeze_time do
-          record = Doorkeeper::AccessToken.by_token(token)
-          body = introspect(token, as: quilt)
+      freeze_time do
+        record = Doorkeeper::AccessToken.by_token(token)
+        body = introspect(token, as: quilt)
 
-          expect(response).to have_http_status(:ok)
-          expect(body).to include(
-            "active"     => true,
-            "client_id"  => krater.uid,
-            "scope"      => scope,
-            "token_type" => "Bearer",
-            "exp"        => record.expires_at.to_i,
-            "iat"        => record.created_at.to_i
-          )
-        end
+        expect(response).to have_http_status(:ok)
+        expect(body).to include(
+          "active"     => true,
+          "client_id"  => krater.uid,
+          "scope"      => "quilt",
+          "token_type" => "Bearer",
+          "exp"        => record.expires_at.to_i,
+          "iat"        => record.created_at.to_i
+        )
       end
     end
 

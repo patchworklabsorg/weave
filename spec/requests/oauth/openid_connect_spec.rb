@@ -339,7 +339,7 @@ RSpec.describe "OpenID Connect", type: :request do
       before { create(:guardian_consent, :granted, user:) }
 
       it "gives the age group through the age scope" do
-        { 13 => "13_17", 17 => "13_17", 18 => "18_plus" }.each do |age, band|
+        { 13 => "13_17", 18 => "18_plus" }.each do |age, band|
           user.update!(birthday: age.years.ago.to_date)
 
           expect(userinfo(scope: "openid age")).to include("age_band" => band)

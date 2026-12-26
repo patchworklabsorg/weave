@@ -69,19 +69,12 @@ RSpec.describe Admin::UsersController, type: :controller do
         expect(response).to redirect_to(admin_user_path(regular_user))
       end
 
-      it "returns found status when clearing birthday" do
-        clear_birthday_params = birthday_params.dup
-        clear_birthday_params[:user][:birthday] = ""
-
-        patch :update, params: clear_birthday_params
-        expect(response).to have_http_status(:found)
-      end
-
       it "clears the user birthday" do
         clear_birthday_params = birthday_params.dup
         clear_birthday_params[:user][:birthday] = ""
 
         patch :update, params: clear_birthday_params
+        expect(response).to have_http_status(:found)
         expect(regular_user.reload.birthday).to be_nil
       end
 
@@ -98,17 +91,11 @@ RSpec.describe Admin::UsersController, type: :controller do
 
         before { SensitiveDataAccess.create!(user: user_without_birthday, admin: admin_user, reason: "Correct the birthday") }
 
-        it "returns found status" do
-          birthday_params[:id] = user_without_birthday.to_param
-          birthday_params[:user][:email] = user_without_birthday.email
-          patch :update, params: birthday_params
-          expect(response).to have_http_status(:found)
-        end
-
         it "sets the birthday" do
           birthday_params[:id] = user_without_birthday.to_param
           birthday_params[:user][:email] = user_without_birthday.email
           patch :update, params: birthday_params
+          expect(response).to have_http_status(:found)
           expect(user_without_birthday.reload.birthday).to eq(Date.parse("1995-05-20"))
         end
       end

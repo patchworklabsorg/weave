@@ -284,14 +284,6 @@ RSpec.describe "Key custody pages", type: :request do
       expect { patch discard_identity_key_set_path(key_set), params: { reason: "Wrong holders in the room" } }
         .to have_enqueued_mail(KeyCustodyMailer, :event).with(anything, board)
       expect(KeyCustodyEvent.find_by!(kind: "key_set_discarded").data).to include("reason" => "Wrong holders in the room")
-    end
-
-    it "discards a pending set through the form" do
-      key_set = run_ceremony(operator: holders.first, keys:).key_set
-      sign_in_via_magic_link(holders.first)
-
-      patch discard_identity_key_set_path(key_set), params: { reason: "Wrong holders in the room" }
-
       expect(key_set.reload).to be_retired
     end
   end

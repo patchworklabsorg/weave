@@ -58,10 +58,6 @@ RSpec.feature "Admin birthday management", type: :feature do
   scenario "Admin sees birthday banner message" do
     visit admin_user_path(user_with_birthday)
     expect(page).to have_text("Happy Birthday!")
-  end
-
-  scenario "Admin sees personalized birthday message" do
-    visit admin_user_path(user_with_birthday)
     expect(page).to have_text("It's John's birthday today!")
   end
 

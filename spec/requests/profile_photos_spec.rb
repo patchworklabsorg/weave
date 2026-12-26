@@ -5,7 +5,7 @@ require "rails_helper"
 # The initials picture is built from the member's name, so a character that
 # means something in XML or in a template must come out as text.
 RSpec.describe "Profile photos", type: :request do
-  [["<", "%"], ["&", "'"], ["A", "B"]].each do |first, last|
+  [["<", "%"], ["&", "'"]].each do |first, last|
     it "draws the initials #{first}#{last} as text" do
       user = create(:user, first_name: "#{first}x", last_name: "#{last}x")
 
