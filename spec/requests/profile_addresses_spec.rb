@@ -64,7 +64,7 @@ RSpec.describe "Profile addresses", type: :request do
   context "with saved addresses" do
     before do
       create(:shipping_address, addressable: user, **address)
-      create(:billing_address, addressable: user, **address, line1: "2 Side St")
+      create(:address, addressable: user, address_type: "billing", **address, line1: "2 Side St")
       user.reload
     end
 
