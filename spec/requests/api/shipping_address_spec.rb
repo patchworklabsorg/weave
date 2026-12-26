@@ -200,6 +200,15 @@ RSpec.describe "Shipping address API", type: :request do
       expect(response).to have_http_status(:too_many_requests)
     end
 
+    it "counts the path with an unknown format" do
+      add_address
+      token = app_token
+
+      31.times { shipping_get("#{path}.a-b", token: token) }
+
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
     it "throttles one token used from many IPs" do
       add_address
       token = app_token
