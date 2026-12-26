@@ -130,7 +130,7 @@ jobs:
           RAILS_ENV: development
         run: bundle exec annotaterb routes --frozen
 
-  # The full RSpec suite, split over four machines. It runs here so that nobody
+  # The full RSpec suite, split over eight machines. It runs here so that nobody
   # has to run it on a laptop: locally, run only the files for your change. The
   # merge queue skips it, because the push to main runs it again.
   rspec:
@@ -141,7 +141,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
 
     # A new commit on a pull request stops the run for the commit before it.
     # Runs on main are never stopped. The repository is in the name because two
@@ -160,9 +160,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 5s
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 30
 
     env:
       RAILS_ENV: test
@@ -212,7 +212,8 @@ jobs:
           for n in $(seq "$PROCESSES"); do
             createdb --template patchwork-idp_test "weave_$n"
             createdb --template patchwork-idp_test_queue "weave_${n}_queue"
-            slice=$(( (${{ matrix.shard }} - 1) * PROCESSES + n ))
+            # The first slices hold the largest files, so they go to different machines.
+            slice=$(( (n - 1) * MACHINES + ${{ matrix.shard }} ))
             bin/spec-shard "$slice" "$(( MACHINES * PROCESSES ))" > "tmp/slice_$n.txt"
             DATABASE_URL="postgres://postgres:postgres@localhost/weave_$n" \
               xargs bundle exec rspec < "tmp/slice_$n.txt" > "tmp/slice_$n.log" 2>&1 &
