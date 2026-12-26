@@ -202,11 +202,12 @@ RSpec.describe SlackWebhookService do
     end
 
     # A one-word name leaves the last name empty, and User needs one.
-    [{ "real_name" => "Cher", "first_name" => "Cher", "last_name" => "" }, { "real_name" => "Cher" }].each do |name|
+    [{ "real_name" => "Cher", "first_name" => "Cher", "last_name" => "" }, { "real_name" => "Cher" },
+     { "real_name" => "Mary Jane", "first_name" => "Mary Jane", "last_name" => "" }].each do |name|
       it "creates a user from #{name}" do
         described_class.process_team_join("id" => "U612", "profile" => { "email" => "cher@example.com", **name })
 
-        expect(User.find_by(slack_id: "U612")).to have_attributes(first_name: "Cher", last_name: "User")
+        expect(User.find_by(slack_id: "U612")).to have_attributes(first_name: name["real_name"], last_name: "User")
       end
     end
 
