@@ -201,6 +201,15 @@ RSpec.describe SlackWebhookService do
       end.to have_enqueued_job(PushSlackProfileFieldsJob).with(kind_of(Integer), only_present: true)
     end
 
+    # A one-word name leaves the last name empty, and User needs one.
+    [{ "real_name" => "Cher", "first_name" => "Cher", "last_name" => "" }, { "real_name" => "Cher" }].each do |name|
+      it "creates a user from #{name}" do
+        described_class.process_team_join("id" => "U612", "profile" => { "email" => "cher@example.com", **name })
+
+        expect(User.find_by(slack_id: "U612")).to have_attributes(first_name: "Cher", last_name: "User")
+      end
+    end
+
     it "makes someone who joins as a regular member a member" do
       user = create(:user, :verified, email: "full@example.com")
 

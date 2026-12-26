@@ -169,8 +169,8 @@ class SlackWebhookService
       email = profile["email"]&.downcase
 
       # Extract name components
-      first_name = profile["first_name"] || profile["real_name"]&.split(" ")&.first || "Unknown"
-      last_name = profile["last_name"] || profile["real_name"]&.split(" ")&.drop(1)&.join(" ") || "User"
+      first_name = profile["first_name"].presence || profile["real_name"]&.split&.first || "Unknown"
+      last_name = profile["last_name"].presence || profile["real_name"]&.split&.drop(1)&.join(" ").presence || "User"
 
       # Create user with Slack info
       user = User.new(
