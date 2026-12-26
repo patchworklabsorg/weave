@@ -199,7 +199,9 @@ class User
       parts << "Device: #{device_info}" if device_info.present?
       parts << "Created: #{TimeHelper.time_text(created_at)}"
       parts << "Status: #{ended? ? 'Expired' : 'Active'}"
-      parts.join("<br>")
+      # Mapkick shows the tooltip as plain text. Keep it so: device_info can be
+      # the raw User-Agent.
+      parts.join(" · ")
     end
 
     def session_color
