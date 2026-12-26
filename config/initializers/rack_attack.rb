@@ -81,9 +81,10 @@ class Rack::Attack
   end
 
   # Throttle magic link requests by email
-  # Limit to 3 magic link requests per 5 minutes per email
+  # Limit to 3 magic link requests per 5 minutes per email. A password sign-in
+  # sends no link, so it does not count here. It has its own limits below.
   throttle("magic_links/email", limit: 3, period: 5.minutes) do |req|
-    login_email(req) if login_post?(req) || magic_link_post?(req)
+    login_email(req) if magic_link_post?(req) || (login_post?(req) && !password_login?(req))
   end
 
   # Throttle login attempts by IP address
@@ -190,8 +191,9 @@ class Rack::Attack
   end
 
   # Throttle API requests
-  # Limit to 100 requests per minute per IP for API endpoints
-  throttle("api/ip", limit: 100, period: 1.minute) do |req|
+  # Limit to 300 requests per minute per IP for API endpoints. The apps in the
+  # lab share one address, and together they passed 100 in a busy minute.
+  throttle("api/ip", limit: 300, period: 1.minute) do |req|
     if req.path.start_with?("/api/")
       client(req)
     end
@@ -215,15 +217,15 @@ class Rack::Attack
   end
 
   # Throttle OAuth authorization requests
-  # Limit to 20 requests per minute per IP
-  throttle("oauth/ip", limit: 20, period: 1.minute) do |req|
+  # Limit to 60 requests per minute per IP. The apps in the lab share one
+  # address, and each sign-in makes a few requests from it.
+  throttle("oauth/ip", limit: 60, period: 1.minute) do |req|
     if req.path.start_with?("/oauth/")
       client(req)
     end
   end
 
   # The SAML endpoints are public, and each request to /saml/sso writes a row.
-  # The same limit as OAuth.
   throttle("saml/ip", limit: 20, period: 1.minute) do |req|
     client(req) if req.path.start_with?("/saml/")
   end

@@ -76,6 +76,35 @@ RSpec.describe "Sign-in email limits", type: :request do
     expect(response).to have_http_status(:too_many_requests)
   end
 
+  describe "a password sign-in" do
+    def sign_in(**fields) = post(login_path, params: { user: { email: user.email, **fields } })
+
+    it "does not use up the email links of the address" do
+      4.times { sign_in(password: "wrong") }
+      expect(response).not_to have_http_status(:too_many_requests)
+
+      expect { post send_magic_link_path, params: { user: { email: user.email } } }.to change(user.magic_links, :count).by(1)
+    end
+
+    it "keeps its own limit" do
+      travel_to Time.zone.at(Time.current.to_i / 900 * 900) + 1.second
+      6.times do
+        sign_in(password: "wrong")
+        travel 21.seconds
+      end
+
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.headers["RateLimit-Limit"]).to eq("5")
+    end
+
+    it "cannot get more email links with a blank or misplaced password" do
+      [{ password: "" }, { password: " " }, { password: [] }, {}].cycle.first(8).each { |fields| sign_in(**fields) }
+      8.times { post login_path, params: { password: "x", user: { email: user.email } } }
+
+      expect(user.magic_links.count).to eq(3)
+    end
+  end
+
   describe "the answer over the limit" do
     def refused(accept)
       travel_to Time.zone.at(Time.current.to_i / 300 * 300) + 1.minute
@@ -105,7 +134,7 @@ RSpec.describe "Sign-in email limits", type: :request do
     { "/oauth/token" => "application/json", "/oauth/introspect" => "application/json", "/oauth/authorize" => "text/html" }.each do |path, type|
       it "is #{type} at #{path} for a client that accepts HTML" do
         travel_to Time.zone.at(Time.current.to_i / 60 * 60) + 1.second
-        21.times { post path, headers: { "Accept" => "text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2" } }
+        61.times { post path, headers: { "Accept" => "text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2" } }
 
         expect(response).to have_http_status(:too_many_requests)
         expect(response.media_type).to eq(type)
