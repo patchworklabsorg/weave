@@ -178,6 +178,9 @@ RSpec.describe "Shipping address API", type: :request do
   end
 
   describe "rate limit" do
+    # The count starts again at each full minute.
+    before { freeze_time }
+
     it "throttles more than 30 reads a minute from one IP" do
       add_address
       token = app_token

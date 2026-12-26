@@ -5,6 +5,9 @@ require "rails_helper"
 RSpec.describe "Sign-in email limits", type: :request do
   let(:user) { create(:user, :verified) }
 
+  # The limits count in fixed windows of time.
+  before { freeze_time }
+
   # Sends eight requests, each with a different value for the fields that must
   # not matter, and returns the number of links that Weave made for the user.
   def links_after_eight_requests
