@@ -427,10 +427,7 @@ class User < ApplicationRecord
 
   scope :last_seen_within, ->(ago) { joins(:user_sessions).where(user_sessions: { last_seen_at: ago.. }).distinct }
   scope :currently_online, -> { last_seen_within(15.minutes.ago) }
-  scope :active, -> { last_seen_within(30.days.ago) }
-  def active? = last_seen_at && (last_seen_at >= 30.days.ago)
 
-  scope :user, -> { where(role: %w[user admin superadmin owner]) }
   scope :admin, -> { where(role: %w[admin superadmin owner]) }
   scope :superadmin, -> { where(role: %w[superadmin owner]) }
   scope :owner, -> { where(role: "owner") }
@@ -545,8 +542,6 @@ class User < ApplicationRecord
   end
 
   # Whether this account may sign in at all: unlocked and in the active status.
-  # (User#active? is overloaded for "recently seen", so compare the status
-  # column directly.)
   def can_authenticate?
     !locked? && status.to_s == "active"
   end
