@@ -178,6 +178,9 @@ RSpec.describe "Shipping address API", type: :request do
   end
 
   describe "rate limit" do
+    # The count starts again at each full minute.
+    before { freeze_time }
+
     it "throttles more than 30 reads a minute from one IP" do
       add_address
       token = app_token
@@ -196,6 +199,15 @@ RSpec.describe "Shipping address API", type: :request do
       expect(response).to have_http_status(:ok)
 
       shipping_get(path, token: token)
+
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it "counts the path with an unknown format" do
+      add_address
+      token = app_token
+
+      31.times { shipping_get("#{path}.a-b", token: token) }
 
       expect(response).to have_http_status(:too_many_requests)
     end

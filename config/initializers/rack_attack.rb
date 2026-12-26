@@ -22,30 +22,37 @@ class Rack::Attack
 
   ### Helpers ###
 
-  # True for /login and for /login with a format (/login.json): the route
-  # accepts both.
-  def self.login_post?(req)
-    req.post? && req.path.sub(/\.\w+\z/, "") == "/login"
+  # The routes accept any format after the path (/login.json). A format that
+  # Rails does not know still runs the action.
+  FORMAT = /\.[^\/.]+\z/
+
+  def self.login_post?(req) = req.post? && req.path.sub(FORMAT, "") == "/login"
+
+  # The path with a token after it is another route.
+  def self.magic_link_post?(req) = req.post? && req.path.sub(FORMAT, "") == "/auth/magic_link"
+
+  # The parameters that the controller gets. Rack::Request reads them in
+  # another way: it does not parse JSON, and it lets the body win over the
+  # query string. Rails refuses a request that it cannot read.
+  def self.sign_in_params(req)
+    request = ActionDispatch::Request.new(req.env)
+    request.request_parameters.merge(request.query_parameters)
+  rescue ActionController::BadRequest, ActionDispatch::Http::Parameters::ParseError,
+         ActionDispatch::Http::MimeNegotiation::InvalidType, Rack::BadRequest, EOFError
+    {}
   end
 
-  # The sign-in fields, from form parameters or from a JSON body. Rack does
-  # not parse JSON, so without this a JSON request would skip the email and
-  # password rules.
   def self.login_fields(req)
-    fields = req.params["user"]
-    if !fields.is_a?(Hash) && req.media_type == "application/json"
-      body = req.body.read
-      req.body.rewind
-      fields = begin
-        JSON.parse(body)["user"]
-      rescue JSON::ParserError, TypeError, NoMethodError
-        nil
-      end
-    end
+    fields = sign_in_params(req)["user"]
     fields.is_a?(Hash) ? fields : {}
   end
 
-  def self.login_email(req) = login_fields(req)["email"].to_s.strip.downcase.presence
+  # AuthController#send_magic_link also reads an email outside of "user".
+  def self.login_email(req)
+    email = login_fields(req)["email"]
+    email ||= sign_in_params(req)["email"] if magic_link_post?(req)
+    email.to_s.strip.downcase.presence
+  end
 
   def self.password_login?(req) = login_post?(req) && login_fields(req)["password"].present?
 
@@ -65,15 +72,13 @@ class Rack::Attack
   # Throttle magic link requests by email
   # Limit to 3 magic link requests per 5 minutes per email
   throttle("magic_links/email", limit: 3, period: 5.minutes) do |req|
-    if login_post?(req) || (req.post? && req.path.sub(/\.\w+\z/, "") == "/auth/magic_link")
-      login_email(req)
-    end
+    login_email(req) if login_post?(req) || magic_link_post?(req)
   end
 
   # Throttle login attempts by IP address
   # Limit to 10 requests per minute per IP for any login endpoint
   throttle("logins/ip", limit: 10, period: 1.minute) do |req|
-    req.ip if login_post?(req)
+    req.ip if login_post?(req) || magic_link_post?(req)
   end
 
   # Password sign-in, on top of the limits above. A password attempt for a
@@ -113,7 +118,7 @@ class Rack::Attack
 
   # A primary email change emails the account's address, so limit the requests.
   throttle("email_change/ip", limit: 3, period: 1.hour) do |req|
-    req.ip if !req.get? && req.path.match?(/\A\/+profile\/+emails\/+[^\/]+\/+make_primary\/*(\.\w+)?\z/)
+    req.ip if !req.get? && req.path.match?(/\A\/+profile\/+emails\/+[^\/]+\/+make_primary\/*(\.[^\/.]+)?\z/)
   end
 
   # The links of a primary email change. This also limits guessing.
@@ -178,7 +183,7 @@ class Rack::Attack
   # The router also serves the path with a trailing or doubled slash, so the
   # match allows them. Count by IP and by token: an app behind a shared IP and
   # a token used from many IPs both hit a limit.
-  SHIPPING_ADDRESS_PATH = /\A\/+api\/+v1\/+directory\/+users\/+[^\/]+\/+shipping_address\/*(\.\w+)?\z/
+  SHIPPING_ADDRESS_PATH = /\A\/+api\/+v1\/+directory\/+users\/+[^\/]+\/+shipping_address\/*(\.[^\/.]+)?\z/
 
   throttle("shipping_address/ip", limit: 30, period: 1.minute) do |req|
     req.ip if req.path.match?(SHIPPING_ADDRESS_PATH)
