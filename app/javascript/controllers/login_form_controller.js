@@ -1,124 +1,106 @@
 import { Controller } from "@hotwired/stimulus"
 
+const CHECK_DELAY = 500
+const CHECK_TIMEOUT = 3000
+
+// Connects to data-controller="login-form"
+//
+// Opens the password field when the address signs in with a password (admins
+// and users linked to Active Directory). Every other address, and every check
+// that fails, keeps the email-link form. A submit waits for a check that is not
+// complete, so a person who presses Enter early gets the right form.
 export default class extends Controller {
-  static targets = ["email", "password", "passwordContainer", "submitButton", "loadingIndicator"]
+  static targets = ["email", "password", "passwordOnly", "linkOnly", "submitButton"]
+  static values = { checkUrl: String, password: Boolean }
 
   connect() {
-    this.emailCheckTimeout = null
-    this.passwordLoginEnabled = false
-
-    this.hideLoadingIndicator()
-
-    // If email is pre-filled by browser, don't auto-check
-    if (this.emailTarget.value.trim() !== "") {
-      this.submitButtonTarget.disabled = false
-    }
+    // The server opens the password field again after a refused password.
+    this.answer = this.passwordValue ? { email: this.email, password: true } : null
+    this.showAnswer()
   }
 
   disconnect() {
-    if (this.emailCheckTimeout) {
-      clearTimeout(this.emailCheckTimeout)
-    }
+    clearTimeout(this.checkTimer)
+  }
+
+  get email() {
+    return this.emailTarget.value.trim().toLowerCase()
+  }
+
+  get answered() {
+    return this.answer?.email === this.email
   }
 
   emailChanged() {
-    const email = this.emailTarget.value.trim()
-    
-    if (this.emailCheckTimeout) {
-      clearTimeout(this.emailCheckTimeout)
-    }
+    clearTimeout(this.checkTimer)
+    this.showAnswer()
+    if (this.answered || this.email === "" || !this.emailTarget.validity.valid) return
 
-    this.hidePasswordField()
+    this.checkTimer = setTimeout(() => this.check(), CHECK_DELAY)
+  }
+
+  async submit(event) {
+    if (this.answered) return
+
+    event.preventDefault()
+    const submitter = event.submitter
+    clearTimeout(this.checkTimer)
     this.submitButtonTarget.disabled = true
-    this.submitButtonTarget.value = "Send magic link"
+    await this.check()
+    this.submitButtonTarget.disabled = false
 
-    if (email === "") {
-      this.hideLoadingIndicator()
-      return
+    if (this.answered && this.answer.password) {
+      this.passwordTarget.focus()
+    } else {
+      this.element.requestSubmit(submitter)
     }
-
-    // Show loading indicator
-    this.showLoadingIndicator()
-
-    this.emailCheckTimeout = setTimeout(() => {
-      this.checkPasswordLoginEnabled(email)
-    }, 800)
   }
 
-  async checkPasswordLoginEnabled(email) {
+  sendLink() {
+    this.answer = { email: this.email, password: false }
+    this.showAnswer()
+    this.element.requestSubmit(this.submitButtonTarget)
+  }
+
+  async check() {
+    const email = this.email
+    const password = await this.usesPassword(email)
+    // The person typed another address while this check ran.
+    if (email !== this.email) return
+
+    this.answer = { email, password }
+    this.showAnswer()
+  }
+
+  async usesPassword(email) {
     try {
-      const response = await fetch('/auth/check_password_login', {
-        method: 'POST',
+      const response = await fetch(this.checkUrlValue, {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content
         },
-        body: JSON.stringify({ email: email })
+        body: JSON.stringify({ email }),
+        signal: AbortSignal.timeout(CHECK_TIMEOUT)
       })
-
-      const data = await response.json()
-
-      this.hideLoadingIndicator()
-
-      if (data.password_login_enabled) {
-        this.showPasswordField()
-        this.submitButtonTarget.value = "Sign in"
-        this.passwordLoginEnabled = true
-      } else {
-        this.hidePasswordField()
-        this.submitButtonTarget.value = "Send magic link"
-        this.passwordLoginEnabled = false
-      }
-
-      this.submitButtonTarget.disabled = false
-
-    } catch (error) {
-      console.error('Error checking password login status:', error)
-      this.hideLoadingIndicator()
-      // Default to magic link on error
-      this.hidePasswordField()
-      this.submitButtonTarget.value = "Send magic link"
-      this.passwordLoginEnabled = false
-      this.submitButtonTarget.disabled = false
+      return response.ok && (await response.json()).password_login_enabled === true
+    } catch {
+      return false
     }
   }
 
-  showPasswordField() {
-    this.passwordContainerTarget.hidden = false
-    this.passwordTarget.required = true
-    
-    // A short fade, unless the person asked for reduced motion.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    this.passwordContainerTarget.style.opacity = "0"
-    this.passwordContainerTarget.style.transform = "translateY(-10px)"
+  showAnswer() {
+    const password = this.answered && this.answer.password
 
-    setTimeout(() => {
-      this.passwordContainerTarget.style.transition = "opacity 0.18s ease, transform 0.18s ease"
-      this.passwordContainerTarget.style.opacity = "1"
-      this.passwordContainerTarget.style.transform = "translateY(0)"
-    }, 10)
-
-  }
-
-  hidePasswordField() {
-    this.passwordContainerTarget.hidden = true
-    this.passwordTarget.required = false
-    this.passwordTarget.value = ""
-  }
-
-  showLoadingIndicator() {
-    this.loadingIndicatorTarget.hidden = false
-  }
-
-  hideLoadingIndicator() {
-    this.loadingIndicatorTarget.hidden = true
-  }
-
-  submitForm(event) {
-    // If password login is not enabled, clear password field
-    // so the backend knows to send magic link
-    if (!this.passwordLoginEnabled) {
-      this.passwordTarget.value = ""
-    }
+    this.passwordOnlyTargets.forEach((element) => {
+      element.hidden = !password
+      if (element.matches("fieldset")) element.disabled = !password
+    })
+    this.linkOnlyTargets.forEach((element) => { element.hidden = password })
+    if (!password) this.passwordTarget.value = ""
+    this.submitButtonTarget.value = password ? "Sign in" : "Send magic link"
+    // See the comment in _magic_link_form: a password post leaves Turbo.
+    this.element.dataset.turbo = password ? "false" : "true"
   }
 }

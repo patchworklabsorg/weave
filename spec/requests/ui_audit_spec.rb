@@ -114,10 +114,9 @@ RSpec.describe "UI audit fixes", type: :request do
     end
   end
 
-  describe "the fallback sign-in form" do
+  describe "the sign-in form" do
     it "submits without scripts" do
-      post login_path, params: { user: { email: "nobody@example.com", password: "x" } },
-                       headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      get login_path
 
       expect(response.body).to include("Send magic link")
       expect(response.body).not_to match(/<input[^>]*type="submit"[^>]*disabled/)

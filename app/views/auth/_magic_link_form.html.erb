@@ -1,17 +1,30 @@
 <%# passkey-sign-in wraps both forms: the email field offers passkeys as
     autofill, and the passkey form below the card posts the signed challenge.
-    Forms cannot nest, so that form sits outside the magic-link form. %>
+    Forms cannot nest, so that form sits outside the magic-link form.
+
+    The login-form controller asks which way an address signs in, and opens the
+    password fields for admins and users linked to Active Directory. Everyone
+    else, and a browser without scripts, gets an email link. The password post
+    does not use Turbo, because it can redirect on to an OAuth client, which
+    Turbo's fetch cannot follow. %>
+<% password_sign_in = local_assigns.fetch(:password_sign_in, false) %>
 <div id="login_form" class="min-h-full flex items-center justify-center p-6"
      data-controller="passkey-sign-in"
      data-passkey-sign-in-options-url-value="<%= passkey_sign_in_options_path %>">
-  <%= form_with(model: user, url: "/login", data: { turbo: true }, local: true, class: "w-full max-w-md") do |f| %>
+  <%= form_with(model: user, url: "/login", local: true, class: "w-full max-w-md",
+        data: { turbo: !password_sign_in, controller: "login-form", action: "submit->login-form#submit",
+                login_form_check_url_value: check_password_login_path,
+                login_form_password_value: password_sign_in }) do |f| %>
     <div class="patch patch-bound patch-tilt-l w-full">
       <div class="quilt-binding"></div>
       <div class="p-8 sm:p-9 space-y-6">
         <div class="text-center space-y-2">
           <%= render "shared/wordmark", size: :lg, href: nil %>
           <h1 class="font-display text-2xl font-bold text-ink">Sign in</h1>
-          <p class="text-ink-soft text-sm">Sign in with a magic link.</p>
+          <p class="text-ink-soft text-sm">
+            <%= tag.span "Sign in with a magic link.", data: { login_form_target: "linkOnly" }, hidden: password_sign_in %>
+            <%= tag.span "Sign in with your password.", data: { login_form_target: "passwordOnly" }, hidden: !password_sign_in %>
+          </p>
         </div>
 
         <%# Only set when an OAuth client sent them here, which is why this reads
@@ -45,12 +58,30 @@
                 class: "field",
                 placeholder: "you@example.com",
                 required: true,
-                autofocus: true,
-                autocomplete: "username webauthn" %>
-          <p class="field-hint">We'll email you a link for a password-free sign in.</p>
+                autofocus: !password_sign_in,
+                autocomplete: "username webauthn",
+                data: { login_form_target: "email", action: "input->login-form#emailChanged change->login-form#emailChanged" } %>
+          <%= tag.p "We'll email you a link for a password-free sign in.", class: "field-hint", data: { login_form_target: "linkOnly" }, hidden: password_sign_in %>
         </div>
 
-        <%= f.submit "Send magic link", class: "btn btn-primary btn-block" %>
+        <%# disabled keeps a password that a password manager filled in the
+            closed field out of the post. %>
+        <%= tag.fieldset class: "field-group", data: { login_form_target: "passwordOnly", controller: "fingerprint" }, hidden: !password_sign_in, disabled: !password_sign_in do %>
+          <%= hidden_field_tag :fingerprint, "", id: "password_fingerprint", data: { fingerprint_target: "fingerprint" } %>
+          <%= hidden_field_tag :timezone, "", id: "password_timezone", data: { fingerprint_target: "timezone" } %>
+          <%= f.label :password, "Password", class: "field-label" %>
+          <%= f.password_field :password,
+                class: "field",
+                required: true,
+                autofocus: password_sign_in,
+                autocomplete: "current-password",
+                data: { login_form_target: "password" } %>
+        <% end %>
+
+        <%= f.submit password_sign_in ? "Sign in" : "Send magic link", class: "btn btn-primary btn-block", data: { login_form_target: "submitButton" } %>
+
+        <%= tag.button "Send magic link instead", type: "button", class: "btn btn-secondary btn-block",
+              data: { login_form_target: "passwordOnly", action: "login-form#sendLink" }, hidden: !password_sign_in %>
 
         <%# Hidden until the passkey-sign-in controller finds that this browser
             supports passkeys. %>

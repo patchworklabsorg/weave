@@ -94,6 +94,14 @@ class Rack::Attack
     req.ip if password_login?(req)
   end
 
+  # The sign-in page asks if an address signs in with a password. The answer
+  # is the same for a member and an unknown address, but it tells which
+  # addresses are admins or linked to AD. Over the limit, the page sends an
+  # email link.
+  throttle("password_checks/ip", limit: 30, period: 5.minutes) do |req|
+    req.ip if req.post? && req.path.sub(FORMAT, "") == "/auth/check_password_login"
+  end
+
   # Password changes check the current password against AD too.
   throttle("password_changes/ip", limit: 10, period: 15.minutes) do |req|
     if req.path.start_with?("/password") && (req.patch? || req.post? || req.put?)
