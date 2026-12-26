@@ -184,9 +184,7 @@ class UsersController < ApplicationController
     end
 
     if same_as_shipping && attributes[:shipping_address_attributes].present? && attributes[:billing_address_attributes].blank?
-      # With the id, Rails updates the saved billing address. Without it, Rails
-      # deletes that address before it checks the new one.
-      attributes[:billing_address_attributes] = attributes[:shipping_address_attributes].except(:id).merge(id: @user.billing_address&.id)
+      attributes[:billing_address_attributes] = attributes[:shipping_address_attributes].except(:id)
     end
 
     attributes

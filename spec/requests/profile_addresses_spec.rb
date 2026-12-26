@@ -78,6 +78,15 @@ RSpec.describe "Profile addresses", type: :request do
       expect(user.billing_address.line1).to eq("3 New St")
     end
 
+    it "updates the saved shipping address when the form has no address id" do
+      saved = user.shipping_address
+      expect(ResidencyFlow).to receive(:address_changed!).with(user)
+
+      patch update_profile_path, params: { user: { shipping_address_attributes: { **address, state: "TX" } } }
+
+      expect(user.reload.shipping_address).to eq(saved)
+    end
+
     it "keeps both addresses when the new one is not valid" do
       submit_profile({ shipping_address_attributes: { line1: "" } }, same_as_shipping: true)
 
