@@ -2,12 +2,9 @@
 
 require "rails_helper"
 
-# Coverage for the sign-in screen an OAuth client's users are sent to.
-#
-# It used to be a dedicated form that asked for a password and marked the field
-# required. Password sign-in is admin-only (AuthController#login turns everyone
-# else away), so the screen could not be completed by almost anyone it was shown
-# to. It now renders the same magic-link screen as /login.
+# Coverage for the sign-in screen an OAuth client's users are sent to. It is the
+# same screen as /login: an email link, and a closed password field that the
+# login-form controller opens for the few who may use one.
 #
 # Magic links change what "sign in" means for the resume: the user leaves for an
 # email client and comes back on a fresh request. Unless the authorize request
@@ -63,7 +60,7 @@ RSpec.describe "OAuth login screen", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Send magic link")
-      expect(Nokogiri::HTML(response.body).at_css("input[type='password']")).to be_nil
+      expect(Nokogiri::HTML(response.body).at_css("fieldset[hidden][disabled] input[type='password']")).to be_present
     end
 
     it "names the client so the visitor knows what they are signing in to" do
@@ -97,6 +94,23 @@ RSpec.describe "OAuth login screen", type: :request do
     get oauth_authorization_path, params: authorization_params(client_id: "x&return_to=https://evil.example")
 
     expect(redirect_target(response)).to eq(["/oauth/login", { "client_id" => "x&return_to=https://evil.example" }])
+  end
+
+  describe "signing in with a password" do
+    let(:admin) { create(:user, :admin, :verified, :accepted_code_of_conduct, password: "SecurePassword123!") }
+
+    before { get oauth_authorization_path, params: authorization_params }
+
+    it "names the client again after a wrong password, and still resumes the authorize request" do
+      post login_path, params: { user: { email: admin.email, password: "wrong" } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Invalid email or password", application.name, "a central account")
+
+      post login_path, params: { user: { email: admin.email, password: "SecurePassword123!" } }
+
+      expect(redirect_target(response)).to eq(authorization_target)
+    end
   end
 
   describe "returning from a magic link" do

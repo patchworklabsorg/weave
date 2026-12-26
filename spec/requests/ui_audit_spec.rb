@@ -114,19 +114,26 @@ RSpec.describe "UI audit fixes", type: :request do
     end
   end
 
-  describe "the fallback sign-in form" do
+  describe "the sign-in form" do
     it "submits without scripts" do
-      post login_path, params: { user: { email: "nobody@example.com", password: "x" } },
-                       headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      get login_path
 
       expect(response.body).to include("Send magic link")
       expect(response.body).not_to match(/<input[^>]*type="submit"[^>]*disabled/)
+    end
+
+    it "names the password group and has a place to announce it" do
+      get login_path
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("form fieldset")["aria-label"]).to be_present
+      expect(page.at_css("form [role=status]").text.strip).to eq("")
     end
   end
 
   describe "the static error pages" do
     it "carry the dark theme tokens" do
-      %w[400 404 422 500 503 406-unsupported-browser].each do |code|
+      %w[400 404 422 429 500 503 406-unsupported-browser].each do |code|
         html = Rails.root.join("public/#{code}.html").read
         expect(html).to include("@media (prefers-color-scheme: dark)"), "#{code}.html has no dark tokens"
         expect(html).to include("--on-grape"), "#{code}.html button text is not tokenized"

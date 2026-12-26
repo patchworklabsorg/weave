@@ -75,4 +75,41 @@ RSpec.describe "Sign-in email limits", type: :request do
 
     expect(response).to have_http_status(:too_many_requests)
   end
+
+  describe "the answer over the limit" do
+    def refused(accept)
+      travel_to Time.zone.at(Time.current.to_i / 300 * 300) + 1.minute
+      4.times { post login_path, params: { user: { email: user.email } }, headers: { "Accept" => accept } }
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.headers["RateLimit-Limit"]).to eq("3")
+    end
+
+    it "is a page with the time to wait and a link to sign in, for a browser" do
+      refused("text/html,application/xhtml+xml,*/*;q=0.8")
+
+      page = Nokogiri::HTML(response.body)
+      expect(response.media_type).to eq("text/html")
+      expect(page.text).to include("Wait 4 minutes")
+      expect(page.at_css("a[href='/login']")).to be_present
+    end
+
+    ["application/json", "*/*", nil, "text/vnd.turbo-stream.html, text/html, application/xhtml+xml"].each do |accept|
+      it "is JSON for a client that accepts #{accept.inspect}" do
+        refused(accept)
+
+        expect(response.media_type).to eq("application/json")
+        expect(response.parsed_body).to eq("error" => "Rate limit exceeded. Please try again later.", "retry_after" => 300)
+      end
+    end
+
+    { "/oauth/token" => "application/json", "/oauth/introspect" => "application/json", "/oauth/authorize" => "text/html" }.each do |path, type|
+      it "is #{type} at #{path} for a client that accepts HTML" do
+        travel_to Time.zone.at(Time.current.to_i / 60 * 60) + 1.second
+        21.times { post path, headers: { "Accept" => "text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2" } }
+
+        expect(response).to have_http_status(:too_many_requests)
+        expect(response.media_type).to eq(type)
+      end
+    end
+  end
 end

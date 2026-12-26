@@ -249,7 +249,67 @@ RSpec.describe "Password sign-in with Active Directory", type: :request do
     expect(directory.binds).to be_empty
   end
 
+  describe "the password field on the sign-in page" do
+    def password_field(state) = Nokogiri::HTML(response.body).at_css("fieldset#{state} input[type=password]")
+
+    it "is closed and left out of the post until the page has checked the address" do
+      get login_path
+
+      expect(password_field("[hidden][disabled]")).to be_present
+      expect(response.body).to include("Send magic link")
+    end
+
+    it "stays open after a refused password, also for an address that may not use one" do
+      [user, create(:user, :verified)].map(&:email).push("nobody@example.com").each do |email|
+        sign_in_with_password(email, "wrong")
+
+        expect(password_field(":not([hidden]):not([disabled])")).to be_present
+        expect(Nokogiri::HTML(response.body).at_css("input[type=email]")["value"]).to eq(email)
+        expect(response.body).not_to include(%(value="wrong"))
+      end
+    end
+  end
+
   describe "POST /auth/check_password_login" do
+    it "does not write the session, so it cannot undo another request that does" do
+      get login_path
+      post passkey_sign_in_options_path, as: :json
+      expect(response.headers["Set-Cookie"].to_s).to include("_session=")
+
+      post "/auth/check_password_login", params: { email: user.email }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.headers["Set-Cookie"].to_s).not_to include("_session=")
+    end
+
+    it "still checks the CSRF token" do
+      forgery_protection = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      get login_path
+      token = Nokogiri::HTML(response.body).at_css("meta[name=csrf-token]")["content"]
+
+      post "/auth/check_password_login", params: { email: user.email }, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+
+      post "/auth/check_password_login", params: { email: user.email }, as: :json, headers: { "X-CSRF-Token" => token }
+      expect(response.parsed_body["password_login_enabled"]).to be(true)
+    ensure
+      ActionController::Base.allow_forgery_protection = forgery_protection
+    end
+
+    it "allows 30 checks in five minutes from one IP, with any format" do
+      freeze_time
+      30.times { |n| post "/auth/check_password_login", params: { email: "m#{n}@example.com" }, as: :json }
+      expect(response).to have_http_status(:ok)
+
+      ["", ".json"].each do |format|
+        post "/auth/check_password_login#{format}", params: { email: user.email }, as: :json
+
+        expect(response).to have_http_status(:too_many_requests)
+        expect(response.body).not_to include("password_login_enabled")
+      end
+    end
+
     it "offers the password field to a linked user without asking AD" do
       user.update_column(:directory_linked_at, Time.current) # rubocop:disable Rails/SkipsModelValidations
       directory

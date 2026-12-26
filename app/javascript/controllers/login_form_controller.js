@@ -1,124 +1,156 @@
 import { Controller } from "@hotwired/stimulus"
 
+const CHECK_DELAY = 500
+const CHECK_TIMEOUT = 3000
+
+// Connects to data-controller="login-form"
+//
+// Opens the password field when the address signs in with a password (admins
+// and users linked to Active Directory). Every other address keeps the
+// email-link form. A submit waits for the check, so a person who presses Enter
+// early gets the right form. A check that fails gives no answer: the submit
+// asks again, and then sends an email link.
 export default class extends Controller {
-  static targets = ["email", "password", "passwordContainer", "submitButton", "loadingIndicator"]
+  static targets = ["email", "password", "passwordOnly", "linkOnly", "submitButton", "status"]
+  static values = { checkUrl: String, password: Boolean }
 
   connect() {
-    this.emailCheckTimeout = null
-    this.passwordLoginEnabled = false
+    // The server opens the password field again after a refused password.
+    this.answer = this.passwordValue ? { email: this.email, password: true } : null
+    this.showAnswer()
+    // Turbo can restore a copy of the page from the middle of a submit.
+    this.submitButtonTarget.disabled = false
 
-    this.hideLoadingIndicator()
-
-    // If email is pre-filled by browser, don't auto-check
-    if (this.emailTarget.value.trim() !== "") {
+    // The browser can keep this page and show it again after Back.
+    this.leave = () => {
+      this.passwordTarget.value = ""
       this.submitButtonTarget.disabled = false
     }
+    window.addEventListener("pagehide", this.leave)
   }
 
   disconnect() {
-    if (this.emailCheckTimeout) {
-      clearTimeout(this.emailCheckTimeout)
-    }
+    clearTimeout(this.checkTimer)
+    window.removeEventListener("pagehide", this.leave)
+  }
+
+  get email() {
+    return this.emailTarget.value.trim().toLowerCase()
+  }
+
+  get answered() {
+    return this.answer?.email === this.email
   }
 
   emailChanged() {
-    const email = this.emailTarget.value.trim()
-    
-    if (this.emailCheckTimeout) {
-      clearTimeout(this.emailCheckTimeout)
-    }
+    clearTimeout(this.checkTimer)
+    this.showAnswer()
+    this.announce()
+    if (this.answered || this.email === "" || !this.emailTarget.validity.valid) return
 
-    this.hidePasswordField()
-    this.submitButtonTarget.disabled = true
-    this.submitButtonTarget.value = "Send magic link"
+    this.checkTimer = setTimeout(async () => {
+      await this.check()
+      this.announce()
+    }, CHECK_DELAY)
+  }
 
-    if (email === "") {
-      this.hideLoadingIndicator()
+  async submit(event) {
+    if (this.sending) return
+    if (this.answered) {
+      // A password post leaves Turbo, which stops a double click for the rest.
+      if (this.answer.password) this.submitButtonTarget.disabled = true
       return
     }
 
-    // Show loading indicator
-    this.showLoadingIndicator()
+    event.preventDefault()
+    clearTimeout(this.checkTimer)
+    this.submitButtonTarget.disabled = true
+    const email = this.email
+    const joined = this.running?.email === email
+    let password = await this.check()
+    if (password === null && joined && email === this.email) password = await this.check()
+    this.submitButtonTarget.disabled = false
+    // Another address needs a submit of its own.
+    if (email !== this.email) return
 
-    this.emailCheckTimeout = setTimeout(() => {
-      this.checkPasswordLoginEnabled(email)
-    }, 800)
+    if (password) {
+      this.passwordTarget.focus()
+    } else {
+      this.send()
+    }
   }
 
-  async checkPasswordLoginEnabled(email) {
+  sendLink() {
+    this.answer = { email: this.email, password: false }
+    this.showAnswer()
+    this.send()
+  }
+
+  send() {
+    this.sending = true
+    this.element.requestSubmit(this.submitButtonTarget)
+    this.sending = false
+  }
+
+  // Resolves to true, false, or null when the check failed. Requests for one
+  // address at the same time share one check.
+  check() {
+    const email = this.email
+    if (this.running?.email === email) return this.running.result
+
+    const running = { email }
+    running.result = this.ask(email).finally(() => {
+      if (this.running === running) this.running = null
+    })
+    this.running = running
+    return running.result
+  }
+
+  async ask(email) {
+    const password = await this.usesPassword(email)
+    if (password !== null && email === this.email) {
+      this.answer = { email, password }
+      this.showAnswer()
+    }
+    return password
+  }
+
+  async usesPassword(email) {
     try {
-      const response = await fetch('/auth/check_password_login', {
-        method: 'POST',
+      const response = await fetch(this.checkUrlValue, {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content
         },
-        body: JSON.stringify({ email: email })
+        body: JSON.stringify({ email }),
+        signal: AbortSignal.timeout(CHECK_TIMEOUT)
       })
-
-      const data = await response.json()
-
-      this.hideLoadingIndicator()
-
-      if (data.password_login_enabled) {
-        this.showPasswordField()
-        this.submitButtonTarget.value = "Sign in"
-        this.passwordLoginEnabled = true
-      } else {
-        this.hidePasswordField()
-        this.submitButtonTarget.value = "Send magic link"
-        this.passwordLoginEnabled = false
-      }
-
-      this.submitButtonTarget.disabled = false
-
-    } catch (error) {
-      console.error('Error checking password login status:', error)
-      this.hideLoadingIndicator()
-      // Default to magic link on error
-      this.hidePasswordField()
-      this.submitButtonTarget.value = "Send magic link"
-      this.passwordLoginEnabled = false
-      this.submitButtonTarget.disabled = false
+      return response.ok ? (await response.json()).password_login_enabled === true : null
+    } catch {
+      return null
     }
   }
 
-  showPasswordField() {
-    this.passwordContainerTarget.hidden = false
-    this.passwordTarget.required = true
-    
-    // A short fade, unless the person asked for reduced motion.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    this.passwordContainerTarget.style.opacity = "0"
-    this.passwordContainerTarget.style.transform = "translateY(-10px)"
+  showAnswer() {
+    const password = this.answered && this.answer.password
 
-    setTimeout(() => {
-      this.passwordContainerTarget.style.transition = "opacity 0.18s ease, transform 0.18s ease"
-      this.passwordContainerTarget.style.opacity = "1"
-      this.passwordContainerTarget.style.transform = "translateY(0)"
-    }, 10)
-
+    this.passwordOnlyTargets.forEach((element) => {
+      element.hidden = !password
+      if (element.matches("fieldset")) element.disabled = !password
+    })
+    this.linkOnlyTargets.forEach((element) => { element.hidden = password })
+    if (!password) this.passwordTarget.value = ""
+    this.submitButtonTarget.value = password ? "Sign in" : "Send magic link"
+    // See the comment in _magic_link_form: a password post leaves Turbo.
+    this.element.dataset.turbo = password ? "false" : "true"
   }
 
-  hidePasswordField() {
-    this.passwordContainerTarget.hidden = true
-    this.passwordTarget.required = false
-    this.passwordTarget.value = ""
-  }
-
-  showLoadingIndicator() {
-    this.loadingIndicatorTarget.hidden = false
-  }
-
-  hideLoadingIndicator() {
-    this.loadingIndicatorTarget.hidden = true
-  }
-
-  submitForm(event) {
-    // If password login is not enabled, clear password field
-    // so the backend knows to send magic link
-    if (!this.passwordLoginEnabled) {
-      this.passwordTarget.value = ""
-    }
+  // Tells a screen reader that the field opened, while the focus stays on the
+  // address.
+  announce() {
+    const password = this.answered && this.answer.password
+    this.statusTarget.textContent = password ? "This address signs in with a password. The password field is next." : ""
   }
 }

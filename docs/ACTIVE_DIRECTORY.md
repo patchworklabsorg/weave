@@ -36,6 +36,8 @@ Weave links a user at these times:
 
 Only admins and linked users can sign in with a password. The sign-in page shows the password field only to them, and `POST /login` refuses a password from anyone else with "Invalid email or password". Both checks read Weave's database only, so a sign-in attempt can not be used to ask AD about an email address or to link an account. A user who is not linked yet signs in with an email link. `LinkDirectoryAccountJob` then links the account, and the next sign-in shows the password field.
 
+The page checks the address while the user types it, and again on submit if that check is not complete. "Send magic link instead" sends an email link to a user who has the password field. A browser without JavaScript never shows the field and always sends an email link.
+
 If a linked user's AD account goes away, password sign-in stops with "Contact an administrator". To unlink the user, an operator sets `directory_linked_at` and `directory_object_guid` to `NULL` in the console. The user then signs in with an email link.
 
 ## Sign-in
@@ -83,6 +85,7 @@ Weave must not become a tool for password spraying against AD. These limits appl
 
 - Rack::Attack: 5 password sign-ins in 15 minutes for each email, and 20 for each IP.
 - Rack::Attack: 10 password changes in 15 minutes for each IP.
+- Rack::Attack: 30 checks in 5 minutes for each IP address that Weave sees, for the request that decides if the page shows the password field (`/auth/check_password_login`). Over the limit, the page sends an email link. The answer tells if an address is an admin or a linked user, so the limit slows a person who tries many addresses.
 - The existing limits on `/login` (5 in 20 seconds for each email, 10 in 1 minute for each IP, 3 email links in 5 minutes) still apply.
 - The rules match `/login` with a format too (`/login.json`), and they read the email from a JSON body.
 - `DirectoryPasswords`: each password check for a linked user reserves one attempt before Weave sends it, with an atomic increment. Parallel requests can not pass the limit. Only a success clears the count. Every other answer counts, also the answers that need the right password (`533`, `701`, `773`) and a policy refusal on a change.

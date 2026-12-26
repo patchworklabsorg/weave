@@ -94,6 +94,14 @@ class Rack::Attack
     req.ip if password_login?(req)
   end
 
+  # The sign-in page asks if an address signs in with a password. The answer
+  # is the same for a member and an unknown address, but it tells which
+  # addresses are admins or linked to AD. Over the limit, the page sends an
+  # email link.
+  throttle("password_checks/ip", limit: 30, period: 5.minutes) do |req|
+    req.ip if req.post? && req.path.sub(FORMAT, "") == "/auth/check_password_login"
+  end
+
   # Password changes check the current password against AD too.
   throttle("password_changes/ip", limit: 10, period: 15.minutes) do |req|
     if req.path.start_with?("/password") && (req.patch? || req.post? || req.put?)
@@ -211,6 +219,20 @@ class Rack::Attack
 
   ### Custom Response ###
 
+  # A browser that posts a form gets a page. Its text also reads well without
+  # the time to wait, which the responder puts in the place of "a few minutes".
+  # Turbo gets the JSON, which it ignores: it answers this page with a reload,
+  # because the page has no tracked assets, and the member loses the form.
+  THROTTLED_PAGE = Rails.public_path.join("429.html").read.freeze
+
+  # Programs call these, and some send text/html in their default Accept header.
+  MACHINE_PATH = /\A\/(api|oauth\/(token|revoke|introspect|userinfo|discovery|\.well-known))(\/|\.|\z)/
+
+  def self.wants_page?(req)
+    accept = req.get_header("HTTP_ACCEPT").to_s
+    accept.include?("text/html") && accept.exclude?("turbo-stream") && !req.path.match?(MACHINE_PATH)
+  end
+
   # Customize the response for throttled requests
   self.throttled_responder = lambda do |request|
     match_data = request.env["rack.attack.match_data"]
@@ -222,6 +244,12 @@ class Rack::Attack
       "RateLimit-Remaining" => "0",
       "RateLimit-Reset"     => (now + (match_data[:period] - (now % match_data[:period]))).to_s
     }
+
+    if wants_page?(request)
+      minutes = ((match_data[:period] - (now % match_data[:period])) / 60.0).ceil
+      page = THROTTLED_PAGE.sub("a few minutes", minutes == 1 ? "1 minute" : "#{minutes} minutes")
+      next [429, headers.merge("Content-Type" => "text/html; charset=utf-8"), [page]]
+    end
 
     body = {
       error: "Rate limit exceeded. Please try again later.",

@@ -9,7 +9,12 @@ class AuthController < ApplicationController
   # authenticate_user! the logout went to the email confirmation page instead.
   before_action :authenticate_user_without_email_verification!, only: [:logout]
 
-  layout "sessions", only: [:new_session, :oauth_login, :magic_link_login]
+  # The sign-in page checks the address while it also asks for a passkey
+  # challenge, which lives in the session cookie. A cookie from this request
+  # could arrive later and erase the challenge.
+  prepend_before_action(only: :check_password_login) { request.session_options[:skip] = true }
+
+  layout "sessions", only: [:new_session, :oauth_login, :login, :send_magic_link, :magic_link_login]
 
   # Why a link was refused, phrased so the reader knows which of these it is.
   # The old flow collapsed all of them into "Invalid or expired magic link",
@@ -49,17 +54,8 @@ class AuthController < ApplicationController
 
     @user = User.new
 
-    # Get OAuth client information
-    @oauth_client_name = nil
-    oauth_app = Doorkeeper::Application.find_by(uid: client_id)
-    if oauth_app
-      @oauth_client_name = oauth_app.name
-      @oauth_client_third_party = oauth_app.third_party?
-    else
-      # Invalid client_id, redirect to regular login
-      redirect_to login_path
-      return
-    end
+    # Invalid client_id, redirect to regular login
+    redirect_to login_path unless name_oauth_client(client_id)
   end
 
   def login
@@ -364,20 +360,31 @@ class AuthController < ApplicationController
     end
   end
 
+  # Names the app on the sign-in page. False when there is no such app.
+  def name_oauth_client(client_id)
+    oauth_app = Doorkeeper::Application.find_by(uid: client_id)
+    return false if oauth_app.nil?
+
+    @oauth_client_name = oauth_app.name
+    @oauth_client_third_party = oauth_app.third_party?
+    true
+  end
+
   def handle_login_error(message, email)
     respond_to do |format|
       format.turbo_stream do
+        # The page keeps its form, with the address in it.
         flash.now[:alert] = message
-        @user = User.new(email: email)
-        render turbo_stream: [
-          turbo_stream.update("flash", partial: "shared/flash"),
-          turbo_stream.update("login_form", partial: "auth/login_form", locals: { user: @user })
-        ], status: :unprocessable_content
+        render turbo_stream: turbo_stream.update("flash", partial: "shared/flash"), status: :unprocessable_content
       end
       format.html do
         flash.now[:alert] = message
         @user = User.new(email: email)
-        render :new_session, status: :unprocessable_content
+        # Whoever posted a password gets the password field again, whatever
+        # the address, so the page does not tell who may use one.
+        @password_sign_in = params.dig(:user, :password).present?
+        oauth_client = session[:oauth_return_to].present? && name_oauth_client(session[:oauth_client_id])
+        render oauth_client ? :oauth_login : :new_session, status: :unprocessable_content
       end
       format.json { render json: { error: message }, status: :unauthorized }
     end
