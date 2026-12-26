@@ -79,7 +79,6 @@ module WebhookPayloads
     # user and not a job name.
     def current_actor
       whodunnit = PaperTrail.request.whodunnit
-      whodunnit = whodunnit.call if whodunnit.respond_to?(:call)
       User.find_by(id: whodunnit) if whodunnit.to_s.match?(/\A\d+\z/)
     end
 
