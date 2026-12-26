@@ -10,8 +10,11 @@ class EmailAddressesController < ApplicationController
     @email_address = current_user.email_addresses.new(email_address_params)
 
     if @email_address.save
-      @email_address.send_confirmation_email
-      redirect_to edit_profile_path, notice: "#{@email_address.email} added. Check that inbox for a confirmation link."
+      if @email_address.send_confirmation_email
+        redirect_to edit_profile_path, notice: "#{@email_address.email} added. Check that inbox for a confirmation link."
+      else
+        redirect_to edit_profile_path, alert: "#{@email_address.email} was added, but we could not send the confirmation email. Try to send it again in a few minutes."
+      end
     else
       redirect_to edit_profile_path, alert: @email_address.errors.full_messages.to_sentence
     end
@@ -65,9 +68,10 @@ class EmailAddressesController < ApplicationController
       time_left = 5.minutes - (Time.current - email_address.confirmation_sent_at)
       minutes_left = (time_left / 60).ceil
       redirect_to edit_profile_path, alert: "Please wait #{minutes_left} #{'minute'.pluralize(minutes_left)} before requesting another confirmation email."
-    else
-      email_address.send_confirmation_email
+    elsif email_address.send_confirmation_email
       redirect_to edit_profile_path, notice: "Confirmation email sent to #{email_address.email}."
+    else
+      redirect_to edit_profile_path, alert: "We could not send the confirmation email to #{email_address.email}. Try again in a few minutes."
     end
   end
 
