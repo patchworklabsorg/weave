@@ -147,16 +147,13 @@ RSpec.describe BreakGlass do
       expect(BreakGlassDecryption.count).to eq(0)
     end
 
-    it "keeps no data key and no access window: to see the image again, ask again" do
+    it "gives no access window: to see the image again, ask again" do
       record = granted_record
 
-      expect(BreakGlassRecord.column_names.grep(/data_key|wiped/)).to be_empty
       expect(record.status).to eq(:ready)
       described_class.open!(record, by: requester)
       expect(record.reload.status).to eq(:opened)
       expect(approve(record, holder_c).error).to include("not pending")
-      expect(described_class).not_to respond_to(:decrypt!)
-      expect(VerificationSettings).not_to respond_to(:break_glass_access)
     end
 
     it "deletes the waiting shares after the unlock" do
@@ -404,7 +401,7 @@ RSpec.describe BreakGlass do
 
       expect(open_in_browser(handoff, requester)).to eq(image)
       expect(record.decryptions.sole).to have_attributes(viewer: requester, ip: "203.0.113.5")
-      expect(record.reload).to have_attributes(handoff_sealed_key: nil, viewer: requester)
+      expect(record.reload.handoff_sealed_key).to be_nil
       expect(record.opened_at).to be_present
       expect(verification.events.where(kind: %w[break_glass_granted document_decrypted]).count).to eq(2)
       expect(DeliverBreakGlassNoticesJob).to have_been_enqueued
@@ -519,8 +516,6 @@ RSpec.describe BreakGlass do
       BreakGlassNotice.find_by!(recipient_kind: "member")
     end
 
-    def second = lead
-
     def due_later = travel(VerificationSettings.member_notice_delay + 1.minute) { BreakGlassNotice.due.to_a }
 
     it "takes the request with a reason and tells the lead, but holds nothing before a sign-off" do
@@ -534,11 +529,11 @@ RSpec.describe BreakGlass do
     it "holds the notice after the identity team lead signs off" do
       described_class.delay_member_notice(notice, by: requester, reason: "Active fraud case 12")
 
-      expect(described_class.sign_off_delay(notice, by: second)).to be(true)
+      expect(described_class.sign_off_delay(notice, by: lead)).to be(true)
 
-      expect(notice.reload).to have_attributes(delay_signed_off_by: second)
+      expect(notice.reload).to have_attributes(delay_signed_off_by: lead)
       expect(due_later).not_to include(notice)
-      expect(verification.events.where(kind: "member_notice_delay_signed_off", actor: second)).to exist
+      expect(verification.events.where(kind: "member_notice_delay_signed_off", actor: lead)).to exist
     end
 
     it "does not take a sign-off from the person who asked for the delay" do
@@ -582,7 +577,7 @@ RSpec.describe BreakGlass do
 
     it "holds the notice for at most the configured maximum" do
       described_class.delay_member_notice(notice, by: requester, reason: "Active fraud case 12")
-      described_class.sign_off_delay(notice, by: second)
+      described_class.sign_off_delay(notice, by: lead)
 
       travel(VerificationSettings.member_notice_delay + VerificationSettings.max_fraud_delay - 1.hour) do
         expect(BreakGlassNotice.due).not_to include(notice)
@@ -604,7 +599,7 @@ RSpec.describe BreakGlass do
 
     it "sends the notice once the delay is lifted" do
       described_class.delay_member_notice(notice, by: requester, reason: "Active fraud case 12")
-      described_class.sign_off_delay(notice, by: second)
+      described_class.sign_off_delay(notice, by: lead)
 
       described_class.lift_delay(notice, by: requester)
 

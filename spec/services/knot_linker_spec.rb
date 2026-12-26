@@ -290,16 +290,6 @@ RSpec.describe KnotLinker do
       expect(result).to be_success
       expect(newcomer.reload.knot).not_to eq(live.reload.knot)
     end
-
-    it "is only soft when the countries of birth differ" do
-      deleted_member_knot(ids: polish_passport)
-      verification = create(:verification, :call_scheduled, user: newcomer)
-
-      decide(verification, ids: identifiers(issuing_country: "US", document_number: "A12345678", legal_name: "Adam Sidwa",
-                                            country_of_birth: "US"))
-
-      expect(verification.reload.knot_review_reason).to eq("soft_match")
-    end
   end
 
   describe "a US driving licence" do

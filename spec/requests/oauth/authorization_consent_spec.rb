@@ -187,7 +187,6 @@ RSpec.describe "OAuth authorization consent screen", type: :request do
       get oauth_authorization_path, params: authorization_params
 
       expect(form_action(response)).to eq("form-action 'self' https://client.example.com")
-      expect(form_action(response)).not_to include("urn:")
     end
 
     # The allowance comes from the application's registered URIs, not from the

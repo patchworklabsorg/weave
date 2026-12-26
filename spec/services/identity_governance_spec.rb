@@ -352,7 +352,7 @@ RSpec.describe IdentityGovernance do
     it "refuses a key holder who is not on the team" do
       result = described_class.propose(kind: "add_key_holder", subject: create(:user, :verified), by: owner, reason: "x")
 
-      expect(result).not_to be_success
+      expect(result.message).to include("must be on the identity team first")
     end
 
     it "refuses a key holder change when the owner is the only board member, so nobody approves it alone" do

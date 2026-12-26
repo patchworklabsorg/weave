@@ -101,7 +101,6 @@ RSpec.describe "Demographics vault guard" do # rubocop:disable RSpec/DescribeCla
   end
 
   it "keeps no version history of the vault" do
-    expect(DemographicRecord.new).not_to respond_to(:versions)
     [DemographicRecord, DemographicFold, DemographicDepartedTotal].each do |model|
       expect(model.new).not_to respond_to(:versions)
       expect(model.filter_attributes).to include("envelope")

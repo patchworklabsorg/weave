@@ -37,9 +37,8 @@ RSpec.describe VerificationFlow do
     end
 
     it "tells the identity team's Slack channel that a document waits for pre-review" do
-      result = nil
-      expect { result = described_class.submit(member, document: image, document_type: "passport") }
-        .to have_enqueued_job(NotifyIdentityTeamJob).with("verification_submitted", anything)
+      result = described_class.submit(member, document: image, document_type: "passport")
+
       expect(NotifyIdentityTeamJob).to have_been_enqueued.with("verification_submitted", result.verification)
     end
 

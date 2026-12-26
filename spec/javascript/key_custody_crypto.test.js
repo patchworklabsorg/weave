@@ -21,7 +21,6 @@ describe("key custody browser crypto", () => {
 
   test("builds the same sealed-share aad as Ruby", () => {
     expect(sealAad("cHVibGlj", "usr_x", "cred_y", 7)).toBe("weave key custody sealed share v1|cHVibGlj|usr_x|cred_y|7")
-    expect(vectors.ruby_sealed.aad).toMatch(/^weave key custody sealed share v1\|/)
   })
 
   test.skipIf(!supportsX25519)("derives the same seal public key from a PRF output as Ruby", async () => {

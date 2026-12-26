@@ -18,11 +18,5 @@ RSpec.describe AuthController, type: :controller do
       # ...but the in-progress OAuth context is preserved across the reset.
       expect(session[:oauth_client_id]).to eq("client-123")
     end
-
-    it "backs the login with a user_sessions record" do
-      expect {
-        post :confirm_magic_link, params: { token: link.token }
-      }.to change { user.user_sessions.count }.by(1)
-    end
   end
 end

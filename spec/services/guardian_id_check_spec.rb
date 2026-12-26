@@ -175,6 +175,10 @@ RSpec.describe GuardianIdCheck do
       digital_id_reading(legal_name: "Ada Hopper", date_of_birth: member.birthday, document_number: "M1", place_of_birth: nil)
     end
 
+    def both_readings
+      ->(subject) { DigitalIdProvider::Check.new(state: :approved, reading: subject.is_a?(GuardianConsent) ? guardian_reading : member_reading) }
+    end
+
     def member_attempt
       verification = VerificationFlow.submit(member, document: nil, document_type: nil, verification_method: "digital_id_call").verification
       VerificationFlow.start_digital_id(verification, return_url:)
@@ -203,9 +207,7 @@ RSpec.describe GuardianIdCheck do
       provider.state = :approved
       # The fake provider gives one reading for every session: the member's
       # for the attempt, then the guardian's for the consent.
-      allow(provider).to receive(:check) do |subject|
-        DigitalIdProvider::Check.new(state: :approved, reading: subject.is_a?(GuardianConsent) ? guardian_reading : member_reading)
-      end
+      allow(provider).to receive(:check, &both_readings)
       described_class.refresh(consent)
 
       expect(verification.reload).to have_attributes(status: "verified", guardian_consent: consent)
@@ -229,9 +231,7 @@ RSpec.describe GuardianIdCheck do
       expect(verification.reload.digital_id_hold).to eq("call")
       expect(described_class.choose_call(consent)).to be(false)
 
-      allow(provider).to receive(:check) do |subject|
-        DigitalIdProvider::Check.new(state: :approved, reading: subject.is_a?(GuardianConsent) ? guardian_reading : member_reading)
-      end
+      allow(provider).to receive(:check, &both_readings)
       started
       described_class.refresh(consent)
       expect(verification.reload).to have_attributes(status: "verified", digital_id_hold: nil)
@@ -270,9 +270,7 @@ RSpec.describe GuardianIdCheck do
     it "does not pass after a verifier asked for a call" do
       verification = member_attempt
       expect(VerificationFlow.request_call(verification, by: create(:user, :identity_team))).to be(true)
-      allow(provider).to receive(:check) do |subject|
-        DigitalIdProvider::Check.new(state: :approved, reading: subject.is_a?(GuardianConsent) ? guardian_reading : member_reading)
-      end
+      allow(provider).to receive(:check, &both_readings)
 
       started
       described_class.refresh(consent)
@@ -282,10 +280,6 @@ RSpec.describe GuardianIdCheck do
     end
 
     describe "a wait that must not get stuck" do
-      def both_readings
-        ->(subject) { DigitalIdProvider::Check.new(state: :approved, reading: subject.is_a?(GuardianConsent) ? guardian_reading : member_reading) }
-      end
-
       it "tries again in a job when the provider does not answer after the guardian passed" do
         consent
         verification = member_attempt
@@ -366,9 +360,7 @@ RSpec.describe GuardianIdCheck do
     it "passes a waiting attempt when an admin reviews a flagged consent the guardian passed" do
       finish(guardian_reading)
       consent.update!(flags: ["same_device"])
-      allow(provider).to receive(:check) do |subject|
-        DigitalIdProvider::Check.new(state: :approved, reading: subject.is_a?(GuardianConsent) ? guardian_reading : member_reading)
-      end
+      allow(provider).to receive(:check, &both_readings)
       verification = member_attempt
       expect(verification).to be_awaiting_call
 

@@ -57,11 +57,9 @@ RSpec.describe "What we do with your data links", type: :request do
   end
 
   it "is on the guardian consent page" do
-    consent = create(:guardian_consent, raw_token: "guardian-token")
+    create(:guardian_consent, raw_token: "guardian-token")
 
     get guardian_consent_path(token: "guardian-token")
-
-    expect(consent).to be_persisted
     expect_link
   end
 

@@ -51,7 +51,6 @@ RSpec.describe KeyCustody::Shamir do
       shares = described_class.split(secret, share_count: 3, threshold: 2)
 
       expect(shares.map(&:bytesize)).to all(eq(33))
-      shares.combination(2).each { |pair| expect(described_class.combine(pair)).to eq(secret) }
       shares.permutation(2).each { |pair| expect(described_class.combine(pair)).to eq(secret) }
     end
 

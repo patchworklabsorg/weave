@@ -50,8 +50,6 @@ FactoryBot.define do
     country { "US" }
     address_type { "shipping" }
 
-    factory :shipping_address do
-      address_type { "shipping" }
-    end
+    factory :shipping_address
   end
 end

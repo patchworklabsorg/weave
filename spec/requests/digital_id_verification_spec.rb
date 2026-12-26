@@ -262,7 +262,7 @@ RSpec.describe "Digital ID verification", type: :request do
 
         get identity_verification_path(verification)
         expect(response.body).to include("One value is missing", "<strong>Berlin</strong>", "Country of birth (two letters)", "Ask for a call instead")
-        expect(response.body).not_to include("US state that issued the ID", "Call time (")
+        expect(response.body).not_to include("US state that issued the ID", "Call time")
 
         patch give_details_identity_verification_path(verification), params: { country_of_birth: "" }
         expect(flash[:alert]).to eq(I18n.t("verification.team.details_missing"))
