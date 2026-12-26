@@ -124,11 +124,8 @@ RSpec.describe "Admin search", type: :request do
     end
   end
 
-  # The refusals below changed shape when the shared command bar (needle)
-  # started reading this endpoint from the other Patchwork apps. They used to
-  # be 302s to the login page. Cross-origin a redirect is opaque: the bar
-  # cannot read where it went, so it could not tell "sign in" from "you may
-  # not" and reported that Weave was down. See CommandBarEndpoint.
+  # Never a redirect: cross-origin the command bar cannot read one (see
+  # CommandBarEndpoint).
   describe "refusals" do
     it "gives a member an empty list, not an error and not a redirect" do
       sign_in_via_magic_link(member)
@@ -150,11 +147,9 @@ RSpec.describe "Admin search", type: :request do
       expect(response.body).not_to include("Ada Lovelace")
     end
 
-    # The route used to sit inside `constraints AdminConstraint.new`, which
-    # refused three kinds of caller: no valid session, not an admin, and an
-    # admin who signed in with one factor while two are required. The route is
-    # outside that block now, so the controller chain has to refuse all three
-    # itself. One example each, below and above.
+    # The route is outside AdminConstraint, so the controller must refuse all
+    # three callers itself: no session, not an admin, and an admin who still
+    # owes a second factor.
     it "refuses an admin who still owes a second factor" do
       sign_in_via_magic_link(admin, two_factor: false)
 

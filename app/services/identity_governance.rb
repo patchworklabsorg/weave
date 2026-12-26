@@ -457,8 +457,6 @@ module IdentityGovernance
       )
     end
 
-    # Before the first key set, a bootstrap member counts as verified for the
-    # key holder role (see preconditions).
     # A discarded or pending first set does not close it: only an activated
     # one does, so a failed first ceremony can still be redone.
     def bootstrap_key_holder_waiver?(user) = KeyCustodyKeySet.where.not(activated_at: nil).none? && bootstrap_member?(user)

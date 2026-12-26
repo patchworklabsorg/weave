@@ -1,6 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Connects to data-controller="login-form"
 export default class extends Controller {
   static targets = ["email", "password", "passwordContainer", "submitButton", "loadingIndicator"]
 
@@ -9,7 +8,6 @@ export default class extends Controller {
     this.lastCheckedEmail = ""
     this.passwordLoginEnabled = false
 
-    // Ensure loading indicator is hidden on page load
     this.hideLoadingIndicator()
 
     // If email is pre-filled by browser, don't auto-check
@@ -27,12 +25,10 @@ export default class extends Controller {
   emailChanged() {
     const email = this.emailTarget.value.trim()
     
-    // Clear previous timeout
     if (this.emailCheckTimeout) {
       clearTimeout(this.emailCheckTimeout)
     }
 
-    // Hide password field and disable submit while checking
     this.hidePasswordField()
     this.submitButtonTarget.disabled = true
     this.submitButtonTarget.value = "Send magic link"
@@ -46,10 +42,8 @@ export default class extends Controller {
       return
     }
 
-    // Show loading indicator
     this.showLoadingIndicator()
 
-    // Debounce email checking
     this.emailCheckTimeout = setTimeout(() => {
       this.checkPasswordLoginEnabled(email)
     }, 800)
@@ -126,7 +120,6 @@ export default class extends Controller {
     this.loadingIndicatorTarget.hidden = true
   }
 
-  // Handle form submission
   submitForm(event) {
     // If password login is not enabled, clear password field
     // so the backend knows to send magic link

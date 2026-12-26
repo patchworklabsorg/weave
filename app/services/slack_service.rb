@@ -448,7 +448,6 @@ class SlackService
   def find_user_by_email(email, include_profile: false)
     raise ConfigurationError, "Slack client not configured" unless configured?
 
-    # First lookup user by email to get their ID
     response = @client.users_lookupByEmail(email: email)
 
     if response["ok"]
@@ -475,7 +474,6 @@ class SlackService
     nil
   end
 
-  # List all workspace members
   def list_members(limit: 200)
     raise ConfigurationError, "Slack client not configured" unless configured?
 
@@ -496,7 +494,6 @@ class SlackService
 
       break unless response["ok"]
 
-      # Only include full members (not bots, deleted, guests, or deactivated)
       page_members = response["members"].reject do |m|
         m["id"] == "USLACKBOT" || # Slackbot (special system account)
           m["is_bot"] ||
@@ -520,7 +517,6 @@ class SlackService
     []
   end
 
-  # Sync Slack users to IDP
   def sync_slack_users_to_idp
     return unless configured?
 
@@ -578,7 +574,6 @@ class SlackService
       elsif Weave.signup_blocked?(email)
         skipped_count += 1
       else
-        # Create new user from Slack member
         create_user_from_slack_member(member)
         synced_count += 1
       end
@@ -660,7 +655,6 @@ class SlackService
     { synced: synced_count, skipped: skipped_count }
   end
 
-  # Check if Slack is properly configured
   def configured?
     token.present? && team_id.present?
   end
@@ -1001,14 +995,11 @@ class SlackService
 
     profile = member["profile"]
 
-    # Parse name from Slack profile
     first_name = profile["first_name"].presence || profile["real_name"]&.split&.first || "NOTSET"
     last_name = profile["last_name"].presence || profile["real_name"]&.split&.drop(1)&.join(" ").presence || "NOTSET"
 
-    # Generate a secure random password that satisfies the password policy
     password = User.generate_secure_password
 
-    # Extract all profile fields
     profile_attrs = extract_slack_profile_fields(member, full_profile: full_profile)
     profile_attrs.merge!(manager_attrs_from_slack(nil, profile_attrs[:slack_manager_id], full_profile))
 

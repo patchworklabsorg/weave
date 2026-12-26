@@ -58,28 +58,23 @@ class Address < ApplicationRecord
   has_encrypted(*ENCRYPTED_FIELDS)
   has_encrypted(*ENCRYPTED_COORDINATES, type: :float)
 
-  # Standard address field validations
   validates :line1, presence: true, unless: :allow_partial_address
   validates :city, presence: true
   validates :state, presence: true
   validates :postal_code, presence: true, unless: :allow_partial_address
   validates :country, presence: true
 
-  # Contact field validations
   validates :contact_name, presence: true, if: -> { contact_email.present? || contact_phone_number.present? }
   validates_email_format_of :contact_email, allow_nil: true
   validate :validate_phone_number, if: -> { contact_phone_number.present? }
 
-  # Boolean field validations
   validates :supports_weekend_deliveries, :residential, inclusion: [true, false]
 
-  # Uniqueness constraint on addressable + type + address_type
   validates :address_type, uniqueness: {
     scope: [:addressable_type, :addressable_id, :type],
     message: "already exists for this addressable entity"
   }
 
-  # Phone number parsing callback
   before_save :parse_phone_number
 
   enum :address_type, {
@@ -106,7 +101,6 @@ class Address < ApplicationRecord
   private
 
   def validate_phone_number
-    # Parse phone number with country context if available
     country_code = country.present? ? self[:country] : nil
     parsed = Phonelib.parse(contact_phone_number, country_code)
 
@@ -119,7 +113,6 @@ class Address < ApplicationRecord
   def parse_phone_number
     return if contact_phone_number.blank?
 
-    # Parse phone number with country context if available
     country_code = self[:country].presence
     parsed = Phonelib.parse(contact_phone_number, country_code)
 

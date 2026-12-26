@@ -43,7 +43,6 @@ class UserAddress < Address
   include EncodedIds::HashidIdentifiable
   set_public_id_prefix :addr
 
-  # Additional validations specific to user addresses
   validates :addressable_type, inclusion: { in: ["User"] }
 
   # A move to another state or country ends a standing US residency result
@@ -53,10 +52,6 @@ class UserAddress < Address
   # after_update_commit when they name the same method.)
   after_commit :end_residency_after_move, on: %i[create update], if: :moved_for_residency?
 
-  # We could add more restrictive address type validation here if needed
-  # For now, relying on the base Address model's enum validation
-
-  # User-specific methods
   def user
     addressable
   end
@@ -73,7 +68,6 @@ class UserAddress < Address
     saved_change_to_country? || saved_change_to_state?
   end
 
-  # Override to provide user-specific validation messages
   def self.human_attribute_name(attr, options = {})
     case attr.to_s
     when "addressable"

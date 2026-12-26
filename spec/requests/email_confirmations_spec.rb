@@ -2,14 +2,8 @@
 
 require "rails_helper"
 
-# Regression coverage for a lockout that had no template behind it.
-#
-# EmailConfirmationsController#show has always been the destination
-# ApplicationController#authenticate_user! sends unconfirmed users to, but
-# app/views/email_confirmations/ never existed. Rails answers a missing template
-# with 406 Not Acceptable, so signing in with an unconfirmed account bounced
-# every request to a page that itself 406'd — a closed loop with no way out and
-# no error anyone could act on. 58 of 59 accounts were in that state.
+# ApplicationController#authenticate_user! sends every unconfirmed user to this
+# page, so it must render and must offer a way out.
 RSpec.describe "Email confirmations", type: :request do
   let(:user) { create(:user, :unverified) }
 

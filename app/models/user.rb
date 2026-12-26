@@ -89,7 +89,6 @@ class User < ApplicationRecord
   include EncodedIds::HashidIdentifiable
   set_public_id_prefix :usr
 
-  # set flipper id to p_id
   def flipper_id
     p_id
   end
@@ -158,7 +157,6 @@ class User < ApplicationRecord
   has_many :email_addresses, dependent: :delete_all
   has_many :email_change_requests, dependent: :delete_all
 
-  # Address associations
   has_many :addresses, as: :addressable, dependent: :destroy, class_name: "UserAddress", inverse_of: :addressable
   has_one :shipping_address, -> { where(address_type: "Shipping") }, as: :addressable, class_name: "UserAddress", dependent: :destroy, inverse_of: :addressable
   has_one :billing_address, -> { where(address_type: "Billing") }, as: :addressable, class_name: "UserAddress", dependent: :destroy, inverse_of: :addressable
@@ -482,7 +480,6 @@ class User < ApplicationRecord
 
   before_validation :generate_p_id, on: :create
 
-  # State machine for user status
   # whiny_persistence: false keeps the AASM 5 behavior: a bang event that
   # fails validation returns false and does not raise. AASM 6 raises.
   aasm column: :status, whiny_persistence: false do
@@ -986,7 +983,6 @@ class User < ApplicationRecord
   end
 
   def username
-    # first three letters of first name plus entire last name, all lowercase
     "#{first_name[0, 3]}#{last_name}".downcase
   end
 
@@ -1206,10 +1202,6 @@ class User < ApplicationRecord
   end
 
   def generate_p_id(hex_length: 9)
-    # Generates a global unique ID for the user.
-    # Format: PWL{random digit}{hex_length random hex characters, all uppercase}
-    # Example: PWL5A1B2C3D4 (SPWL5A1B2C3D4 on staging)
-
     numeric_first = SecureRandom.random_number(10).to_s
     bytes_needed = (hex_length / 2.0).ceil
     hex_chars = SecureRandom.hex(bytes_needed).upcase[0, hex_length]
