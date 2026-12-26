@@ -26,6 +26,5 @@
 <%= render "shared/theme" %>
 <%# Brand fonts are self-hosted and declared with @font-face in the compiled stylesheet. %>
 <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
-<%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
 <%= javascript_include_tag "application", "data-turbo-track": "reload", type: "module" %>
 <%= yield :head %>
