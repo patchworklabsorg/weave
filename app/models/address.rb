@@ -66,12 +66,13 @@ class Address < ApplicationRecord
   validates :city, presence: true
   validates :state, presence: true
   validates :postal_code, presence: true, unless: :allow_partial_address
-  validates :country, presence: true
+  # The reader answers nil for a code that is not in ISO 3166.
+  validates :country, presence: { message: "must be a two-letter code, such as US" }
 
   # Contact field validations
   # The profile form asks for a first and last name, and not for contact_name.
-  validates :contact_name, presence: true, if: lambda {
-    (contact_email.present? || contact_phone_number.present?) && contact_first_name.blank? && contact_last_name.blank?
+  validates :contact_first_name, presence: true, if: lambda {
+    (contact_email.present? || contact_phone_number.present?) && contact_name.blank? && contact_last_name.blank?
   }
   validates_email_format_of :contact_email, allow_blank: true
   validate :validate_phone_number, if: -> { contact_phone_number.present? }

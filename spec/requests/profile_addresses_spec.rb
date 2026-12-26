@@ -22,7 +22,7 @@ RSpec.describe "Profile addresses", type: :request do
   end
 
   it "saves the profile of a member with no address" do
-    submit_profile({ first_name: "Jane" }, same_as_shipping: true)
+    submit_profile({ first_name: "Jane" })
 
     expect(response).to redirect_to(root_path)
     expect(user.reload).to have_attributes(first_name: "Jane", shipping_address: nil, billing_address: nil)
@@ -52,6 +52,13 @@ RSpec.describe "Profile addresses", type: :request do
     expect(response).to redirect_to(root_path)
     expect(user.reload.shipping_address).to have_attributes(contact)
     expect(user.shipping_address[:country]).to eq("US")
+  end
+
+  it "asks for the country as a two-letter code" do
+    submit_profile({ shipping_address_attributes: { **address, country: "USA" } })
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("must be a two-letter code")
   end
 
   context "with saved addresses" do

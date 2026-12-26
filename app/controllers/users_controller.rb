@@ -112,14 +112,9 @@ class UsersController < ApplicationController
   def update
     @user = current_user
     begin
-      # Handle cropped image data if present
-      if params[:user][:cropped_image_data].present?
-        process_cropped_image(params[:user][:cropped_image_data])
-      end
-
       # The email changes only through EmailAddressesController (a step-up) and
       # EmailChangeRequest (both addresses agree).
-      sanitized = profile_address_params(sanitized_user_params.except(:cropped_image_data, :email))
+      sanitized = profile_address_params(sanitized_user_params.except(:email))
 
       if @user.update(sanitized)
         redirect_to root_path, notice: "Account successfully updated!"
@@ -145,7 +140,7 @@ class UsersController < ApplicationController
   end
 
   def sanitized_user_params
-    permitted_params = params.require(:user).permit(:first_name, :last_name, :legal_first_name, :legal_last_name, :email, :pronouns, :phone_number, :birthday, :cropped_image_data, :billing_same_as_shipping,
+    permitted_params = params.require(:user).permit(:first_name, :last_name, :legal_first_name, :legal_last_name, :email, :pronouns, :phone_number, :birthday, :billing_same_as_shipping,
                                                     shipping_address_attributes: Address::PARAMS + [:id],
                                                     billing_address_attributes: Address::PARAMS + [:id])
 

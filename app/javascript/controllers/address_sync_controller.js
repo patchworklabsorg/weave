@@ -13,12 +13,18 @@ export default class extends Controller {
     this.shipping = Array.from(this.element.querySelectorAll('[name*="shipping_address"]'))
     this.billing.forEach((input) => { if (!input.dataset.name) input.dataset.name = input.name })
 
-    const same = this.shipping.length > 0 && this.shipping.every((input, index) => {
-      const partner = this.billing[index]
-      return !partner || partner.value === input.value
-    })
-    if (same) this.toggleTarget.checked = true
+    if (this.sameAddress()) this.toggleTarget.checked = true
     this.sync()
+  }
+
+  // Two empty addresses are not the same address: a member who fills in only
+  // the shipping address did not ask for a billing address.
+  sameAddress() {
+    const pairs = this.billing.filter((input) => input.type !== "hidden").map((input) => {
+      const name = input.dataset.name.replace("billing_address", "shipping_address")
+      return [input.value, this.shipping.find((other) => other.name === name)?.value]
+    })
+    return pairs.some(([value]) => value !== "") && pairs.every(([value, other]) => value === other)
   }
 
   disconnect() {
