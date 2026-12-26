@@ -124,7 +124,7 @@ module UiHelper
   def http_url?(value)
     uri = URI.parse(value.to_s.strip)
     uri.is_a?(URI::HTTP) && uri.host.present?
-  rescue URI::InvalidURIError
+  rescue URI::Error
     false
   end
 
