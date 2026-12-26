@@ -91,6 +91,7 @@ RSpec.describe User, type: :model do
     subject { build(:user, p_id: "PWL0ABCDEF123") }
 
     it { is_expected.to validate_presence_of(:last_name) }
+
     it "validates email format" do
       user = build(:user, email: "invalid-email")
       expect(user).not_to be_valid

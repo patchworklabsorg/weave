@@ -106,6 +106,13 @@ RSpec.describe ThreadCount::Entry do
       expect(build(:thread_count_entry, kind: "reversal", level: nil)).not_to be_valid
       expect(build(:thread_count_entry, reverses: create(:thread_count_entry))).not_to be_valid
     end
+
+    it "can link evidence to another record" do
+      consent = create(:guardian_consent)
+      entry = create(:thread_count_entry, evidence: consent)
+
+      expect(described_class.find(entry.id).evidence).to eq(consent)
+    end
   end
 
   describe "when accounts are deleted" do

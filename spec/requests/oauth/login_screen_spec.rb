@@ -58,11 +58,12 @@ RSpec.describe "OAuth login screen", type: :request do
       expect(response).to redirect_to("/oauth/login?client_id=#{application.uid}")
     end
 
-    it "asks for an email and a magic link" do
+    it "asks for an email and a magic link, not a password" do
       follow_redirect!
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Send magic link")
+      expect(Nokogiri::HTML(response.body).at_css("input[type='password']")).to be_nil
     end
 
     it "names the client so the visitor knows what they are signing in to" do
