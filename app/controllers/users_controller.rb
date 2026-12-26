@@ -2,7 +2,7 @@
 
 # app/controllers/users_controller.rb
 class UsersController < ApplicationController
-  skip_before_action :authenticate_user!, only: [:new, :create, :username_conflict]
+  skip_before_action :authenticate_user!, only: [:new, :create]
 
   before_action :set_scenario, only: [:new, :create]
 
@@ -14,23 +14,17 @@ class UsersController < ApplicationController
   end
 
   def create
-    begin
-      user_attrs = sanitized_user_params.merge(referral_params).slice(*@scenario.permitted_params)
+    user_attrs = sanitized_user_params.merge(referral_params).slice(*@scenario.permitted_params)
 
-      # Generate a random secure password for non-admin users
-      # They will only use magic links to login
-      random_password = User.generate_secure_password
-      user_attrs[:password] = random_password
-      user_attrs[:password_confirmation] = random_password
+    # Generate a random secure password for non-admin users
+    # They will only use magic links to login
+    random_password = User.generate_secure_password
+    user_attrs[:password] = random_password
+    user_attrs[:password_confirmation] = random_password
 
-      @user = User.new(user_attrs)
-      @user.signing_up = true
-      @user.signup_scenario = @scenario.slug
-    rescue ActiveRecord::RecordInvalid => e
-      @user = e.record
-      render :new, status: :unprocessable_content
-      return
-    end
+    @user = User.new(user_attrs)
+    @user.signing_up = true
+    @user.signup_scenario = @scenario.slug
 
     if @user.save
       # The visit started before the account, so Ahoy has it as anonymous. Its
@@ -47,17 +41,8 @@ class UsersController < ApplicationController
         redirect_to login_path, alert: "Account created, but we could not send a sign-in link. Enter your email below to get one."
       end
     else
-      # Check if this is a username conflict error
-      if @user.errors[:base]&.any? { |message| message.include?("snafu") }
-        redirect_to username_conflict_path
-      else
-        render :new, status: :unprocessable_content
-      end
+      render :new, status: :unprocessable_content
     end
-  end
-
-  def username_conflict
-    render "errors/username_conflict", layout: false
   end
 
   def show
@@ -112,18 +97,9 @@ class UsersController < ApplicationController
   def update
     @user = current_user
     begin
-      # Handle cropped image data if present
-      if params[:user][:cropped_image_data].present?
-        process_cropped_image(params[:user][:cropped_image_data])
-      end
-
       # The email changes only through EmailAddressesController (a step-up) and
       # EmailChangeRequest (both addresses agree).
-      sanitized = sanitized_user_params.except(:cropped_image_data, :email)
-      if sanitized[:billing_same_as_shipping] == "1" && sanitized[:billing_address_attributes].blank?
-        sanitized[:billing_address_attributes] = sanitized[:shipping_address_attributes].dup
-        sanitized[:billing_address_attributes].delete(:id) if sanitized[:billing_address_attributes][:id]
-      end
+      sanitized = profile_address_params(sanitized_user_params.except(:email))
 
       if @user.update(sanitized)
         redirect_to root_path, notice: "Account successfully updated!"
@@ -149,7 +125,7 @@ class UsersController < ApplicationController
   end
 
   def sanitized_user_params
-    permitted_params = params.require(:user).permit(:first_name, :last_name, :legal_first_name, :legal_last_name, :email, :pronouns, :phone_number, :birthday, :cropped_image_data, :billing_same_as_shipping,
+    permitted_params = params.require(:user).permit(:first_name, :last_name, :legal_first_name, :legal_last_name, :email, :pronouns, :phone_number, :birthday, :billing_same_as_shipping,
                                                     shipping_address_attributes: Address::PARAMS + [:id],
                                                     billing_address_attributes: Address::PARAMS + [:id])
 
@@ -166,11 +142,6 @@ class UsersController < ApplicationController
       end
     end
 
-    # Special handling for email - ensure it's properly formatted
-    if sanitized[:email].present?
-      sanitized[:email] = sanitized[:email].downcase.strip
-    end
-
     # Prevent birthday changes if already set (only allow initial setting).
     # Once a birthday exists, ignore any submitted birthday value, including an
     # attempt to clear it.
@@ -181,15 +152,32 @@ class UsersController < ApplicationController
     sanitized
   end
 
+  # The form always posts both addresses and the "same as shipping" flag, which
+  # is not an attribute of the user.
+  def profile_address_params(attributes)
+    same_as_shipping = attributes.delete(:billing_same_as_shipping) == "1"
+
+    # Addresses are optional, so an empty form for one that was never saved is not an error.
+    %i[shipping billing].each do |kind|
+      key = :"#{kind}_address_attributes"
+      attributes.delete(key) if @user.public_send(:"#{kind}_address").nil? && blank_address?(attributes[key])
+    end
+
+    if same_as_shipping && attributes[:shipping_address_attributes].present? && attributes[:billing_address_attributes].blank?
+      attributes[:billing_address_attributes] = attributes[:shipping_address_attributes].except(:id)
+    end
+
+    attributes
+  end
+
+  # Checkboxes always post a value, so they do not count.
+  def blank_address?(address)
+    address.blank? || address.except(:id, :residential, :supports_weekend_deliveries).values.all?(&:blank?)
+  end
+
   # Asked only at signup, so update does not permit these.
   def referral_params
     params.require(:user).permit(:referral_source, :referral_source_detail).to_h.symbolize_keys.transform_values { |value| value.to_s.strip.presence }
-  end
-
-  def user_params
-    params.require(:user).permit(:first_name, :last_name, :legal_first_name, :legal_last_name, :email, :pronouns, :password, :password_confirmation, :birthday,
-                                 shipping_address_attributes: UserAddress::PARAMS + [:id],
-                                 billing_address_attributes: UserAddress::PARAMS + [:id])
   end
 
 end

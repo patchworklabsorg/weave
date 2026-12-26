@@ -31,4 +31,11 @@ class Identity::BaseController < ApplicationController
     redirect_to root_path, alert: "Only the identity team can open this page."
   end
 
+  def yes_no(value)
+    case value.to_s
+    when "yes" then true
+    when "no" then false
+    end
+  end
+
 end

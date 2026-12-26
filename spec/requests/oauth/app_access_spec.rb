@@ -242,7 +242,7 @@ RSpec.describe "OAuth access to restricted apps", type: :request do
 
       remove_access
       existing_ids = Doorkeeper::AccessToken.pluck(:id)
-      body = refresh(Doorkeeper::AccessToken.last.plaintext_refresh_token || tokens["refresh_token"])
+      body = refresh(tokens["refresh_token"])
 
       expect(body["error"]).to eq("invalid_grant")
       expect(Doorkeeper::AccessToken.where.not(id: existing_ids).where(revoked_at: nil)).to be_empty

@@ -83,6 +83,16 @@ RSpec.describe EmailAddressesController, type: :controller do
       }.to have_enqueued_job(EmailAddressConfirmationJob)
       expect(flash[:notice]).to include(address.email)
     end
+
+    it "says so when the email could not be sent" do
+      address = create(:email_address, user: user)
+      allow(EmailAddressConfirmationJob).to receive(:perform_later).and_raise(StandardError, "queue down")
+
+      post :resend_confirmation, params: { id: address.public_id }
+
+      expect(flash[:notice]).to be_nil
+      expect(flash[:alert]).to include("could not send", address.email)
+    end
   end
 
   describe "DELETE #destroy" do

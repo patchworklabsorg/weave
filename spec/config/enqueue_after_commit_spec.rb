@@ -15,12 +15,12 @@ RSpec.describe "Enqueue after commit" do # rubocop:disable RSpec/DescribeClass
     clear_enqueued_jobs
 
     ApplicationRecord.transaction do
-      HeartbeatJob.perform_later("default")
+      ExpireGroupMembershipsJob.perform_later
       message.deliver_later
       expect(enqueued_jobs).to be_empty
     end
 
-    expect(enqueued_jobs.pluck("job_class")).to eq(%w[HeartbeatJob ActionMailer::MailDeliveryJob])
+    expect(enqueued_jobs.pluck("job_class")).to eq(%w[ExpireGroupMembershipsJob ActionMailer::MailDeliveryJob])
   end
 
   it "drops a job and an email when the transaction rolls back" do
@@ -28,7 +28,7 @@ RSpec.describe "Enqueue after commit" do # rubocop:disable RSpec/DescribeClass
     clear_enqueued_jobs
 
     ApplicationRecord.transaction do
-      HeartbeatJob.perform_later("default")
+      ExpireGroupMembershipsJob.perform_later
       message.deliver_later
       raise ActiveRecord::Rollback
     end

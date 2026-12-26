@@ -18,14 +18,6 @@ RSpec.describe "Guardian ID check", type: :request do
     expect(response.body).to include("Next step: confirm who you are", "We want a video call instead", "Check my ID with Fake ID", guardian_id_check_path(token:))
   end
 
-  it "does not offer it when the member has no digital ID path" do
-    Flipper.enable(DigitalIdProvider::OFF_FLAG)
-
-    get guardian_consent_path(token:)
-
-    expect(response.body).not_to include("Confirm who you are")
-  end
-
   it "sends the guardian to the provider with a return URL that has no token" do
     post guardian_id_check_path(token:)
 
@@ -107,6 +99,7 @@ RSpec.describe "Guardian ID check", type: :request do
       get guardian_consent_path(token:)
 
       expect(response.body).to include("We want a video call instead")
+      expect(response.body).not_to include("Check my ID")
     end
 
     it "does nothing for the member's own session, a pending consent or an unknown token" do

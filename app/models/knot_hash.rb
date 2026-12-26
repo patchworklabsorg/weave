@@ -29,8 +29,6 @@ class KnotHash < ApplicationRecord
   validates :kind, inclusion: { in: KnotHasher::KINDS }
   validates :digest, format: { with: /\A\h{64}\z/ }
 
-  scope :strong, -> { where(kind: KnotHasher::STRONG_KINDS) }
-  scope :soft, -> { where(kind: "soft") }
   scope :birth, -> { where(kind: "birth") }
 
   # Rows that match any of the digests (KnotHasher::Digest).

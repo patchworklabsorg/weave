@@ -19,13 +19,7 @@
         <% @grants.each do |grant| %>
           <div class="record flex-wrap">
             <div class="record-main flex flex-wrap items-center gap-2 min-w-0 max-sm:basis-full">
-              <% if grant.grantee.is_a?(Group) %>
-                <%= link_to grant.grantee.name, admin_group_path(grant.grantee), class: "record-title link-quiet" %>
-                <%= badge "Group", tone: :teal %>
-              <% else %>
-                <%= link_to grant.grantee.full_name, admin_user_path(grant.grantee), class: "record-title link-quiet" %>
-                <span class="record-meta"><%= grant.grantee.email %></span>
-              <% end %>
+              <%= render "admin/groups/grantee", grantee: grant.grantee %>
               <%= badge labels.fetch(grant.permission), tone: :grape %>
               <% if grant.recursive %><span class="record-meta">Also on the groups inside</span><% end %>
               <% if grant.expired? %>
@@ -45,13 +39,7 @@
         <% @inherited_grants.each do |grant| %>
           <div class="record flex-wrap">
             <div class="record-main flex flex-wrap items-center gap-2 min-w-0">
-              <% if grant.grantee.is_a?(Group) %>
-                <%= link_to grant.grantee.name, admin_group_path(grant.grantee), class: "record-title link-quiet" %>
-                <%= badge "Group", tone: :teal %>
-              <% else %>
-                <%= link_to grant.grantee.full_name, admin_user_path(grant.grantee), class: "record-title link-quiet" %>
-                <span class="record-meta"><%= grant.grantee.email %></span>
-              <% end %>
+              <%= render "admin/groups/grantee", grantee: grant.grantee %>
               <%= badge labels.fetch(grant.permits_manage_members? && !@group.manual? ? "view" : grant.permission), tone: :grape %>
               <span class="record-meta">Through <%= link_to grant.group.name, admin_group_path(grant.group, anchor: "grants"), class: "link" %></span>
             </div>

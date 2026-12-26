@@ -2,9 +2,7 @@
 
 class SlackWebhookService
   class << self
-    # Process team_join event - new user joined Slack
     def process_team_join(slack_user_data)
-      # Skip bots and deleted users
       return if slack_user_data["is_bot"] || slack_user_data["deleted"]
 
       slack_id = slack_user_data["id"]
@@ -23,7 +21,6 @@ class SlackWebhookService
         return
       end
 
-      # Check if user already exists in IDP
       user = User.find_for_any_email(email)
 
       # A second account for someone who is already in the workspace (for
@@ -34,7 +31,6 @@ class SlackWebhookService
 
       if user
         just_linked = user.slack_id.blank?
-        # Update existing user with Slack info
         user.update!(
           slack_id: slack_id,
           slack_joined_at: Time.current,
@@ -47,7 +43,6 @@ class SlackWebhookService
         Rails.logger.info "[SlackWebhookService] Not creating a user for Slack member #{slack_id}: email domain is blocked"
         return
       else
-        # Create new IDP user from Slack member
         user = create_user_from_slack_member(slack_user_data)
         Rails.logger.info "[SlackWebhookService] Created new user #{user.id} from Slack member #{slack_id}"
       end
@@ -70,7 +65,6 @@ class SlackWebhookService
       raise
     end
 
-    # Process user_change event - user profile updated in Slack
     def process_user_change(slack_user_data)
       return if slack_user_data["is_bot"]
 
@@ -89,12 +83,9 @@ class SlackWebhookService
       user.apply_slack_membership!(slack_user_data)
       return if slack_user_data["deleted"]
 
-      # Extract updated profile data
       profile = slack_user_data["profile"]
       updates = {}
 
-
-      # Update name if changed
       first_name = profile["first_name"] || profile["real_name"]&.split(" ")&.first
       last_name = profile["last_name"] || profile["real_name"]&.split(" ")&.drop(1)&.join(" ")
 
@@ -106,7 +97,6 @@ class SlackWebhookService
         updates[:last_name] = last_name
       end
 
-      # Apply updates if any
       if updates.any?
         user.update!(updates)
         Rails.logger.info "[SlackWebhookService] Updated user #{user.id} with changes: #{updates.keys.join(', ')}"
@@ -169,8 +159,8 @@ class SlackWebhookService
       email = profile["email"]&.downcase
 
       # Extract name components
-      first_name = profile["first_name"] || profile["real_name"]&.split(" ")&.first || "Unknown"
-      last_name = profile["last_name"] || profile["real_name"]&.split(" ")&.drop(1)&.join(" ") || "User"
+      first_name = profile["first_name"].presence || profile["real_name"]&.split&.first || "Unknown"
+      last_name = profile["last_name"].presence || profile["real_name"].to_s.split.drop(first_name.split.size).join(" ").presence || "User"
 
       # Create user with Slack info
       user = User.new(
@@ -184,11 +174,6 @@ class SlackWebhookService
         slack_pronouns: User.pronouns_from_slack(profile["pronouns"]),
         password: User.generate_secure_password # Random password - user logs in via magic link
       )
-
-      # Skip email confirmation if using Devise confirmable
-      if user.respond_to?(:skip_confirmation!)
-        user.skip_confirmation!
-      end
 
       user.save!
       user

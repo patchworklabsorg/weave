@@ -154,7 +154,7 @@ RSpec.describe "Sign-in to an app with email domains", type: :request do
       other = Doorkeeper::Application.create!(name: "Other", redirect_uri: "https://other.example.com/cb", scopes: "openid email")
       token = Doorkeeper::AccessToken.create!(application: other, resource_owner_id: member.id, scopes: "openid email")
 
-      get oauth_userinfo_path, headers: { "Authorization" => "Bearer #{token.plaintext_token || token.token}" }
+      get oauth_userinfo_path, headers: { "Authorization" => "Bearer #{token.plaintext_token}" }
 
       expect(response.parsed_body["email"]).to eq("personal@example.com")
     end

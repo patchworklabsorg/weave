@@ -23,7 +23,6 @@
 # them. The session at the provider is deleted when the result is recorded
 # (DeleteGuardianIdSessionJob).
 module GuardianIdCheck
-  RESULTS = %w[passed declined expired unreadable under_18 name_mismatch].freeze
   ADULT_AGE = 18
   # Each check costs money, so a guardian gets a few tries for one consent.
   MAX_CHECKS = 3

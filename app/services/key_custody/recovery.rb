@@ -25,11 +25,6 @@ module KeyCustody
                          .joins(:wrapped_shares).where(key_custody_wrapped_shares: { share_id: share.id }).distinct.to_a
     end
 
-    # The keys of the user with no sealed copy of this share yet.
-    def unwrapped_keys_for(share)
-      IdentityHardwareKey.active.where(user_id: share.holder_id).where.not(id: keys_for(share).map(&:id)).to_a
-    end
-
     # The options for the rewrap: one challenge for a key that opens the
     # share (with PRF on its seal salt), the sealed copies, and the new key's
     # seal public key and aad.

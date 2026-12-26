@@ -17,8 +17,6 @@
 # found" already covers both, and telling them apart would say that a record
 # exists to someone who may not see it. An admin page wins over a member page.
 class PublicIdsController < ApplicationController
-  before_action :authenticate_user!
-
   def show
     path = AdminPublicIdLookup.new(current_user, impersonating: impersonating?).find(params[:public_id])&.path ||
            MemberPublicIdLookup.new(current_user).find(params[:public_id])

@@ -23,9 +23,6 @@ Rails.application.configure do
     policy.frame_ancestors :none
     policy.base_uri :self
     policy.form_action :self
-
-    # Specify URI for violation reports (optional - uncomment if you want to collect violations)
-    # policy.report_uri "/csp-violation-report-endpoint"
   end
 
   # Generate a fresh random nonce per request for permitted inline scripts.
@@ -35,8 +32,4 @@ Rails.application.configure do
   # Flipper, Blazer, Mission Control) render correctly.
   config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }
   config.content_security_policy_nonce_directives = %w(script-src)
-
-  # Report violations without enforcing the policy (useful for testing)
-  # Uncomment to test CSP without breaking functionality:
-  # config.content_security_policy_report_only = true
 end

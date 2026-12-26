@@ -32,8 +32,6 @@ class WellKnownController < ApplicationController
                        "application/json"
                      when ".xml"
                        "application/xml"
-                     when ".txt"
-                       "text/plain"
                      else
                        "text/plain"
                      end

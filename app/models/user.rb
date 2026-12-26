@@ -89,7 +89,6 @@ class User < ApplicationRecord
   include EncodedIds::HashidIdentifiable
   set_public_id_prefix :usr
 
-  # set flipper id to p_id
   def flipper_id
     p_id
   end
@@ -158,7 +157,6 @@ class User < ApplicationRecord
   has_many :email_addresses, dependent: :delete_all
   has_many :email_change_requests, dependent: :delete_all
 
-  # Address associations
   has_many :addresses, as: :addressable, dependent: :destroy, class_name: "UserAddress", inverse_of: :addressable
   has_one :shipping_address, -> { where(address_type: "Shipping") }, as: :addressable, class_name: "UserAddress", dependent: :destroy, inverse_of: :addressable
   has_one :billing_address, -> { where(address_type: "Billing") }, as: :addressable, class_name: "UserAddress", dependent: :destroy, inverse_of: :addressable
@@ -328,7 +326,10 @@ class User < ApplicationRecord
   has_many :created_service_webhooks, class_name: "Service::Webhook",
                                       foreign_key: :created_by_id, dependent: :nullify, inverse_of: :created_by
 
-  accepts_nested_attributes_for :shipping_address, :billing_address, allow_destroy: true
+  # update_only: without an id, Rails would replace the saved address. That
+  # deletes it before the new one is checked, and hides a move from
+  # UserAddress#moved_for_residency?.
+  accepts_nested_attributes_for :shipping_address, :billing_address, allow_destroy: true, update_only: true
 
   before_save :set_address_types
   after_create :send_confirmation_email
@@ -427,10 +428,7 @@ class User < ApplicationRecord
 
   scope :last_seen_within, ->(ago) { joins(:user_sessions).where(user_sessions: { last_seen_at: ago.. }).distinct }
   scope :currently_online, -> { last_seen_within(15.minutes.ago) }
-  scope :active, -> { last_seen_within(30.days.ago) }
-  def active? = last_seen_at && (last_seen_at >= 30.days.ago)
 
-  scope :user, -> { where(role: %w[user admin superadmin owner]) }
   scope :admin, -> { where(role: %w[admin superadmin owner]) }
   scope :superadmin, -> { where(role: %w[superadmin owner]) }
   scope :owner, -> { where(role: "owner") }
@@ -482,7 +480,6 @@ class User < ApplicationRecord
 
   before_validation :generate_p_id, on: :create
 
-  # State machine for user status
   # whiny_persistence: false keeps the AASM 5 behavior: a bang event that
   # fails validation returns false and does not raise. AASM 6 raises.
   aasm column: :status, whiny_persistence: false do
@@ -545,8 +542,6 @@ class User < ApplicationRecord
   end
 
   # Whether this account may sign in at all: unlocked and in the active status.
-  # (User#active? is overloaded for "recently seen", so compare the status
-  # column directly.)
   def can_authenticate?
     !locked? && status.to_s == "active"
   end
@@ -708,6 +703,21 @@ class User < ApplicationRecord
     false
   end
 
+  # The sign-in link confirms the address (AuthController#confirm_magic_link).
+  # The wait starts before the send, in one write that skips validation, so
+  # requests at the same time, or a row that is not valid, send one email.
+  def resend_confirmation_link(requested_ip: nil, return_to: nil)
+    rows = self.class.where(id: id)
+    free = rows.where(confirmation_sent_at: nil).or(rows.where(confirmation_sent_at: ..5.minutes.ago))
+    return false if free.update_all(confirmation_sent_at: Time.current).zero? # rubocop:disable Rails/SkipsModelValidations
+
+    reload
+    return true if send_magic_link(requested_ip: requested_ip, return_to: return_to)
+
+    update_column(:confirmation_sent_at, nil) # rubocop:disable Rails/SkipsModelValidations
+    false
+  end
+
   def confirmation_period_valid?
     return false if confirmation_sent_at.nil?
 
@@ -781,8 +791,6 @@ class User < ApplicationRecord
   # staff and board are orthogonal roles that configure capabilities, not
   # access tiers. A plain member with no elevated role is a "community member".
   def board? = is_board
-  def staff? = is_staff
-  def contractor? = is_contractor
   def community_member? = user?
 
   # In the Slack workspace already — a slack_id is only ever set by syncing
@@ -891,10 +899,6 @@ class User < ApplicationRecord
     years
   end
 
-  # The blacklist flag of the member's Knot (see Knot). Program grants check
-  # it (see KnotGrants).
-  def knot_blacklisted? = knot&.blacklisted || false
-
   # Where this person is in joining the Slack. Drives the /slack onboarding
   # page. Each step is the next thing the person must do.
   #
@@ -986,23 +990,12 @@ class User < ApplicationRecord
     update_columns(slack_membership: membership, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
   end
 
-  # Human-facing membership label for profile/admin display.
-  def membership_label
-    labels = []
-    labels << "Board member" if is_board
-    labels << "Staff" if is_staff
-    labels << "Contractor" if is_contractor
-    labels << "Community member" if labels.empty?
-    labels.join(" · ")
-  end
-
   # Make Rails URL helpers use p_id instead of id
   def to_param
     p_id
   end
 
   def username
-    # first three letters of first name plus entire last name, all lowercase
     "#{first_name[0, 3]}#{last_name}".downcase
   end
 
@@ -1142,34 +1135,6 @@ class User < ApplicationRecord
     verifications.where(account_deleted_at: nil).update_all(account_deleted_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
   end
 
-  private
-
-  def admin_override_pretend?
-    ["admin"].include?(self.access_level)
-  end
-
-  def make_trusted!
-    trusted!
-  end
-
-  def make_admin!
-    admin!
-  end
-
-  def make_superadmin!
-    superadmin!
-  end
-
-  def make_owner!
-    owner!
-  end
-
-  def remove_trusted!
-    user!
-  end
-
-  private
-
   def identity_roles_need_identity_team
     return if identity_team
 
@@ -1250,10 +1215,6 @@ class User < ApplicationRecord
   end
 
   def generate_p_id(hex_length: 9)
-    # Generates a global unique ID for the user.
-    # Format: PWL{random digit}{hex_length random hex characters, all uppercase}
-    # Example: PWL5A1B2C3D4 (SPWL5A1B2C3D4 on staging)
-
     numeric_first = SecureRandom.random_number(10).to_s
     bytes_needed = (hex_length / 2.0).ceil
     hex_chars = SecureRandom.hex(bytes_needed).upcase[0, hex_length]

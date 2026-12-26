@@ -84,10 +84,6 @@ RSpec.describe "Thread Count project events API", type: :request do
   end
 
   it "keeps the member, the outcome and the reason out of the usage row" do
-    # The usage logger fails on raw Rack headers today. Stub the header filter
-    # so the row is written in full, as it will be once that is fixed.
-    allow_any_instance_of(Api::V1::ProjectEventsController).to receive(:filter_sensitive_headers).and_return({}) # rubocop:disable RSpec/AnyInstance
-
     post_event(params.merge(outcome: "blacklisted", reason: "SECRET-REASON"))
 
     usage = key.usages.sole

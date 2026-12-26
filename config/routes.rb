@@ -59,7 +59,6 @@
 #                                               POST        /signup(.:format)                                                                                 users#create
 #                                          join GET         /join/:slug(.:format)                                                                             users#new
 #                                               POST        /join/:slug(.:format)                                                                             users#create
-#                             username_conflict GET         /signup/username-conflict(.:format)                                                               users#username_conflict
 #                                         login GET         /login(.:format)                                                                                  auth#new_session
 #                                   oauth_login GET         /oauth/login(.:format)                                                                            auth#oauth_login
 #                                               POST        /login(.:format)                                                                                  auth#login
@@ -570,7 +569,6 @@ Rails.application.routes.draw do
     skip_controllers :userinfo
   end
 
-  # OAuth 2.0 endpoints
   namespace :oauth do
     get "userinfo", to: "userinfo#show"
 
@@ -593,8 +591,6 @@ Rails.application.routes.draw do
   post "/saml/sso", to: "saml/sso#create"
   get "/saml/sso/resume", to: "saml/sso#show", as: :saml_sso_resume
 
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
-
   # slack.patchworklabs.org is the public "join our Slack" address. It sends
   # everyone to the onboarding page on the canonical host, where the session
   # cookie lives. UTM values go along, so a tagged link still counts (see
@@ -607,8 +603,6 @@ Rails.application.routes.draw do
     }
   end
 
-  # Defines the root path route ("/")
-  # root "articles#index"
   root "home#index"
 
   # Joining the Patchwork Labs Slack: shows each person the next step
@@ -676,7 +670,6 @@ Rails.application.routes.draw do
   # A signup page for one source, such as /join/staff (see OnboardingScenarios).
   get "/join/:slug", to: "users#new", as: :join
   post "/join/:slug", to: "users#create"
-  get "/signup/username-conflict", to: "users#username_conflict", as: :username_conflict
 
   # Authentication routes
   get "/login", to: "auth#new_session", as: :login
@@ -954,16 +947,13 @@ Rails.application.routes.draw do
   match "/admin/search", to: "admin/search#index", via: %i[get options], as: :admin_search,
                          defaults: { format: :json }
 
-  # Admin namespace with constraint
   constraints AdminConstraint.new do
     namespace :admin do
-      # Admin dashboard is the root of the admin namespace
       root to: "dashboard#index"
 
       # What admins did to user accounts, and why (see AdminActivity)
       resource :audit_log, only: [:show]
 
-      # Resources and sub-resources
       # No destroy: accounts are deleted only through a deletion request, which
       # runs the deletion pipeline (DeletionPipeline) and sends the receipt.
       resources :users, except: [:destroy] do
@@ -1137,7 +1127,6 @@ Rails.application.routes.draw do
       # Staging only: mail allowlist entries an owner adds in the app.
       resources :staging_mail_allowlist_entries, path: "staging/mail-allowlist", only: [:index, :create, :destroy]
 
-      # Mount engines under /admin path
       mount MissionControl::Jobs::Engine, at: "/jobs"
       mount Audits1984::Engine => "/console"
       mount Flipper::UI.app(Flipper) { |builder| builder.use FeatureFlags::UserActorAdapter::UnknownActorRedirect }, at: "/flipper"
@@ -1193,10 +1182,5 @@ Rails.application.routes.draw do
   #     end
   #   end
   # end
-
-  # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-  # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
-
 
 end

@@ -28,9 +28,6 @@ module DataRetention
 
     def guardian_contact_until_age = Integer(config.fetch(:guardian_contact_until_age))
 
-    # The funder profiles (see FunderProfiles).
-    def funders = FunderProfiles.all
-
     def funder(key) = FunderProfiles.find(key)
 
     # The funder keys of a program (a program can have more than one).
@@ -102,9 +99,6 @@ module DataRetention
 
       upper - 1 == starts[index] ? starts[index].to_s : "#{starts[index]}-#{upper - 1}"
     end
-
-    # For specs that change a value.
-    def reset! = @config = nil
 
   end
 end

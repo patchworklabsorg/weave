@@ -26,6 +26,15 @@ RSpec.describe DemographicsVault::Envelope do
     expect { demographics_reader.open(parts.to_json) }.to raise_error(described_class::Unreadable)
   end
 
+  it "gives every envelope the same length, also for text that is not ASCII" do
+    lengths = ["woman", "é" * 100, "🧵" * 50].map do |text|
+      JSON.parse(described_class.seal({ "answers" => text }, public_key))["ct"].length
+    end
+
+    expect(lengths.uniq.size).to eq(1)
+    expect(demographics_reader.open(described_class.seal({ "answers" => "é" * 100 }, public_key))).to eq("answers" => "é" * 100)
+  end
+
   it "refuses a payload that does not fit the padding" do
     expect { described_class.seal({ "x" => "y" * 3000 }, public_key) }.to raise_error(described_class::TooLarge)
   end

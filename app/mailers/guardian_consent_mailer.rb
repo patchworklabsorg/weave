@@ -9,7 +9,6 @@ class GuardianConsentMailer < ApplicationMailer
   # token is the raw link token. It exists only in this email and in the job
   # arguments, as with MagicLinkMailer.
   def request_consent(consent, token)
-    @consent = consent
     @user = consent.user
     @consent_url = guardian_consent_url(token:)
 
@@ -17,7 +16,6 @@ class GuardianConsentMailer < ApplicationMailer
   end
 
   def receipt(consent, token)
-    @consent = consent
     @user = consent.user
     @id_check_next = GuardianIdCheck.offered?(consent)
     @consent_url = guardian_consent_url(token:)

@@ -12,6 +12,3 @@ test:
 # pub/sub. The Redis adapter also pinned the redis gem below 6.
 production:
   adapter: async
-
-staging:
-  adapter: async

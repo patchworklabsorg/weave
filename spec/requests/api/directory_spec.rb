@@ -268,7 +268,6 @@ RSpec.describe "Directory API", type: :request do
     end
 
     it "marks a user who can no longer sign in as inactive" do
-      ApplicationRoleAssignment.create!(role: role, assignee: reviewer)
       reviewer.update_column(:locked_at, Time.current) # rubocop:disable Rails/SkipsModelValidations
 
       expect(directory_get(api_v1_directory_user_path(reviewer.p_id))).to include("active" => false)

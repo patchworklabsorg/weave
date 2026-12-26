@@ -61,7 +61,7 @@ RSpec.describe SocialProfile do
     profile.destroy!
 
     versions = PaperTrail::Version.where(item_type: "SocialProfile", item_id: profile.id)
-    expect(versions.pluck(:event)).to eq(%w[create destroy])
+    expect(versions.order(:id).pluck(:event)).to eq(%w[create destroy])
     expect(versions.map { |version| [version.object, version.try(:object_changes)] }.to_s).not_to include("student")
   end
 

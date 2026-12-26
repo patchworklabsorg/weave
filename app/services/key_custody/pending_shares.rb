@@ -9,8 +9,8 @@
 #
 # - is encrypted with Lockbox and bound to its memory key (for example
 #   "break_glass:12:3"), so it opens only for that request;
-# - is deleted when the shares are combined (take), on a deny (discard),
-#   and after pending_share_minutes (sweep!, SweepPendingSharesJob);
+# - is deleted when the shares are combined (take), on a deny
+#   (discard_prefix), and after pending_share_minutes (sweep!, SweepPendingSharesJob);
 # - never reaches PaperTrail, a log, a job argument or the data-category
 #   matrix.
 #
@@ -46,8 +46,6 @@ module KeyCustody
 
       # Drops the share of one holder for this key.
       def remove(key, holder_id) = KeyCustodyPendingShare.where(memory_key: key, holder_id:).delete_all
-
-      def discard(key) = KeyCustodyPendingShare.where(memory_key: key).delete_all
 
       # Discards every key that starts with prefix.
       def discard_prefix(prefix)

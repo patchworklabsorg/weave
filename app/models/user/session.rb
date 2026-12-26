@@ -62,7 +62,6 @@ class User
     scope :not_impersonated, -> { where(impersonated_by_id: nil) }
     scope :expired, -> { where("expiration_at <= ?", Time.zone.now) }
     scope :not_expired, -> { where("expiration_at > ?", Time.zone.now) }
-    scope :recently_expired_within, ->(date) { expired.where("expiration_at >= ?", date) }
 
     extend Geocoder::Model::ActiveRecord
     geocoded_by :ip do |session, results|
@@ -199,7 +198,9 @@ class User
       parts << "Device: #{device_info}" if device_info.present?
       parts << "Created: #{TimeHelper.time_text(created_at)}"
       parts << "Status: #{ended? ? 'Expired' : 'Active'}"
-      parts.join("<br>")
+      # Mapkick shows the tooltip as plain text. Keep it so: device_info can be
+      # the raw User-Agent.
+      parts.join(" · ")
     end
 
     def session_color

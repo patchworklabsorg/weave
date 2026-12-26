@@ -56,7 +56,6 @@ class InviteToSlackJob < ApplicationJob
     # channel; they're promoted to full members once they accept the CoC.
     result = service.invite_to_workspace(
       email: user.email,
-      real_name: user.full_name,
       guest: scenario.guest_tier,
       channels: service.guest_channels(scenario.guest_tier, scenario.starter_channels)
     )

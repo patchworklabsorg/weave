@@ -59,8 +59,6 @@ class GrantDisbursement < ApplicationRecord
 
   def funder_key = funder.presence || DataRetention.funder_for_program(program)
 
-  delegate :year, to: :disbursed_on
-
   # The last day Weave keeps the record in full.
   def full_retention_ends_on = DataRetention.financial_retention_ends_on(disbursed_on, funder_key:, program:)
 

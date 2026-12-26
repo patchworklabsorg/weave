@@ -59,8 +59,6 @@ module KnotHasher
 
   # One hash of a Knot. digest is the hex HMAC.
   Digest = Data.define(:kind, :digest) do
-    def strong? = KnotHasher::STRONG_KINDS.include?(kind)
-
     def to_h = { "kind" => kind, "digest" => digest }
   end
 
@@ -135,12 +133,6 @@ module KnotHasher
 
       words = full.split.uniq.first(MAX_SOFT_NAME_WORDS)
       [full, *words.combination(2).map { |pair| pair.sort.join(" ") }].uniq
-    end
-
-    def soft_digest(legal_name, date_of_birth)
-      return nil unless date_of_birth.is_a?(Date)
-
-      digest("soft", normalize_name(legal_name), date_of_birth.iso8601)
     end
 
     def normalize_number(value)

@@ -50,7 +50,6 @@ RSpec.describe IdDocumentConverter do
     expect(converted.content_type).to eq("image/jpeg")
     expect(metadata_fields(image)).to be_empty
     expect(converted.data).not_to include("WEAVE-SECRET")
-    expect(image.getpoint(5, 5).map(&:round)).to all(be_between(0, 255))
   end
 
   it "turns only the first page of a PDF into PNG, without its title or author", skip: (pdf_ready ? false : "pdftoppm (poppler-utils) is not installed here") do

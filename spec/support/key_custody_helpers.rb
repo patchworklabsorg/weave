@@ -49,8 +49,6 @@ module KeyCustodyHelpers
       KeyCustody::Crypto.open_share(b64d(blob[:sealed]), private_key: seal_private_key, aad: blob[:aad])
     end
 
-    def b64e(bytes) = Base64.urlsafe_encode64(bytes, padding: false)
-
     def b64d(value) = Base64.urlsafe_decode64(value)
 
   end

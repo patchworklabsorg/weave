@@ -15,6 +15,13 @@ RSpec.describe SyncUserToSlackJob do
     described_class.perform_now(user.id)
   end
 
+  it "tries again after a Slack API error" do
+    user = create(:user, :verified)
+    allow(service).to receive(:sync_weave_id).and_raise(SlackService::ApiError)
+
+    expect { described_class.perform_now(user.id) }.to have_enqueued_job(described_class).with(user.id)
+  end
+
   it "stops when Slack is not configured" do
     user = create(:user, :verified)
     allow(service).to receive(:sync_weave_id).and_raise(SlackService::ConfigurationError)

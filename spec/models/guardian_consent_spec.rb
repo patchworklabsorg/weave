@@ -167,12 +167,11 @@ RSpec.describe GuardianConsent do
     end
 
     it "is purgeable 1 year after the account is deleted" do
-      kept = create(:guardian_consent, :granted, account_deleted_at: 11.months.ago)
+      create(:guardian_consent, :granted, account_deleted_at: 11.months.ago)
       old = create(:guardian_consent, :granted, account_deleted_at: 13.months.ago)
       create(:guardian_consent, :granted, granted_at: 3.years.ago)
 
       expect(described_class.purgeable).to contain_exactly(old)
-      expect(described_class.purgeable).not_to include(kept)
     end
 
     it "is purgeable 30 days after an unanswered link expires" do

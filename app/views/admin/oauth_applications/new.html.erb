@@ -40,13 +40,12 @@
 
         <div class="field-group">
           <%= form.label :scopes, class: "field-label" %>
-          <%= form.text_field :scopes, class: "field", placeholder: "profile email",
-              value: form.object.scopes || "profile email" %>
+          <%= form.text_field :scopes, class: "field", placeholder: "profile email" %>
           <%= render "scopes_hint" %>
         </div>
 
         <label class="choice">
-          <%= form.check_box :confidential, class: "checkbox", checked: true %>
+          <%= form.check_box :confidential, class: "checkbox" %>
           <span>
             Confidential Application
             <span class="choice-hint">

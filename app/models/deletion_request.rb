@@ -110,8 +110,6 @@ class DeletionRequest < ApplicationRecord
   scope :unfinished, -> { where(status: OPEN_STATES) }
   scope :review_overdue, -> { pending_review.where(review_due_at: ..Time.current) }
 
-  def open? = OPEN_STATES.include?(status)
-
   def review_overdue? = pending_review? && review_due_at <= Time.current
 
   def dormancy? = source == "dormancy"

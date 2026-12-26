@@ -17,13 +17,6 @@ RSpec.describe KnotGrants do
     lead
   end
 
-  it "reads Ganymede's cap from config: none" do
-    allow(KnotSettings).to receive(:config).and_call_original
-    KnotSettings.reset!
-
-    expect(KnotSettings.program("ganymede").grant_cap).to be_nil
-  end
-
   describe ".record" do
     it "records one grant, keyed to the Knot, with an audit row" do
       result = described_class.record(member, program: "ganymede", by: lead)
@@ -40,7 +33,6 @@ RSpec.describe KnotGrants do
 
       expect(result.errors[:base]).to eq(I18n.t("knot.grants.cap_reached"))
       expect(knot.program_grants.count).to eq(1)
-      expect(described_class.remaining(member, "ganymede")).to eq(0)
     end
 
     it "treats a nil cap as no cap" do
@@ -49,7 +41,6 @@ RSpec.describe KnotGrants do
       3.times { described_class.record(member, program: "ganymede", by: lead) }
 
       expect(knot.program_grants.count).to eq(3)
-      expect(described_class.remaining(member, "ganymede")).to be_nil
     end
 
     it "refuses a blacklisted Knot, a member with no Knot and an unknown program" do

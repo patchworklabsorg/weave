@@ -1,0 +1,7 @@
+<% if grantee.is_a?(Group) %>
+  <%= link_to grantee.name, admin_group_path(grantee), class: "record-title link-quiet" %>
+  <%= badge "Group", tone: :teal %>
+<% else %>
+  <%= link_to grantee.full_name, admin_user_path(grantee), class: "record-title link-quiet" %>
+  <span class="record-meta"><%= grantee.email %></span>
+<% end %>

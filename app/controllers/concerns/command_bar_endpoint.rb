@@ -70,13 +70,6 @@ module CommandBarEndpoint
     head :no_content
   end
 
-  # Nobody is signed in. The bar turns this into "Sign in to Weave to search
-  # it", which is safe to say: it is a fact about the browser, not about the
-  # person or about any record.
-  def command_bar_unauthenticated
-    render json: { error: "not signed in" }, status: :unauthorized
-  end
-
   # Signed in, but not allowed to search. An empty list, not an error.
   #
   # "You may not search Weave" is itself a fact about a person's standing, and

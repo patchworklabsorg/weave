@@ -22,8 +22,6 @@
 module ResidencyFlow
   Result = VerificationFlow::Result
 
-  STATUSES = %w[us_resident not_us_resident pending needs_check].freeze
-
   class << self
     # us_resident, not_us_resident, pending (a check is open) or needs_check.
     def status(user)

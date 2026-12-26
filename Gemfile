@@ -55,7 +55,6 @@ gem "net-ldap", "~> 0.20" # Active Directory password checks and changes (LDAPS)
 ###############################################################################
 gem "redis"
 gem "solid_queue"                        # Database-backed Active Job adapter
-gem "solid_cable"                        # Database-backed Action Cable
 gem "mission_control-jobs"               # Job monitoring
 
 ###############################################################################
@@ -164,14 +163,6 @@ group :test do
   # A SAML service provider for the specs: it checks what Weave signs
   gem "ruby-saml", "~> 1.18"
 end
-
-# Analytics/ML gems - commented out to reduce bloat
-# Uncomment and implement when needed for specific use cases:
-# gem "rollups"              # Time-series data aggregation
-# gem "prophet-rb"           # Time-series forecasting
-# gem "anomaly_detection"    # Detect anomalies in data
-# gem "breakout-detection"   # Detect breakouts/shifts in metrics
-# gem "disco"                # Recommendations engine
 
 gem "mapkick-rb"
 gem "phonelib"

@@ -138,8 +138,6 @@ class Verification < ApplicationRecord
 
   belongs_to :user, optional: true
   belongs_to :previous_attempt, class_name: "Verification", optional: true
-  has_one :next_attempt, class_name: "Verification", foreign_key: :previous_attempt_id,
-                         inverse_of: :previous_attempt, dependent: nil
   belongs_to :pre_reviewer, class_name: "User", optional: true
   belongs_to :call_scheduled_by, class_name: "User", optional: true
   belongs_to :verifier, class_name: "User", optional: true
@@ -239,11 +237,6 @@ class Verification < ApplicationRecord
   # No newer attempt took this one's place.
   scope :not_replaced, -> { where.not(id: unscoped.where.not(previous_attempt_id: nil).select(:previous_attempt_id)) }
   scope :knot_review_open, -> { call_scheduled.where.not(knot_review_reason: nil) }
-  # The fraud-evidence hold: attempts linked to a blacklisted Knot are exempt
-  # from the retention window while the flag stands (see docs/KYC.md).
-  scope :under_fraud_hold, -> { joins(:knot).where(knots: { blacklisted: true }) }
-
-  def fraud_hold? = knot&.blacklisted || false
 
   def document_call? = verification_method == "document_call"
 

@@ -155,12 +155,6 @@ Style/RegexpLiteral:
 Layout/DotPosition:
   Enabled: true
 
-# Layout/CommentIndentation:
-#   AllowForAlignment: true # this is erroring
-
-# Metrics/LineLength:
-#   Max: 80
-
 Bundler/OrderedGems:
   Enabled: false
 

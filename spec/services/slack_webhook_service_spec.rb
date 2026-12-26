@@ -74,14 +74,6 @@ RSpec.describe SlackWebhookService do
       end.to have_enqueued_mail(UserMailer, :slack_email_address_added)
     end
 
-    it "doesn't send the notice when the email is unchanged" do
-      create(:user, :verified, slack_id: "U322", email: "same@example.com")
-
-      expect do
-        described_class.process_user_change("id" => "U322", "profile" => { "email" => "same@example.com" })
-      end.not_to have_enqueued_mail(UserMailer, :slack_email_address_added)
-    end
-
     it "doesn't let the unconfirmed Slack email be used to request a magic link" do
       user = create(:user, :verified, slack_id: "U124", email: "old@example.com")
 
@@ -95,11 +87,10 @@ RSpec.describe SlackWebhookService do
       user = create(:user, :verified, slack_id: "U777", email: "same@example.com")
 
       expect do
-        described_class.process_user_change(
-          "id"      => "U777",
-          "profile" => { "email" => "same@example.com" }
-        )
-      end.not_to change(EmailAddress, :count)
+        expect do
+          described_class.process_user_change("id" => "U777", "profile" => { "email" => "same@example.com" })
+        end.not_to change(EmailAddress, :count)
+      end.not_to have_enqueued_mail(UserMailer, :slack_email_address_added)
 
       expect(user.reload.email_verified?).to be true
     end
@@ -201,6 +192,16 @@ RSpec.describe SlackWebhookService do
       end.to have_enqueued_job(PushSlackProfileFieldsJob).with(kind_of(Integer), only_present: true)
     end
 
+    # A one-word name leaves the last name empty, and User needs one.
+    [{ "real_name" => "Cher", "first_name" => "Cher", "last_name" => "" }, { "real_name" => "Cher" },
+     { "real_name" => "Mary Jane", "first_name" => "Mary Jane", "last_name" => "" }].each do |name|
+      it "creates a user from #{name}" do
+        described_class.process_team_join("id" => "U612", "profile" => { "email" => "cher@example.com", **name })
+
+        expect(User.find_by(slack_id: "U612")).to have_attributes(first_name: name["real_name"], last_name: "User")
+      end
+    end
+
     it "makes someone who joins as a regular member a member" do
       user = create(:user, :verified, email: "full@example.com")
 
@@ -229,14 +230,10 @@ RSpec.describe SlackWebhookService do
 
     # Slack leaves profile.email out of team_join events.
     context "when the event has no email" do
-      let(:slack) { instance_double(SlackService, post_code_of_conduct: true, other_account_linked?: false) }
-
-      before { allow(SlackService).to receive(:new).and_return(slack) }
-
       it "looks the email up, links the invited guest, and sends the code of conduct" do
         user = create(:user, :verified, email: "guest@example.com", slack_invited_at: 1.hour.ago)
-        allow(slack).to receive(:find_email).with("U605").and_return("guest@example.com")
-        expect(slack).to receive(:post_code_of_conduct).with("U605", form: false)
+        allow(slack_service).to receive(:find_email).with("U605").and_return("guest@example.com")
+        expect(slack_service).to receive(:post_code_of_conduct).with("U605", form: false)
 
         described_class.process_team_join(
           "id" => "U605", "is_restricted" => true, "is_ultra_restricted" => true,
@@ -249,7 +246,7 @@ RSpec.describe SlackWebhookService do
       end
 
       it "creates the account with the looked-up email for a walk-in" do
-        allow(slack).to receive(:find_email).with("U606").and_return("walkin2@example.com")
+        allow(slack_service).to receive(:find_email).with("U606").and_return("walkin2@example.com")
 
         user = described_class.process_team_join(
           "id" => "U606", "is_ultra_restricted" => true, "profile" => { "real_name" => "Walk In" }
@@ -260,8 +257,8 @@ RSpec.describe SlackWebhookService do
       end
 
       it "skips the joiner when Slack has no email for them either" do
-        allow(slack).to receive(:find_email).with("U607").and_return(nil)
-        expect(slack).not_to receive(:post_code_of_conduct)
+        allow(slack_service).to receive(:find_email).with("U607").and_return(nil)
+        expect(slack_service).not_to receive(:post_code_of_conduct)
 
         expect do
           expect(described_class.process_team_join("id" => "U607", "profile" => {})).to be_nil

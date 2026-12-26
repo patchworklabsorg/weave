@@ -67,28 +67,6 @@ class SlackService
     @user_client = build_user_client
   end
 
-  # Sync PWL ID to Slack profile for existing user
-  # Only updates users who are already in Slack - does not invite new users
-  def sync_user_to_slack(email:, p_id:)
-    raise ConfigurationError, "Slack client not configured" unless configured?
-    return if p_id.blank?
-
-    # Find user in Slack
-    slack_user = find_user_by_email(email)
-
-    if slack_user
-      Rails.logger.info "Found #{p_id} in Slack workspace, syncing PWL ID"
-      update_slack_profile_field(slack_user["id"], p_id)
-      { "ok" => true, "synced" => true, "user" => slack_user }
-    else
-      Rails.logger.info "User #{p_id} not found in Slack workspace, skipping"
-      { "ok" => true, "synced" => false, "message" => "User not in Slack workspace" }
-    end
-  rescue Slack::Web::Api::Errors::SlackError => e
-    Rails.logger.error "Slack API error syncing #{p_id}: #{e.message}"
-    raise ApiError, "Slack API error: #{e.message}"
-  end
-
   # Invite an email address to the Slack workspace.
   #
   # Slack has NO official invite API for non-Enterprise (nonprofit/standard)
@@ -106,12 +84,7 @@ class SlackService
 
   # guest: :single_channel (ultra_restricted, default — one channel until they
   #        accept the code of conduct), :multi_channel (restricted), or :member.
-  def invite_to_workspace(email:, real_name: nil, channels: nil, guest: :single_channel)
-    raise ConfigurationError, "Slack browser token (SLACK_BROWSER_TOKEN / xoxc) not configured" if browser_token.blank?
-    raise ConfigurationError, "Slack cookie (SLACK_COOKIE / xoxd) not configured" if slack_cookie.blank?
-    raise ConfigurationError, "Slack team_id not configured" if team_id.blank?
-    raise ConfigurationError, "Slack workspace subdomain (SLACK_WORKSPACE_SUBDOMAIN) not configured" if workspace_subdomain.blank?
-
+  def invite_to_workspace(email:, channels: nil, guest: :single_channel)
     restricted = guest == :multi_channel
     ultra_restricted = guest == :single_channel
     invite_type = if ultra_restricted
@@ -470,7 +443,6 @@ class SlackService
   def find_user_by_email(email, include_profile: false)
     raise ConfigurationError, "Slack client not configured" unless configured?
 
-    # First lookup user by email to get their ID
     response = @client.users_lookupByEmail(email: email)
 
     if response["ok"]
@@ -497,7 +469,6 @@ class SlackService
     nil
   end
 
-  # List all workspace members
   def list_members(limit: 200)
     raise ConfigurationError, "Slack client not configured" unless configured?
 
@@ -518,7 +489,6 @@ class SlackService
 
       break unless response["ok"]
 
-      # Only include full members (not bots, deleted, guests, or deactivated)
       page_members = response["members"].reject do |m|
         m["id"] == "USLACKBOT" || # Slackbot (special system account)
           m["is_bot"] ||
@@ -530,11 +500,7 @@ class SlackService
       Rails.logger.info "  Found #{page_members.size} active members on page #{page_count}"
       members.concat(page_members)
 
-      # Debug cursor handling
-      Rails.logger.info "  Response metadata: #{response['response_metadata'].inspect}"
       cursor = response["response_metadata"]&.dig("next_cursor")
-      Rails.logger.info "  Next cursor value: #{cursor.inspect}"
-      Rails.logger.info "  Cursor blank?: #{cursor.blank?}, Cursor empty?: #{cursor.to_s.empty?}"
 
       break if cursor.blank? || cursor.to_s.empty?
     end
@@ -546,7 +512,6 @@ class SlackService
     []
   end
 
-  # Sync Slack users to IDP
   def sync_slack_users_to_idp
     return unless configured?
 
@@ -604,13 +569,11 @@ class SlackService
       elsif Weave.signup_blocked?(email)
         skipped_count += 1
       else
-        # Create new user from Slack member
         create_user_from_slack_member(member)
         synced_count += 1
       end
     rescue => e
       Rails.logger.error "Error syncing Slack user #{member['id']}: #{e.message}"
-      next
     end
 
     Rails.logger.info "Synced #{synced_count} Slack users, skipped #{skipped_count}"
@@ -650,7 +613,6 @@ class SlackService
     end
 
     update_slack_profile_field(user.slack_id, user.p_id)
-    true
   end
 
   # Links the user to slack_user. A new account (one that takes the place of a
@@ -681,14 +643,12 @@ class SlackService
       sync_weave_id(user) ? synced_count += 1 : skipped_count += 1
     rescue => e
       Rails.logger.error "Error syncing IDP user #{user.p_id}: #{e.message}"
-      next
     end
 
     Rails.logger.info "Synced #{synced_count} PWL IDs to Slack profiles, skipped #{skipped_count}"
     { synced: synced_count, skipped: skipped_count }
   end
 
-  # Check if Slack is properly configured
   def configured?
     token.present? && team_id.present?
   end
@@ -904,19 +864,20 @@ class SlackService
   end
 
   # Update Slack custom profile field with PWL ID
-  # Uses user token (requires users.profile:write scope)
+  # Uses user token (requires users.profile:write scope). Returns true when
+  # the ID was sent.
   def update_slack_profile_field(slack_user_id, p_id)
-    return unless slack_user_id.present? && p_id.present?
+    return false unless slack_user_id.present? && p_id.present?
 
     unless @user_client
       Rails.logger.warn "Slack user token not configured, cannot update profile fields"
-      return
+      return false
     end
 
     field_id = custom_field_id(PWL_ID_FIELD)
     unless field_id
       Rails.logger.warn "Slack workspace has no \"#{PWL_ID_FIELD}\" profile field, cannot sync PWL ID"
-      return
+      return false
     end
 
     @user_client.users_profile_set(
@@ -925,8 +886,10 @@ class SlackService
     )
 
     Rails.logger.info "Updated Slack profile field for user #{slack_user_id} with PWL ID #{p_id}"
+    true
   rescue Slack::Web::Api::Errors::SlackError => e
     Rails.logger.error "Error updating Slack profile field for #{slack_user_id}: #{e.message}"
+    false
   end
 
   # Label -> field ID for this workspace's custom profile fields, from
@@ -1029,14 +992,11 @@ class SlackService
 
     profile = member["profile"]
 
-    # Parse name from Slack profile
     first_name = profile["first_name"].presence || profile["real_name"]&.split&.first || "NOTSET"
     last_name = profile["last_name"].presence || profile["real_name"]&.split&.drop(1)&.join(" ").presence || "NOTSET"
 
-    # Generate a secure random password that satisfies the password policy
     password = User.generate_secure_password
 
-    # Extract all profile fields
     profile_attrs = extract_slack_profile_fields(member, full_profile: full_profile)
     profile_attrs.merge!(manager_attrs_from_slack(nil, profile_attrs[:slack_manager_id], full_profile))
 

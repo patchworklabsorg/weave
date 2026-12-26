@@ -55,9 +55,8 @@ This is the Patchwork Labs Identity Provider (IDP), a comprehensive OAuth 2.0 au
 ## Testing Guidelines
 
 ### Test Framework
-- **Unit/Integration**: Both RSpec (spec/) and Minitest (test/) are available
-- **System Tests**: Available in test/system/
-- Run tests with: `bin/rails test` or `rspec`
+- Tests are RSpec (spec/)
+- Run tests with: `bundle exec rspec <files>`
 
 ### Test Coverage
 - Write tests for new features and bug fixes
@@ -66,8 +65,8 @@ This is the Patchwork Labs Identity Provider (IDP), a comprehensive OAuth 2.0 au
 - Test security-critical code thoroughly
 
 ### Test Organization
-- Follow existing test structure in spec/ and test/ directories
-- Use fixtures for test data
+- Follow existing test structure in spec/
+- Use the factories in spec/factories for test data
 - Keep tests readable and maintainable
 
 ## Security Best Practices

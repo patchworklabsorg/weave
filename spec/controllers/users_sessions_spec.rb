@@ -7,6 +7,22 @@ RSpec.describe UsersController, type: :controller do
 
   before { sign_in user }
 
+  describe "GET #sessions" do
+    render_views
+
+    it "counts a location once, and shows the map tooltip as plain text" do
+      [[42.36, -71.06], [42.36, -71.06], [40.71, -74.01]].each_with_index do |(latitude, longitude), index|
+        user.user_sessions.create!(session_token: "map-#{index}", expiration_at: 1.day.from_now, latitude:, longitude:)
+      end
+
+      get :sessions
+
+      stat = Nokogiri::HTML(response.body).css(".stat").find { |card| card.text.include?("Unique locations") }
+      expect(stat.at_css(".stat-value").text).to eq("2")
+      expect(user.user_sessions.last.map_data[:tooltip]).to include(" · Status: Active")
+    end
+  end
+
   describe "DELETE #destroy_session" do
     it "revokes the specified session" do
       session_record = user.user_sessions.create!(

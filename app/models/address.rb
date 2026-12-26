@@ -46,9 +46,6 @@ class Address < ApplicationRecord
   belongs_to :addressable, polymorphic: true, inverse_of: :addresses
   attribute :allow_partial_address, :boolean, default: false
 
-  # STI configuration
-  self.inheritance_column = "type"
-
   # Encrypted with Lockbox. state and country stay in plain text for residency
   # checks and aggregates. The plain-text columns are ignored until a later
   # migration drops them.
@@ -61,26 +58,30 @@ class Address < ApplicationRecord
   has_encrypted(*ENCRYPTED_FIELDS)
   has_encrypted(*ENCRYPTED_COORDINATES, type: :float)
 
-  # Standard address field validations
   validates :line1, presence: true, unless: :allow_partial_address
   validates :city, presence: true
   validates :state, presence: true
   validates :postal_code, presence: true, unless: :allow_partial_address
-  validates :country, presence: true
+  # The reader answers nil for a code that is not in ISO 3166.
+  validates :country, presence: { message: "must be a two-letter code, such as US" }
 
   # Contact field validations
-  validates :contact_name, presence: true, if: -> { contact_email.present? || contact_phone_number.present? }
-  validates_email_format_of :contact_email, allow_nil: true
+  # The profile form asks for a first and last name, and not for contact_name.
+  validates :contact_first_name, presence: true, if: lambda {
+    (contact_email.present? || contact_phone_number.present?) && contact_name.blank? && contact_last_name.blank?
+  }
+  validates_email_format_of :contact_email, allow_blank: true
   validate :validate_phone_number, if: -> { contact_phone_number.present? }
 
-  # Boolean field validations
   validates :supports_weekend_deliveries, :residential, inclusion: [true, false]
 
-  # Uniqueness constraint on addressable + type + address_type
   validates :address_type, uniqueness: {
     scope: [:addressable_type, :addressable_id, :type],
     message: "already exists for this addressable entity"
   }
+
+  # Residency checks compare the stored code with "US".
+  normalizes :country, with: ->(code) { code.strip.upcase }
 
   # Phone number parsing callback
   before_save :parse_phone_number
@@ -100,31 +101,15 @@ class Address < ApplicationRecord
     line1? && city? && country? && postal_code?
   end
 
-  def incomplete?
-    !complete?
-  end
-
   def country
     return nil if self[:country].blank?
 
     ISO3166::Country[self[:country]]
   end
 
-  def country_name
-    country&.common_name || country&.iso_short_name
-  end
-
-  def self.ransackable_attributes(_auth_object = nil)
-    # The street lines are encrypted, so SQL cannot search them.
-    ["id"]
-  end
-
   private
 
   def validate_phone_number
-    return if contact_phone_number.blank?
-
-    # Parse phone number with country context if available
     country_code = country.present? ? self[:country] : nil
     parsed = Phonelib.parse(contact_phone_number, country_code)
 
@@ -137,7 +122,6 @@ class Address < ApplicationRecord
   def parse_phone_number
     return if contact_phone_number.blank?
 
-    # Parse phone number with country context if available
     country_code = self[:country].presence
     parsed = Phonelib.parse(contact_phone_number, country_code)
 

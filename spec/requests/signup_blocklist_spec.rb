@@ -24,6 +24,12 @@ RSpec.describe "Signup domain blocklist", type: :request do
     expect { sign_up("ada@mail.blocked.example") }.not_to change(User, :count)
   end
 
+  it "stores the address in lower case, without the spaces around it" do
+    sign_up(" Ada@Example.COM ")
+
+    expect(User.last.email).to eq("ada@example.com")
+  end
+
   it "allows a domain that only ends with the same letters" do
     expect { sign_up("ada@notblocked.example") }.to change(User, :count).by(1)
   end

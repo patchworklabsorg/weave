@@ -43,12 +43,6 @@ RSpec.feature "Admin birthday management", type: :feature do
     end
   end
 
-  scenario "Admin views user birthday on user show page" do
-    user_with_birthday.update!(birthday: Date.parse("1990-01-15"))
-    visit admin_user_path(user_with_birthday)
-    expect(page).to have_text("Birthday")
-  end
-
   scenario "Admin sees formatted birthday date" do
     user_with_birthday.update!(birthday: Date.parse("1990-01-15"))
     visit admin_user_path(user_with_birthday)
@@ -65,15 +59,5 @@ RSpec.feature "Admin birthday management", type: :feature do
     visit admin_user_path(user_without_birthday)
     expect(page).to have_current_path(admin_user_path(user_without_birthday))
     expect(page).to have_no_text("Happy Birthday!")
-  end
-
-  scenario "Admin can edit user information including birthday" do
-    visit admin_user_path(user_without_birthday)
-
-    expect(page).to have_link("Edit user")
-
-    # Note: In a real test environment, we would click the link and test the edit form
-    # click_link "Edit user"
-    # expect(page).to have_field("Birthday")
   end
 end

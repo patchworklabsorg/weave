@@ -39,7 +39,6 @@
 class DeveloperAppCollaborator < ApplicationRecord
   include AASM
   include EncodedIds::HashidIdentifiable
-  include PublicParamLookup
 
   set_public_id_prefix :dcol
 

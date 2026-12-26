@@ -21,11 +21,9 @@ module Webhooks
         return
       end
 
-      # Handle event callbacks
       if event_data["type"] == "event_callback"
         event_id = event_data["event_id"]
 
-        # Deduplicate events using Rails cache
         cache_key = "slack_event:#{event_id}"
         if Rails.cache.exist?(cache_key)
           Rails.logger.info "[Slack Webhook] Duplicate event #{event_id}, skipping"
@@ -33,10 +31,8 @@ module Webhooks
           return
         end
 
-        # Mark event as seen (24 hour TTL)
         Rails.cache.write(cache_key, true, expires_in: 24.hours)
 
-        # Process event asynchronously
         SlackWebhookEventJob.perform_later(event_data)
 
         # Respond immediately (Slack requires response within 3 seconds)
@@ -44,7 +40,6 @@ module Webhooks
         return
       end
 
-      # Unknown event type
       Rails.logger.warn "[Slack Webhook] Unknown event type: #{event_data['type']}"
       render json: { status: "ok" }, status: :ok
     rescue JSON::ParserError => e
@@ -152,10 +147,6 @@ module Webhooks
       end
 
       render json: { response_action: "clear" }
-    end
-
-    def devise_configured?
-      defined?(Devise)
     end
 
   end

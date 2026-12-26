@@ -91,7 +91,7 @@ RSpec.describe VerificationIdentifiers do
 
     it "accepts a two-letter state and is state-scoped" do
       expect(described_class.from_params(card.merge(issuing_region: "ma")))
-        .to have_attributes(issuing_region: "MA", valid?: true, state_scoped?: true, us_driving_licence?: false)
+        .to have_attributes(issuing_region: "MA", valid?: true, state_scoped?: true)
     end
 
     it "is US only" do

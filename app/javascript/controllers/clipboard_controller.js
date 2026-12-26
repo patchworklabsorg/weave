@@ -22,10 +22,6 @@ export default class extends Controller {
       done.hidden = false
       clearTimeout(this.timer)
       this.timer = setTimeout(() => { idle.hidden = false; done.hidden = true }, 1500)
-    } else {
-      const label = this.buttonTarget.textContent
-      this.buttonTarget.textContent = "Copied"
-      setTimeout(() => { this.buttonTarget.textContent = label }, 1500)
     }
   }
 }
