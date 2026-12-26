@@ -179,7 +179,7 @@ RSpec.describe KnotLinker do
       allow(described_class).to receive(:pass_errors).and_wrap_original do |original, *args, **kwargs|
         original.call(*args, **kwargs).tap do
           other = create(:knot)
-          document = KnotHasher.digests(identifiers).find(&:strong?)
+          document = KnotHasher.digests(identifiers).find { |found| found.kind == "document" }
           other.knot_hashes.create!(kind: document.kind, digest: document.digest)
         end
       end

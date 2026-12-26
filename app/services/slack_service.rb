@@ -67,28 +67,6 @@ class SlackService
     @user_client = build_user_client
   end
 
-  # Sync PWL ID to Slack profile for existing user
-  # Only updates users who are already in Slack - does not invite new users
-  def sync_user_to_slack(email:, p_id:)
-    raise ConfigurationError, "Slack client not configured" unless configured?
-    return if p_id.blank?
-
-    # Find user in Slack
-    slack_user = find_user_by_email(email)
-
-    if slack_user
-      Rails.logger.info "Found #{p_id} in Slack workspace, syncing PWL ID"
-      update_slack_profile_field(slack_user["id"], p_id)
-      { "ok" => true, "synced" => true, "user" => slack_user }
-    else
-      Rails.logger.info "User #{p_id} not found in Slack workspace, skipping"
-      { "ok" => true, "synced" => false, "message" => "User not in Slack workspace" }
-    end
-  rescue Slack::Web::Api::Errors::SlackError => e
-    Rails.logger.error "Slack API error syncing #{p_id}: #{e.message}"
-    raise ApiError, "Slack API error: #{e.message}"
-  end
-
   # Invite an email address to the Slack workspace.
   #
   # Slack has NO official invite API for non-Enterprise (nonprofit/standard)
@@ -530,11 +508,7 @@ class SlackService
       Rails.logger.info "  Found #{page_members.size} active members on page #{page_count}"
       members.concat(page_members)
 
-      # Debug cursor handling
-      Rails.logger.info "  Response metadata: #{response['response_metadata'].inspect}"
       cursor = response["response_metadata"]&.dig("next_cursor")
-      Rails.logger.info "  Next cursor value: #{cursor.inspect}"
-      Rails.logger.info "  Cursor blank?: #{cursor.blank?}, Cursor empty?: #{cursor.to_s.empty?}"
 
       break if cursor.blank? || cursor.to_s.empty?
     end
@@ -610,7 +584,6 @@ class SlackService
       end
     rescue => e
       Rails.logger.error "Error syncing Slack user #{member['id']}: #{e.message}"
-      next
     end
 
     Rails.logger.info "Synced #{synced_count} Slack users, skipped #{skipped_count}"
@@ -681,7 +654,6 @@ class SlackService
       sync_weave_id(user) ? synced_count += 1 : skipped_count += 1
     rescue => e
       Rails.logger.error "Error syncing IDP user #{user.p_id}: #{e.message}"
-      next
     end
 
     Rails.logger.info "Synced #{synced_count} PWL IDs to Slack profiles, skipped #{skipped_count}"

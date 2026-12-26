@@ -49,9 +49,6 @@ class Service::Key::Usage < ApplicationRecord
 
   # Scopes
   scope :recent, -> { order(requested_at: :desc) }
-  scope :errors, -> { where("response_code >= ?", 400) }
-  scope :successful, -> { where("response_code < ?", 400) }
-  scope :slow, ->(threshold_ms = 1000) { where("duration_ms > ?", threshold_ms) }
 
   # Methods
   def success?
@@ -60,10 +57,6 @@ class Service::Key::Usage < ApplicationRecord
 
   def error?
     response_code && response_code >= 400
-  end
-
-  def slow?(threshold_ms = 1000)
-    duration_ms && duration_ms > threshold_ms
   end
 
 end

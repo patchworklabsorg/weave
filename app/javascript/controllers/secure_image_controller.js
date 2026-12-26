@@ -6,11 +6,10 @@ import { base64ToBytes, fetchSecureImage, renderSecureImage } from "../lib/secur
 
 export default class extends Controller {
   static targets = ["canvas", "status", "button"]
-  static values = { url: String, confirm: String }
+  static values = { url: String }
 
   async show(event) {
     event.preventDefault()
-    if (this.confirmValue && !window.confirm(this.confirmValue)) return
     if (this.hasButtonTarget) this.buttonTarget.disabled = true
     this.say("Opening the image. This view is logged.")
     try {

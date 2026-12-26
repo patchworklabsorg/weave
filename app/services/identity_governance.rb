@@ -148,8 +148,6 @@ module IdentityGovernance
       ]
     end
 
-    def preconditions_met?(user) = preconditions(user).all?(&:met)
-
     # -- Proposals -------------------------------------------------------
 
     def propose(kind:, subject:, by:, reason:, scope: nil)

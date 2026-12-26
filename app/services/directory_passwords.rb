@@ -43,8 +43,7 @@ module DirectoryPasswords
   # A disabled, expired or restricted AD account (533, 701, 530, 531) answers
   # :invalid. AD sends those codes only for the right password, so a separate
   # message would tell a guesser that the guess was right.
-  SIGN_IN_STATUSES = %i[authenticated not_directory invalid locked throttled must_change_password unlinked unavailable].freeze
-
+  #
   # What a password write can come to: :ok, :not_directory, :policy_rejected,
   # :invalid_current_password, :throttled, :not_permitted, :unlinked,
   # :unavailable or :failed.

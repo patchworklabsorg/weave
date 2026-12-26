@@ -46,9 +46,6 @@ class Address < ApplicationRecord
   belongs_to :addressable, polymorphic: true, inverse_of: :addresses
   attribute :allow_partial_address, :boolean, default: false
 
-  # STI configuration
-  self.inheritance_column = "type"
-
   # Encrypted with Lockbox. state and country stay in plain text for residency
   # checks and aggregates. The plain-text columns are ignored until a later
   # migration drops them.
@@ -100,30 +97,15 @@ class Address < ApplicationRecord
     line1? && city? && country? && postal_code?
   end
 
-  def incomplete?
-    !complete?
-  end
-
   def country
     return nil if self[:country].blank?
 
     ISO3166::Country[self[:country]]
   end
 
-  def country_name
-    country&.common_name || country&.iso_short_name
-  end
-
-  def self.ransackable_attributes(_auth_object = nil)
-    # The street lines are encrypted, so SQL cannot search them.
-    ["id"]
-  end
-
   private
 
   def validate_phone_number
-    return if contact_phone_number.blank?
-
     # Parse phone number with country context if available
     country_code = country.present? ? self[:country] : nil
     parsed = Phonelib.parse(contact_phone_number, country_code)

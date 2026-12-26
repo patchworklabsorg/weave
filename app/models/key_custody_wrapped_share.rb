@@ -47,8 +47,6 @@ class KeyCustodyWrappedShare < ApplicationRecord
 
   def aad = self.class.aad(key_set: share.key_set, holder: share.holder, hardware_key_external_id: hardware_key.external_id, x: share.x)
 
-  def sealed_bytes = Base64.urlsafe_decode64(sealed)
-
   # What the browser needs to open it.
   def blob = { sealed:, aad: }
 

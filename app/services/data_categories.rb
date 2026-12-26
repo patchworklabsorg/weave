@@ -90,7 +90,5 @@ module DataCategories
 
     def exportable = ALL.select(&:exportable)
 
-    def with_outcome(outcome) = ALL.select { |category| category.outcome == outcome.to_s }
-
   end
 end

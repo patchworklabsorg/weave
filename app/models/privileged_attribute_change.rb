@@ -47,9 +47,8 @@
 #
 class PrivilegedAttributeChange < ApplicationRecord
   # The user columns the users trigger logs. Older rows also name the old
-  # role booleans (LEGACY_ATTRIBUTES).
+  # role booleans: is_board, identity_team, identity_key_holder, identity_lead.
   ATTRIBUTES = %w[role].freeze
-  LEGACY_ATTRIBUTES = %w[is_board identity_team identity_key_holder identity_lead].freeze
   ROLE_OPERATIONS = %w[grant revoke].freeze
 
   belongs_to :user, optional: true
@@ -57,7 +56,6 @@ class PrivilegedAttributeChange < ApplicationRecord
 
   scope :newest_first, -> { order(changed_at: :desc, id: :desc) }
   scope :between, ->(range) { where(changed_at: range) }
-  scope :role_changes, -> { where(operation: ROLE_OPERATIONS) }
 
   def role_change? = ROLE_OPERATIONS.include?(operation)
 

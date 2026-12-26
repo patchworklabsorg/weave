@@ -154,9 +154,5 @@ module Webhooks
       render json: { response_action: "clear" }
     end
 
-    def devise_configured?
-      defined?(Devise)
-    end
-
   end
 end

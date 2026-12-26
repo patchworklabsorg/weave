@@ -15,7 +15,7 @@ RSpec.describe KnotHasher do
     VerificationIdentifiers.new(**defaults, **overrides)
   end
 
-  def soft(name, date = Date.new(1990, 8, 12)) = described_class.soft_digest(name, date).digest
+  def soft(name, date = Date.new(1990, 8, 12)) = described_class.soft_digests(name, date).first.digest
 
   describe ".digests" do
     it "gives a document digest and a soft digest, as hex HMACs" do
@@ -119,10 +119,6 @@ RSpec.describe KnotHasher do
 
     it "gives no soft digest for an empty name" do
       expect(described_class.soft_digests(" -- ", Date.new(1990, 8, 12))).to eq([])
-    end
-
-    it "gives no soft digest for an empty name (full name only)" do
-      expect(described_class.soft_digest(" -- ", Date.new(1990, 8, 12))).to be_nil
     end
   end
 

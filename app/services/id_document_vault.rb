@@ -18,10 +18,6 @@ module IdDocumentVault
   Decrypted = Data.define(:data, :content_type, :filename)
 
   class << self
-    def stored?(verification) = verification.document_stored?
-
-    def sealed?(verification) = verification.document_sealed?
-
     # The Lockbox copy, for the pre-reviewer only (VerificationFlow checks
     # who). Nil after the image is sealed.
     def pre_review_read(verification)

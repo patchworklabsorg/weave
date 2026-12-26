@@ -50,7 +50,6 @@ class KeyCustodyEvent < ApplicationRecord
 
   validates :kind, inclusion: { in: KINDS }
 
-  before_update { raise ImmutableError, "Key custody events can't change" }
   before_destroy { raise ImmutableError, "Key custody events can't be deleted" }
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }

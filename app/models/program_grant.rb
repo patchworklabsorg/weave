@@ -29,6 +29,4 @@ class ProgramGrant < ApplicationRecord
   validates :program, inclusion: { in: ->(_) { KnotSettings.program_keys } }
   validates :granted_at, presence: true
 
-  def program_name = KnotSettings.program(program)&.name || program
-
 end

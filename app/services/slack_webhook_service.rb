@@ -185,11 +185,6 @@ class SlackWebhookService
         password: User.generate_secure_password # Random password - user logs in via magic link
       )
 
-      # Skip email confirmation if using Devise confirmable
-      if user.respond_to?(:skip_confirmation!)
-        user.skip_confirmation!
-      end
-
       user.save!
       user
     end

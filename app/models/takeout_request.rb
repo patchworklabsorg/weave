@@ -42,8 +42,6 @@ class TakeoutRequest < ApplicationRecord
 
   validates :status, inclusion: { in: STATUSES }
 
-  scope :downloadable, -> { where(status: "ready").where(expires_at: Time.current..) }
-
   def pending? = status == "pending"
 
   def downloadable? = status == "ready" && expires_at&.future? && archive.attached?

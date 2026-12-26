@@ -52,7 +52,6 @@ class Service::Webhook < ApplicationRecord
 
   # Scopes
   scope :active, -> { where(status: "active") }
-  scope :inactive, -> { where(status: "inactive") }
   scope :for_event, ->(event_type) { where(event_type: event_type) }
   # Active webhooks of active services: the ones that get deliveries.
   scope :deliverable, -> { active.joins(:service).merge(Service.active) }

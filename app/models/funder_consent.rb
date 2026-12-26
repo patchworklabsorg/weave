@@ -39,8 +39,6 @@ class FunderConsent < ApplicationRecord
 
   scope :live, -> { where(withdrawn_at: nil) }
 
-  def live? = withdrawn_at.nil?
-
   def profile = FunderProfiles.find(funder)
 
   class << self

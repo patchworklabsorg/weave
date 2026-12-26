@@ -10,7 +10,6 @@ module ConsoleAccess
   # columns of a table, and \q (or Ctrl-D) quits.
   class SqlConsole
     PROMPT = "sql> "
-    CONTINUATION_PROMPT = "...> "
     MAX_CELL_WIDTH = 60
     QUIT_COMMANDS = %w[\q exit quit].freeze
 

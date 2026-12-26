@@ -38,16 +38,10 @@ class Service < ApplicationRecord
 
   # Scopes
   scope :active, -> { where(status: "active") }
-  scope :inactive, -> { where(status: "inactive") }
-  scope :suspended, -> { where(status: "suspended") }
 
   # Methods
   def active?
     status == "active"
-  end
-
-  def inactive?
-    status == "inactive"
   end
 
   def suspended?

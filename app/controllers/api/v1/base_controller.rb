@@ -22,9 +22,6 @@ module Api
         # Only a digest of the key is stored (see Service::Key).
         key = Service::Key.find_by_api_key(api_key) # rubocop:disable Rails/DynamicFindBy -- a real method that digests the key
 
-        # Store the key for logging purposes
-        @current_key_for_logging = key
-
         # Create initial usage record for detailed logging
         if key
           @usage_record = key.usages.create(

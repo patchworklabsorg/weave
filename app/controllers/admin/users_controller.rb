@@ -96,17 +96,12 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def stop_impersonating
-    Rails.logger.info "Stop impersonating called. Current session: admin_id=#{session[:admin_id]}, user_id=#{session[:user_id]}"
-
     if session[:admin_id]
       admin_user = User.find(session[:admin_id])
-      Rails.logger.info "Found admin user: #{admin_user.full_name} (#{admin_user.id})"
 
       end_impersonation("stopped")
       session[:user_id] = session[:admin_id]
       session.delete(:admin_id)
-
-      Rails.logger.info "Session reset. New session: admin_id=#{session[:admin_id]}, user_id=#{session[:user_id]}"
       redirect_to admin_root_path, notice: "Stopped impersonating. Welcome back, #{admin_user.full_name}!"
     else
       Rails.logger.warn "No admin_id in session, cannot stop impersonating"

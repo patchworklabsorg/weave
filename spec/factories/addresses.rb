@@ -53,9 +53,5 @@ FactoryBot.define do
     factory :shipping_address do
       address_type { "shipping" }
     end
-
-    factory :billing_address do
-      address_type { "billing" }
-    end
   end
 end

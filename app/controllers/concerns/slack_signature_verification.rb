@@ -47,14 +47,10 @@ module SlackSignatureVerification
     )
 
     # Use constant-time comparison to prevent timing attacks
-    unless ActiveSupport::SecurityUtils.secure_compare(computed_signature, slack_signature)
-      Rails.logger.warn "[Slack Webhook] Signature verification failed"
-      render json: { error: "Invalid signature" }, status: :unauthorized
-      return
-    end
+    return if ActiveSupport::SecurityUtils.secure_compare(computed_signature, slack_signature)
 
-    # Signature is valid
-    true
+    Rails.logger.warn "[Slack Webhook] Signature verification failed"
+    render json: { error: "Invalid signature" }, status: :unauthorized
   end
 
   def slack_signing_secret

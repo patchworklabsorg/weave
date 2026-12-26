@@ -28,10 +28,6 @@ class SlackWebhookEventJob < ApplicationJob
     else
       Rails.logger.warn "[SlackWebhookEventJob] Unhandled event type: #{event_type}"
     end
-
-    # Mark as processed in cache
-    cache_key = "slack_event_processed:#{event_id}"
-    Rails.cache.write(cache_key, true, expires_in: 24.hours)
   rescue => e
     Rails.logger.error "[SlackWebhookEventJob] Error processing event #{event_id}: #{e.message}"
     Rails.logger.error e.backtrace.join("\n")

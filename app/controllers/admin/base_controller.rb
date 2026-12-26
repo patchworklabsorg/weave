@@ -5,7 +5,6 @@
 # the action ran, so authorize in a before_action:
 # spec/requests/admin_authorization_spec.rb checks each route for it.
 class Admin::BaseController < ApplicationController
-  include EnsureEnabled
   include KeyboardHints
 
   before_action :authenticate_user!

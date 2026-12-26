@@ -53,9 +53,6 @@ application.register("passkey-register", PasskeyRegisterController)
 import PasskeySignInController from "./passkey_sign_in_controller"
 application.register("passkey-sign-in", PasskeySignInController)
 
-import PasswordController from "./password_controller"
-application.register("password", PasswordController)
-
 import RevealController from "./reveal_controller"
 application.register("reveal", RevealController)
 

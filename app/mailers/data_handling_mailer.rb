@@ -45,7 +45,6 @@ class DataHandlingMailer < ApplicationMailer
 
   def dormancy_warning(user, days_before:, deadline:)
     @user = user
-    @days_before = days_before
     @deadline = deadline
     @login_url = login_url
 

@@ -30,11 +30,10 @@ RSpec.describe User, "roles" do # rubocop:disable RSpec/DescribeMethod
       end
     end
 
-    it "keeps board?, staff? and contractor?" do
+    it "keeps board? and is_manager_or_manageable?" do
       user = create(:user, :verified, is_board: true, is_staff: true)
 
-      expect([user.board?, user.staff?, user.contractor?]).to eq([true, true, false])
-      expect(user.membership_label).to eq("Board member · Staff")
+      expect(user.board?).to be(true)
       expect(user.is_manager_or_manageable?).to be(true)
     end
 

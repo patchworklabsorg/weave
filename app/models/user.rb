@@ -781,8 +781,6 @@ class User < ApplicationRecord
   # staff and board are orthogonal roles that configure capabilities, not
   # access tiers. A plain member with no elevated role is a "community member".
   def board? = is_board
-  def staff? = is_staff
-  def contractor? = is_contractor
   def community_member? = user?
 
   # In the Slack workspace already — a slack_id is only ever set by syncing
@@ -891,10 +889,6 @@ class User < ApplicationRecord
     years
   end
 
-  # The blacklist flag of the member's Knot (see Knot). Program grants check
-  # it (see KnotGrants).
-  def knot_blacklisted? = knot&.blacklisted || false
-
   # Where this person is in joining the Slack. Drives the /slack onboarding
   # page. Each step is the next thing the person must do.
   #
@@ -984,16 +978,6 @@ class User < ApplicationRecord
     return if slack_membership == membership
 
     update_columns(slack_membership: membership, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
-  end
-
-  # Human-facing membership label for profile/admin display.
-  def membership_label
-    labels = []
-    labels << "Board member" if is_board
-    labels << "Staff" if is_staff
-    labels << "Contractor" if is_contractor
-    labels << "Community member" if labels.empty?
-    labels.join(" · ")
   end
 
   # Make Rails URL helpers use p_id instead of id
@@ -1141,34 +1125,6 @@ class User < ApplicationRecord
   def mark_verifications_account_deleted
     verifications.where(account_deleted_at: nil).update_all(account_deleted_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
   end
-
-  private
-
-  def admin_override_pretend?
-    ["admin"].include?(self.access_level)
-  end
-
-  def make_trusted!
-    trusted!
-  end
-
-  def make_admin!
-    admin!
-  end
-
-  def make_superadmin!
-    superadmin!
-  end
-
-  def make_owner!
-    owner!
-  end
-
-  def remove_trusted!
-    user!
-  end
-
-  private
 
   def identity_roles_need_identity_team
     return if identity_team

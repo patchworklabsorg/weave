@@ -41,8 +41,6 @@ module KnotLinker
   class DuplicateAccount < StandardError; end
 
   Match = Data.define(:own_knot, :strong_knots, :birth_knots, :soft_only_knots) do
-    def strong? = strong_knots.any?
-
     def birth? = birth_knots.any?
 
     def soft_only? = soft_only_knots.any?

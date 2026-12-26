@@ -63,8 +63,5 @@ module VerificationSettings
 
     def require_user_verification? = config.dig(:key_custody, :require_user_verification) == true
 
-    # For specs that change a value.
-    def reset! = @config = nil
-
   end
 end

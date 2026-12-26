@@ -82,7 +82,7 @@ module KnotChanges
         # users.legal_* for the same name) does nothing.
         VerificationFlow.require_reverification(knot.user, reason:, actor: by) if reason
       end
-      errors.any? ? Result.new(request:, errors:) : Result.new(request:, errors: {})
+      Result.new(request:, errors:)
     end
 
     # The second person declines, or the requester withdraws.

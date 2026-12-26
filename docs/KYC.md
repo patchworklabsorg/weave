@@ -557,7 +557,7 @@ flowchart TD
 
 ### How the code reads roles
 
-The old accessors still work, and read the roles: `user.identity_team`, `user.identity_lead`, `user.identity_key_holder`, `user.is_board`, `user.is_staff`, `user.is_contractor` (each also with `?`), `user.board?`, `user.staff?` and `user.contractor?`. The scopes `User.identity_team`, `User.identity_key_holders` and `User.identity_leads` still work. New scopes: `User.board_members`, `User.staff_members`, `User.contractors` and `User.with_role(key, scope:)`.
+The old accessors still work, and read the roles: `user.identity_team`, `user.identity_lead`, `user.identity_key_holder`, `user.is_board`, `user.is_staff`, `user.is_contractor` (each also with `?`) and `user.board?`. The scopes `User.identity_team`, `User.identity_key_holders` and `User.identity_leads` still work. New scopes: `User.board_members`, `User.staff_members`, `User.contractors` and `User.with_role(key, scope:)`.
 
 - `user.has_role?(key, scope:)` and `user.role_scopes(key)` read the roles of one user. `KnotGrants.patch_lead?(user, program)` reads the patch lead role.
 - The roles of a user load in one query and stay cached (`active_user_roles`). For a list of users, use `User.with_roles` (preload), or Bullet reports an N+1.
@@ -1071,7 +1071,7 @@ The deletion pipeline calls `KnotLinker.write_record_and_detach!(user)` as step 
 
 ### How long a Knot is kept
 
-A Knot is kept for ever (`keep_years: ~`, locked). It has no expiry, and no job deletes it. The one-grant-for-life cap and the blacklist flag (which never fades) both depend on it. The Knot holds only one-way hashes, the flag and the grants, never a name or a reason.
+A Knot is kept for ever (locked, 2026-10-13). It has no expiry, and no job deletes it. The one-grant-for-life cap and the blacklist flag (which never fades) both depend on it. The Knot holds only one-way hashes, the flag and the grants, never a name or a reason.
 
 ### Two passes at the same time
 
@@ -1079,7 +1079,7 @@ The check before a pass and the write of the hashes are two steps. If another ac
 
 ### Fraud-evidence hold
 
-`Verification.under_fraud_hold` lists the attempts linked to a blacklisted Knot. A pass links the whole chain of attempts, failed calls too. The deletion part exempts these attempts from the 3-year retention window while the flag stands. When the flag is cleared, the normal window applies.
+The hold covers the attempts linked to a blacklisted Knot. A pass links the whole chain of attempts, failed calls too. The retention sweep (`DataRetention::Sweeps`) keeps these attempts past the 3-year window while the flag stands. When the flag is cleared, the normal window applies.
 
 ### Open values
 
@@ -1088,7 +1088,6 @@ The values are in `config/kyc/knot.yml`.
 | Key | Value | State |
 | --- | --- | --- |
 | `programs.ganymede.grant_cap` | null (no cap) | Decided 2026-11-03: a member can receive several Ganymede grants. It was 1 (one per person, for life) from 2026-10-12 |
-| `keep_years` | null (kept for ever) | Locked: a Knot has no expiry |
 | The Ganymede patch lead | Adam (`PWL8724F96B89`) in production: a `patch_lead` role scoped to `ganymede`. The old `patch_lead_p_ids` key is gone, and `KnotSettings` refuses it | Locked |
 | `knot.pepper` (credentials) | not set | Must be set in production before the first pass |
 

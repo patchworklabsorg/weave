@@ -152,14 +152,6 @@ FactoryBot.define do
       is_board { true }
     end
 
-    trait :staff do
-      is_staff { true }
-    end
-
-    trait :contractor do
-      is_contractor { true }
-    end
-
     # The patch lead of a program (default ganymede): a scoped role.
     trait :patch_lead do
       transient do
@@ -168,16 +160,6 @@ FactoryBot.define do
 
       after(:create) do |user, evaluator|
         RoleGrants.grant!(user, "patch_lead", scope: evaluator.patch_lead_program, reason: "factory")
-      end
-    end
-
-    trait :with_magic_link do
-      transient do
-        magic_link_token { SecureRandom.urlsafe_base64(32) }
-      end
-
-      after(:create) do |user, evaluator|
-        create(:user_magic_link, user: user, token: evaluator.magic_link_token)
       end
     end
   end
