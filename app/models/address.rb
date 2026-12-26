@@ -64,6 +64,7 @@ class Address < ApplicationRecord
   validates :postal_code, presence: true, unless: :allow_partial_address
   validates :country, presence: true
 
+  # Contact field validations
   validates :contact_name, presence: true, if: -> { contact_email.present? || contact_phone_number.present? }
   validates_email_format_of :contact_email, allow_nil: true
   validate :validate_phone_number, if: -> { contact_phone_number.present? }
@@ -75,6 +76,7 @@ class Address < ApplicationRecord
     message: "already exists for this addressable entity"
   }
 
+  # Phone number parsing callback
   before_save :parse_phone_number
 
   enum :address_type, {
