@@ -2,35 +2,6 @@
 
 require "rails_helper"
 
-# == Schema Information
-#
-# Table name: program_participations
-# Database name: primary
-#
-#  id             :bigint           not null, primary key
-#  age_band       :string
-#  amount_band    :string
-#  detached_at    :datetime
-#  funder         :string
-#  outcome        :string           not null
-#  program        :string           not null
-#  region         :string
-#  retained_until :datetime
-#  year           :integer          not null
-#  created_at     :datetime         not null
-#  updated_at     :datetime         not null
-#  user_id        :bigint
-#
-# Indexes
-#
-#  index_program_participations_on_retained_until                (retained_until)
-#  index_program_participations_on_user_id                       (user_id)
-#  index_program_participations_on_user_id_and_program_and_year  (user_id,program,year) UNIQUE WHERE (user_id IS NOT NULL)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
-#
 RSpec.describe ProgramParticipation do
   let(:user) { create(:user, :verified) }
 

@@ -2,27 +2,6 @@
 
 require "rails_helper"
 
-# == Schema Information
-#
-# Table name: application_revokers
-# Database name: primary
-#
-#  id                :bigint           not null, primary key
-#  adapter           :string           not null
-#  secret_ciphertext :text
-#  url               :string           not null
-#  created_at        :datetime         not null
-#  updated_at        :datetime         not null
-#  application_id    :bigint           not null
-#
-# Indexes
-#
-#  index_application_revokers_on_application_id  (application_id) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (application_id => oauth_applications.id) ON DELETE => cascade
-#
 RSpec.describe ApplicationRevoker do
   let(:revoker) { create(:application_revoker) }
 

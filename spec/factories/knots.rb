@@ -1,22 +1,5 @@
 # frozen_string_literal: true
 
-# == Schema Information
-#
-# Table name: knots
-# Database name: primary
-#
-#  id          :bigint           not null, primary key
-#  blacklisted :boolean          default(FALSE), not null
-#  user_id     :bigint
-#
-# Indexes
-#
-#  index_knots_on_user_id  (user_id) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
-#
 FactoryBot.define do
   factory :knot do
     user factory: %i[user verified]

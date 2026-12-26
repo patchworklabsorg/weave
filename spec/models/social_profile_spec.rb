@@ -2,30 +2,6 @@
 
 require "rails_helper"
 
-# == Schema Information
-#
-# Table name: social_profiles
-# Database name: primary
-#
-#  id                 :bigint           not null, primary key
-#  provider           :string           not null
-#  student            :boolean
-#  student_checked_at :datetime
-#  uid                :string           not null
-#  username           :string           not null
-#  created_at         :datetime         not null
-#  updated_at         :datetime         not null
-#  user_id            :bigint           not null
-#
-# Indexes
-#
-#  index_social_profiles_on_provider_and_uid      (provider,uid) UNIQUE
-#  index_social_profiles_on_user_id_and_provider  (user_id,provider) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (user_id => users.id)
-#
 RSpec.describe SocialProfile do
   let(:user) { create(:user, :verified) }
 

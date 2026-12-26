@@ -2,34 +2,6 @@
 
 require "rails_helper"
 
-# == Schema Information
-#
-# Table name: console_access_requests
-# Database name: primary
-#
-#  id           :bigint           not null, primary key
-#  claimed_at   :datetime
-#  code_digest  :string           not null
-#  confirmed_at :datetime
-#  confirmed_ip :string
-#  expires_at   :datetime         not null
-#  host         :string
-#  kind         :string           not null
-#  status       :string           default("pending"), not null
-#  created_at   :datetime         not null
-#  updated_at   :datetime         not null
-#  user_id      :bigint
-#
-# Indexes
-#
-#  index_console_access_requests_on_code_digest  (code_digest) UNIQUE
-#  index_console_access_requests_on_user_id      (user_id)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
-#
-
 RSpec.describe ConsoleAccessRequest do
   let(:admin) { create(:user, :admin) }
 
