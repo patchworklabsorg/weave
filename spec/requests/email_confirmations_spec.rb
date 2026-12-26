@@ -92,9 +92,27 @@ RSpec.describe "Email confirmations", type: :request do
 
       get magic_link_login_path(token:)
       expect(response).to have_http_status(:ok)
+      expect(user.reload).not_to be_email_verified
 
       post confirm_magic_link_path(token:)
       expect(user.reload).to be_email_verified
+    end
+
+    it "sends one email in five minutes, also for a member whose row is not valid" do
+      user.update_columns(last_name: "") # rubocop:disable Rails/SkipsModelValidations
+      expect(MagicLinkJob).to receive(:perform_later).once
+
+      2.times { post resend_email_confirmation_path }
+
+      expect(flash[:alert]).to include("Please wait 5 minutes")
+    end
+
+    it "sends one email for two requests at the same time" do
+      stale = User.find(user.id)
+      expect(MagicLinkJob).to receive(:perform_later).once
+
+      expect(user.resend_confirmation_link).to be(true)
+      expect(stale.resend_confirmation_link).to be(false)
     end
 
     it "does not say that an email was sent when it was not" do

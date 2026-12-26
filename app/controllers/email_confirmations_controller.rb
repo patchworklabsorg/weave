@@ -54,11 +54,7 @@ class EmailConfirmationsController < ApplicationController
           render turbo_stream: turbo_stream.replace("resend_section", partial: "resend_section", locals: { user: @user })
         end
       end
-    elsif @user.send_magic_link(requested_ip: request.remote_ip, return_to: session[:oauth_return_to])
-      # The sign-in link confirms the address (AuthController#confirm_magic_link).
-      # This sets confirmation_sent_at, which starts the wait before the next one.
-      @user.send_confirmation_email
-
+    elsif @user.resend_confirmation_link(requested_ip: request.remote_ip, return_to: session[:oauth_return_to])
       respond_to do |format|
         format.html do
           flash[:notice] = "A new confirmation email has been sent to your email address."

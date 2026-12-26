@@ -708,6 +708,21 @@ class User < ApplicationRecord
     false
   end
 
+  # The sign-in link confirms the address (AuthController#confirm_magic_link).
+  # The wait starts before the send, in one write that skips validation, so
+  # requests at the same time, or a row that is not valid, send one email.
+  def resend_confirmation_link(requested_ip: nil, return_to: nil)
+    rows = self.class.where(id: id)
+    free = rows.where(confirmation_sent_at: nil).or(rows.where(confirmation_sent_at: ..5.minutes.ago))
+    return false if free.update_all(confirmation_sent_at: Time.current).zero? # rubocop:disable Rails/SkipsModelValidations
+
+    reload
+    return true if send_magic_link(requested_ip: requested_ip, return_to: return_to)
+
+    update_column(:confirmation_sent_at, nil) # rubocop:disable Rails/SkipsModelValidations
+    false
+  end
+
   def confirmation_period_valid?
     return false if confirmation_sent_at.nil?
 
