@@ -147,8 +147,9 @@ class AuthController < ApplicationController
     # click) shouldn't read as an error — you're signed in, which is what you
     # wanted. A link that is still live and was asked for during an authorize
     # request goes on to that request, so a phone that is already signed in
-    # still resumes it.
-    if current_user == link.user
+    # still resumes it. A member with an unconfirmed address goes on to the
+    # confirmation step: the link is how they confirm it.
+    if current_user == link.user && link.user.email_verified?
       redirect_to((link.live? && link.return_to) || root_path)
       return
     end

@@ -83,5 +83,48 @@ RSpec.describe "Email confirmations", type: :request do
 
       expect(response).to redirect_to(email_confirmation_path)
     end
+
+    it "sends a sign-in link that confirms the address, also in the browser that is signed in" do
+      token = nil
+      allow(MagicLinkJob).to receive(:perform_later) { |_user, link_token| token = link_token.raw }
+
+      post resend_email_confirmation_path
+
+      get magic_link_login_path(token:)
+      expect(response).to have_http_status(:ok)
+
+      post confirm_magic_link_path(token:)
+      expect(user.reload).to be_email_verified
+    end
+
+    it "does not say that an email was sent when it was not" do
+      allow(MagicLinkJob).to receive(:perform_later)
+      allow(User::MagicLink).to receive(:issue!).and_raise(ActiveRecord::RecordInvalid.new(User::MagicLink.new))
+
+      post resend_email_confirmation_path
+
+      expect(flash[:notice].to_s).not_to include("has been sent")
+      expect(flash[:alert]).to include("could not send")
+      expect(user.reload.confirmation_period_valid?).to be(false)
+    end
+
+    it "keeps the notice for a member who confirmed in another tab" do
+      user.verify_email
+
+      post resend_email_confirmation_path, headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response).to redirect_to(root_path)
+      get root_path
+      follow_redirect! while response.redirect?
+      expect(response.body).to include("Your email is already confirmed.")
+    end
+
+    it "says 1 minute, not 1 minutes" do
+      user.update!(confirmation_sent_at: 270.seconds.ago)
+
+      post resend_email_confirmation_path
+
+      expect(flash[:alert]).to include("wait 1 minute before")
+    end
   end
 end

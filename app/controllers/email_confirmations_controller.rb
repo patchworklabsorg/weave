@@ -39,31 +39,24 @@ class EmailConfirmationsController < ApplicationController
     @user = current_user
 
     if @user.email_verified?
-      respond_to do |format|
-        format.html do
-          flash[:notice] = "Your email is already confirmed."
-          redirect_to root_path
-        end
-        format.turbo_stream do
-          flash.now[:notice] = "Your email is already confirmed."
-          redirect_to root_path
-        end
-      end
+      redirect_to root_path, notice: "Your email is already confirmed."
     elsif @user.confirmation_period_valid?
       time_left = 5.minutes - (Time.current - @user.confirmation_sent_at)
       minutes_left = (time_left / 60).ceil
 
       respond_to do |format|
         format.html do
-          flash[:alert] = "Please wait #{minutes_left} minutes before requesting another confirmation email."
+          flash[:alert] = "Please wait #{minutes_left} #{'minute'.pluralize(minutes_left)} before requesting another confirmation email."
           redirect_to email_confirmation_path
         end
         format.turbo_stream do
-          flash.now[:alert] = "Please wait #{minutes_left} minutes before requesting another confirmation email."
+          flash.now[:alert] = "Please wait #{minutes_left} #{'minute'.pluralize(minutes_left)} before requesting another confirmation email."
           render turbo_stream: turbo_stream.replace("resend_section", partial: "resend_section", locals: { user: @user })
         end
       end
-    else
+    elsif @user.send_magic_link(requested_ip: request.remote_ip, return_to: session[:oauth_return_to])
+      # The sign-in link confirms the address (AuthController#confirm_magic_link).
+      # This sets confirmation_sent_at, which starts the wait before the next one.
       @user.send_confirmation_email
 
       respond_to do |format|
@@ -76,6 +69,8 @@ class EmailConfirmationsController < ApplicationController
           render turbo_stream: turbo_stream.replace("resend_section", partial: "resend_section", locals: { user: @user })
         end
       end
+    else
+      redirect_to email_confirmation_path, alert: "We could not send a confirmation email. Try again later."
     end
   end
 
