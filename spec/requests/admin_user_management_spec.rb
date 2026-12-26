@@ -274,6 +274,17 @@ RSpec.describe "Admin user management permissions", type: :request do
     end
   end
 
+  describe "the new form" do
+    it "shows the manager field and the hints for an account that does not exist yet" do
+      sign_in_via_magic_link(admin)
+
+      get new_admin_user_path
+
+      expect(response.body).to include('name="user[manager_id]"', "Only a superadmin or owner can give a new user",
+                                       "after you create the account")
+    end
+  end
+
   describe "the edit form" do
     it "shows a plain admin the access level read-only and no password fields" do
       sign_in_via_magic_link(admin)

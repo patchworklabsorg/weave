@@ -31,7 +31,7 @@ RSpec.describe "API usage log", type: :request do
 
   it "records the user_id that the caller sends" do
     post "#{api_v1_thread_count_project_events_path}?user_id=#{member.id}", params: "{}",
-         headers: { "X-Api-Key" => key.api_key, "Content-Type" => "application/json" }
+                                                                            headers: { "X-Api-Key" => key.api_key, "Content-Type" => "application/json" }
 
     expect(usage.user_id).to eq(member.id)
   end
