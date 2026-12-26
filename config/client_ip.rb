@@ -11,15 +11,16 @@ require "action_dispatch"
 #
 # In production a request comes through:
 #
-#   client -> Cloudflare -> Traefik on alastor -> Docker gateway
-#          -> Thruster -> Puma
+#   client -> Cloudflare -> Traefik on alastor -> Docker gateway -> Puma
 #
 # 1. Walk X-Forwarded-For from the right and skip the hops that we own:
 #    loopback, the private ranges (the Docker network) and the tailnet. The
 #    first address that is not ours is the edge: the peer that Traefik saw
 #    and appended. Nothing that the client sends can be to the right of it.
 # 2. If the edge is a Cloudflare address, the client is CF-Connecting-IP.
-#    Cloudflare always replaces that header, so a client cannot set it.
+#    Cloudflare replaces that header, so a visitor cannot set it. Only a
+#    Cloudflare Worker can, and Cloudflare adds CF-Worker to its requests. For
+#    those, the edge is the client.
 # 3. If not, the request came to alastor directly. Traefik does not trust the
 #    peer, so it replaced X-Forwarded-For, and the edge is the client. A
 #    CF-Connecting-IP on such a request is the client's own and is ignored.
@@ -94,7 +95,7 @@ class ClientIp
       end
 
       return peer.to_s if edge.nil?
-      return edge.to_s unless cloudflare?(edge)
+      return edge.to_s if !cloudflare?(edge) || env.key?("HTTP_CF_WORKER")
 
       (parse(env["HTTP_CF_CONNECTING_IP"]) || edge).to_s
     end

@@ -2,9 +2,9 @@
 
 require "rails_helper"
 
-# In production a request comes through Cloudflare, Traefik and Thruster
-# (config/client_ip.rb). Puma sees Thruster on loopback, and X-Forwarded-For
-# ends with the edge that Traefik saw and the Docker gateway.
+# In production a request comes through Cloudflare and Traefik
+# (config/client_ip.rb). X-Forwarded-For ends with the edge that Traefik saw.
+# These requests also have the Docker gateway in it, as behind Thruster.
 RSpec.describe "Client address", type: :request do
   let(:client) { "203.0.113.7" }
   let(:other_client) { "198.51.100.23" }
@@ -31,6 +31,17 @@ RSpec.describe "Client address", type: :request do
     expect(address_of(through_cloudflare(client))).to eq(client)
   end
 
+  it "is the client behind an edge that connects over IPv6" do
+    ["2606:4700::6810:1", "2a06:98c0:3600::103", "::ffff:172.68.10.20"].each do |ipv6_edge|
+      headers = { "X-Forwarded-For" => "#{client}, #{ipv6_edge}", "CF-Connecting-IP" => client }
+      expect(address_of(headers)).to eq(client)
+    end
+  end
+
+  it "is the tailnet address of a request over the tailnet" do
+    expect(address_of("X-Forwarded-For" => "100.64.1.2, #{gateway}", "CF-Connecting-IP" => forged)).to eq("100.64.1.2")
+  end
+
   it "ignores the addresses that a client writes itself" do
     expect(address_of(through_cloudflare(client, sent_by_client: "10.9.9.9, #{forged}"))).to eq(client)
     expect(address_of(through_cloudflare(client, "Client-IP" => forged))).to eq(client)
@@ -41,6 +52,10 @@ RSpec.describe "Client address", type: :request do
 
   it "ignores CF-Connecting-IP on a request that did not come through Cloudflare" do
     expect(address_of("X-Forwarded-For" => "#{client}, #{gateway}", "CF-Connecting-IP" => forged)).to eq(client)
+  end
+
+  it "is the edge for a request from a Cloudflare Worker" do
+    expect(address_of(through_cloudflare(client, "CF-Worker" => "example.com"))).to eq(edge)
   end
 
   it "is the edge when CF-Connecting-IP is not an address" do
