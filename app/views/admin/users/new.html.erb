@@ -34,46 +34,10 @@
       </div>
     </section>
 
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">Account settings</h2>
-      </div>
-      <div class="card-body">
-        <div class="form-grid form-grid-2">
-          <div class="field-group">
-            <% if permissions.assignable_roles.any? %>
-              <%= form.label :role, "Access level", class: "field-label" %>
-              <%= form.select :role,
-                    options_for_select(permissions.assignable_roles.map { |role| [role.titleize, role] }, @user.role),
-                    {},
-                    class: "field" %>
-            <% else %>
-              <span class="field-label">Access level</span>
-              <span class="field-static"><%= @user.role.titleize %></span>
-              <p class="field-hint">Only a superadmin or owner can give a new user a higher access level.</p>
-            <% end %>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">Staff and organization</h2>
-      </div>
-      <div class="card-body space-y-4">
-        <p class="field-hint">Board member, staff and contractor are roles. Give them in the Roles section of the user page after you create the account. Each role has its own grant rule.</p>
-        <div class="field-group">
-          <%= form.label :manager_id, "Manager", class: "field-label" %>
-          <%= form.collection_select :manager_id,
-                User.staff_members.or(User.contractors).order(:first_name),
-                :id, :full_name,
-                { include_blank: "No manager" },
-                class: "field" %>
-          <p class="field-hint">Only staff and contractors can be managers</p>
-        </div>
-      </div>
-    </section>
+    <%= render "account_fields",
+          form:, permissions:,
+          access_level_hint: "Only a superadmin or owner can give a new user a higher access level.",
+          roles_hint: "Board member, staff and contractor are roles. Give them in the Roles section of the user page after you create the account. Each role has its own grant rule." %>
 
     <div class="form-actions">
       <%= link_to "Cancel", admin_users_path, class: "btn btn-secondary" %>
