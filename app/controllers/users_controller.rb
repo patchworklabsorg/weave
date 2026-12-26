@@ -14,23 +14,17 @@ class UsersController < ApplicationController
   end
 
   def create
-    begin
-      user_attrs = sanitized_user_params.merge(referral_params).slice(*@scenario.permitted_params)
+    user_attrs = sanitized_user_params.merge(referral_params).slice(*@scenario.permitted_params)
 
-      # Generate a random secure password for non-admin users
-      # They will only use magic links to login
-      random_password = User.generate_secure_password
-      user_attrs[:password] = random_password
-      user_attrs[:password_confirmation] = random_password
+    # Generate a random secure password for non-admin users
+    # They will only use magic links to login
+    random_password = User.generate_secure_password
+    user_attrs[:password] = random_password
+    user_attrs[:password_confirmation] = random_password
 
-      @user = User.new(user_attrs)
-      @user.signing_up = true
-      @user.signup_scenario = @scenario.slug
-    rescue ActiveRecord::RecordInvalid => e
-      @user = e.record
-      render :new, status: :unprocessable_content
-      return
-    end
+    @user = User.new(user_attrs)
+    @user.signing_up = true
+    @user.signup_scenario = @scenario.slug
 
     if @user.save
       # The visit started before the account, so Ahoy has it as anonymous. Its
@@ -164,11 +158,6 @@ class UsersController < ApplicationController
         # Handle file uploads and other non-string parameters
         sanitized[key.to_sym] = value
       end
-    end
-
-    # Special handling for email - ensure it's properly formatted
-    if sanitized[:email].present?
-      sanitized[:email] = sanitized[:email].downcase.strip
     end
 
     # Prevent birthday changes if already set (only allow initial setting).

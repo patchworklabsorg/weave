@@ -1,0 +1,42 @@
+<%# The access level and the manager, for the new and edit forms.
+    Locals: form, permissions, access_level_hint and roles_hint. %>
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Account settings</h2>
+  </div>
+  <div class="card-body">
+    <div class="form-grid form-grid-2">
+      <div class="field-group">
+        <% if permissions.assignable_roles.any? %>
+          <%= form.label :role, "Access level", class: "field-label" %>
+          <%= form.select :role,
+                options_for_select(permissions.assignable_roles.map { |role| [role.titleize, role] }, form.object.role),
+                {},
+                class: "field" %>
+        <% else %>
+          <span class="field-label">Access level</span>
+          <span class="field-static"><%= form.object.role.titleize %></span>
+          <p class="field-hint"><%= access_level_hint %></p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Staff and organization</h2>
+  </div>
+  <div class="card-body space-y-4">
+    <p class="field-hint"><%= roles_hint %></p>
+    <div class="field-group">
+      <%= form.label :manager_id, "Manager", class: "field-label" %>
+      <%= form.collection_select :manager_id,
+            User.staff_members.or(User.contractors).order(:first_name),
+            :id, :full_name,
+            { include_blank: "No manager" },
+            class: "field" %>
+      <p class="field-hint">Only staff and contractors can be managers</p>
+    </div>
+  </div>
+</section>

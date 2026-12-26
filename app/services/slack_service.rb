@@ -106,12 +106,7 @@ class SlackService
 
   # guest: :single_channel (ultra_restricted, default — one channel until they
   #        accept the code of conduct), :multi_channel (restricted), or :member.
-  def invite_to_workspace(email:, real_name: nil, channels: nil, guest: :single_channel)
-    raise ConfigurationError, "Slack browser token (SLACK_BROWSER_TOKEN / xoxc) not configured" if browser_token.blank?
-    raise ConfigurationError, "Slack cookie (SLACK_COOKIE / xoxd) not configured" if slack_cookie.blank?
-    raise ConfigurationError, "Slack team_id not configured" if team_id.blank?
-    raise ConfigurationError, "Slack workspace subdomain (SLACK_WORKSPACE_SUBDOMAIN) not configured" if workspace_subdomain.blank?
-
+  def invite_to_workspace(email:, channels: nil, guest: :single_channel)
     restricted = guest == :multi_channel
     ultra_restricted = guest == :single_channel
     invite_type = if ultra_restricted

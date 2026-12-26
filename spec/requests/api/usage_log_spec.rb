@@ -29,6 +29,13 @@ RSpec.describe "API usage log", type: :request do
     expect(usage).to have_attributes(response_code: 201, duration_ms: be_a(Integer))
   end
 
+  it "records the user_id that the caller sends" do
+    post "#{api_v1_thread_count_project_events_path}?user_id=#{member.id}", params: "{}",
+                                                                            headers: { "X-Api-Key" => key.api_key, "Content-Type" => "application/json" }
+
+    expect(usage.user_id).to eq(member.id)
+  end
+
   it "keeps the HTTP request headers, without the credentials" do
     call_api
     headers = JSON.parse(usage.request_headers)

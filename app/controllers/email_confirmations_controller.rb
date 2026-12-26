@@ -24,12 +24,11 @@ class EmailConfirmationsController < ApplicationController
       flash[:notice] = "Your email has already been confirmed."
     else
       @user.verify_email
-      # Send welcome email, sync to Slack, and notify ops now that email is confirmed
+      # Send welcome email and sync to Slack now that email is confirmed
       WelcomeEmailJob.perform_later(@user)
       # Invite to Slack (as a single-channel guest pending code-of-conduct
       # acceptance); if they're already in the workspace this just syncs their ID.
       InviteToSlackJob.perform_later(@user.id)
-      NotifyOpsOnNewUserJob.perform_later(@user)
       flash[:notice] = "Your email has been successfully confirmed!#{" You can now log in." unless current_user == @user}"
     end
     redirect_after_confirm

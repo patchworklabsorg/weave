@@ -100,8 +100,6 @@ VerificationIdentifiers = Data.define(:document_type, :issuing_country, :documen
       KnotSettings.lifetime_national_id_country?(issuing_country)
   end
 
-  def us_driving_licence? = document_type == "driving_licence" && issuing_country == "US"
-
   # A US driving licence or a US state ID card: the state is required, and the
   # document digest includes it (see KnotHasher).
   def state_scoped? = issuing_country == "US" && self.class::STATE_SCOPED_DOCUMENT_TYPES.include?(document_type)

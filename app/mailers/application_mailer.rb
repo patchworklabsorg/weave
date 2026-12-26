@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 class ApplicationMailer < ActionMailer::Base
-  include Rails.application.routes.url_helpers
   has_history
   utm_params
   default from: -> { Weave.mail_from }, reply_to: -> { Weave.mail_address }
