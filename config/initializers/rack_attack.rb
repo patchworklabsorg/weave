@@ -225,9 +225,12 @@ class Rack::Attack
   # because the page has no tracked assets, and the member loses the form.
   THROTTLED_PAGE = Rails.public_path.join("429.html").read.freeze
 
+  # Programs call these, and some send text/html in their default Accept header.
+  MACHINE_PATH = /\A\/(api|oauth\/(token|revoke|introspect|userinfo|discovery|\.well-known))(\/|\.|\z)/
+
   def self.wants_page?(req)
     accept = req.get_header("HTTP_ACCEPT").to_s
-    accept.include?("text/html") && accept.exclude?("turbo-stream") && !req.path.start_with?("/api/")
+    accept.include?("text/html") && accept.exclude?("turbo-stream") && !req.path.match?(MACHINE_PATH)
   end
 
   # Customize the response for throttled requests

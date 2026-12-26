@@ -18,6 +18,8 @@ export default class extends Controller {
     // The server opens the password field again after a refused password.
     this.answer = this.passwordValue ? { email: this.email, password: true } : null
     this.showAnswer()
+    // Turbo can restore a copy of the page from the middle of a submit.
+    this.submitButtonTarget.disabled = false
 
     // The browser can keep this page and show it again after Back.
     this.leave = () => {

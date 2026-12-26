@@ -227,6 +227,15 @@ describe("login form", () => {
     expect(fieldset.disabled).toBe(true)
   })
 
+  test("enables the submit button of a page that Turbo restores", () => {
+    const { controller } = form()
+    controller.submitButtonTarget.disabled = true
+
+    controller.connect()
+
+    expect(controller.submitButtonTarget.disabled).toBe(false)
+  })
+
   test("sends a password once, and clears it when the page goes away", async () => {
     const { controller } = form({ email: "admin@example.com", password: true })
     controller.passwordTarget.value = "secret"
