@@ -9,6 +9,11 @@ class AuthController < ApplicationController
   # authenticate_user! the logout went to the email confirmation page instead.
   before_action :authenticate_user_without_email_verification!, only: [:logout]
 
+  # The sign-in page checks the address while it also asks for a passkey
+  # challenge, which lives in the session cookie. A cookie from this request
+  # could arrive later and erase the challenge.
+  prepend_before_action(only: :check_password_login) { request.session_options[:skip] = true }
+
   layout "sessions", only: [:new_session, :oauth_login, :login, :send_magic_link, :magic_link_login]
 
   # Why a link was refused, phrased so the reader knows which of these it is.
