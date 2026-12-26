@@ -71,11 +71,4 @@ class Identity::ResidencyChecksController < Identity::BaseController
     @check = ResidencyCheck.find_by_public_param!(params[:id])
   end
 
-  def yes_no(value)
-    case value.to_s
-    when "yes" then true
-    when "no" then false
-    end
-  end
-
 end

@@ -253,14 +253,6 @@ class Identity::VerificationsController < Identity::BaseController
     @verification = Verification.find_by_public_param!(params[:id])
   end
 
-  def yes_no(value)
-    case value.to_s
-    when "yes" then true
-    when "no" then false
-    end
-  end
-
-
   # On a digital ID call the verifier gives only the outcome and what the
   # provider could not read. On a document call the verifier types everything.
   def record_outcome
