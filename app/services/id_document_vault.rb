@@ -38,7 +38,7 @@ module IdDocumentVault
       return false unless verification.id_document.attached? && verification.document_purged_at.nil?
       return false if verification.sealed_document.present?
 
-      key_set = lock_current_key_set!
+      key_set = KeyCustody.lock_current_key_set!
 
       attachment = verification.id_document
       plaintext = attachment.download
@@ -119,20 +119,6 @@ module IdDocumentVault
     def aad_for(verification) = sealed_aad(verification)
 
     private
-
-    # The current key set, with a shared row lock. A rotation takes an
-    # exclusive lock on the old set while it re-wraps, so no image is sealed
-    # to the old set after the re-wrap has read the list.
-    def lock_current_key_set!
-      2.times do
-        key_set = KeyCustody.current_key_set
-        raise KeyCustody::NotSetUp, "Key custody is not set up: run the key ceremony first." if key_set.nil?
-
-        key_set = KeyCustodyKeySet.lock("FOR SHARE").find(key_set.id)
-        return key_set if key_set.current?
-      end
-      raise KeyCustody::NotSetUp, "The key set changed during the seal. Try again."
-    end
 
     def sealed_aad(verification) = "verification:#{verification.id}"
 

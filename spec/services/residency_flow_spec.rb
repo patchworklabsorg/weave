@@ -36,6 +36,17 @@ RSpec.describe ResidencyFlow do
   end
 
   describe "a document review" do
+    it "seals the document to the new key set when a rotation ends during the seal" do
+      check = review_in_pre_review
+      old_set = KeyCustody.current_key_set
+      old_set.update!(status: "retired")
+      new_set = active_key_set_without_holders.first
+      allow(KeyCustody).to receive(:current_key_set).and_return(old_set, new_set)
+
+      expect(described_class.reject_document(check, by: verifier, note: "The page is cut off.")).to be(true)
+      expect(check.reload.sealed_document.key_set).to eq(new_set)
+    end
+
     it "stores the document under Lockbox and opens a pending check" do
       identity_verified!
       result = described_class.submit_document(member, document: upload, evidence_type: "school_enrollment")
