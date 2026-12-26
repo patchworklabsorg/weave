@@ -19,8 +19,9 @@ require "action_dispatch"
 #    and appended. Nothing that the client sends can be to the right of it.
 # 2. If the edge is a Cloudflare address, the client is CF-Connecting-IP.
 #    Cloudflare replaces that header, so a visitor cannot set it. Only a
-#    Cloudflare Worker can, and Cloudflare adds CF-Worker to its requests. For
-#    those, the edge is the client.
+#    Cloudflare Worker can, and Cloudflare adds CF-Worker to its requests. All
+#    of those are one client, WORKER, so nobody gets a new address with the
+#    header.
 # 3. If not, the request came to alastor directly. Traefik does not trust the
 #    peer, so it replaced X-Forwarded-For, and the edge is the client. A
 #    CF-Connecting-IP on such a request is the client's own and is ignored.
@@ -38,6 +39,9 @@ class ClientIp
   # Rails' defaults (loopback and the private ranges, which cover the Docker
   # gateway) and Tailscale's CGNAT range, for a request over the tailnet.
   OWN_HOPS = (ActionDispatch::RemoteIp::TRUSTED_PROXIES + [IPAddr.new("100.64.0.0/10")]).freeze
+
+  # The address that Cloudflare itself gives for a Worker of another zone.
+  WORKER = "2a06:98c0:3600::103"
 
   # https://www.cloudflare.com/ips/ (checked 2026-12-26). The same list is in
   # jaspermayone/infra, nix/modules/services/traefik. Change both together.
@@ -95,7 +99,8 @@ class ClientIp
       end
 
       return peer.to_s if edge.nil?
-      return edge.to_s if !cloudflare?(edge) || env.key?("HTTP_CF_WORKER")
+      return edge.to_s unless cloudflare?(edge)
+      return WORKER if env.key?("HTTP_CF_WORKER")
 
       (parse(env["HTTP_CF_CONNECTING_IP"]) || edge).to_s
     end

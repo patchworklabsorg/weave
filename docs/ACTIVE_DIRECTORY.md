@@ -86,7 +86,7 @@ Weave must not become a tool for password spraying against AD. These limits appl
 - Rack::Attack: 5 password sign-ins in 15 minutes for each email, and 20 for each IP.
 - Rack::Attack: 10 password changes in 15 minutes for each IP.
 - Rack::Attack: 30 checks in 5 minutes for each IP, for the request that decides if the page shows the password field (`/auth/check_password_login`). Over the limit, the page sends an email link. The answer tells if an address is an admin or a linked user, so the limit slows a person who tries many addresses.
-- The existing limits on `/login` (5 in 20 seconds for each email, 10 in 1 minute for each IP, 3 email links in 5 minutes) still apply.
+- The existing limits on `/login` (5 in 20 seconds for each email, 10 in 1 minute for each IP) still apply. A password sign-in does not count toward the limit of 3 email links in 5 minutes.
 - The rules match `/login` with a format too (`/login.json`), and they read the email from a JSON body.
 - `DirectoryPasswords`: each password check for a linked user reserves one attempt before Weave sends it, with an atomic increment. Parallel requests can not pass the limit. Only a success clears the count. Every other answer counts, also the answers that need the right password (`533`, `701`, `773`) and a policy refusal on a change.
 - After 5 attempts, Weave sends nothing more for that user until 15 minutes pass with no attempt sent to AD. The window slides, like the AD lockout observation window.

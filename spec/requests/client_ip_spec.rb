@@ -54,8 +54,13 @@ RSpec.describe "Client address", type: :request do
     expect(address_of("X-Forwarded-For" => "#{client}, #{gateway}", "CF-Connecting-IP" => forged)).to eq(client)
   end
 
-  it "is the edge for a request from a Cloudflare Worker" do
-    expect(address_of(through_cloudflare(client, "CF-Worker" => "example.com"))).to eq(edge)
+  it "is one address for every request from a Cloudflare Worker" do
+    expect(address_of(through_cloudflare(client, "CF-Worker" => "example.com"))).to eq(ClientIp::WORKER)
+    expect(address_of("X-Forwarded-For" => "162.158.1.1, #{gateway}", "CF-Connecting-IP" => forged, "CF-Worker" => "")).to eq(ClientIp::WORKER)
+  end
+
+  it "ignores CF-Worker on a request that did not come through Cloudflare" do
+    expect(address_of("X-Forwarded-For" => "#{client}, #{gateway}", "CF-Worker" => "example.com")).to eq(client)
   end
 
   it "is the edge when CF-Connecting-IP is not an address" do

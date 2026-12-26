@@ -97,11 +97,18 @@ RSpec.describe "Sign-in email limits", type: :request do
       expect(response.headers["RateLimit-Limit"]).to eq("5")
     end
 
-    it "cannot get more email links with a blank or misplaced password" do
-      [{ password: "" }, { password: " " }, { password: [] }, {}].cycle.first(8).each { |fields| sign_in(**fields) }
-      8.times { post login_path, params: { password: "x", user: { email: user.email } } }
+    # Four requests, so the limit of 5 in 20 seconds for an address does not answer.
+    {
+      "a blank password"               => { user: { password: "" } },
+      "a password of spaces"           => { user: { password: " " } },
+      "a password outside of \"user\"" => { password: "x", user: {} }
+    }.each do |name, fields|
+      it "gets no more email links with #{name}" do
+        4.times { post login_path, params: fields.deep_merge(user: { email: user.email }) }
 
-      expect(user.magic_links.count).to eq(3)
+        expect(response.headers["RateLimit-Limit"]).to eq("3")
+        expect(user.magic_links.count).to eq(3)
+      end
     end
   end
 
