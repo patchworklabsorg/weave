@@ -2,32 +2,6 @@
 
 require "rails_helper"
 
-# == Schema Information
-#
-# Table name: verification_events
-# Database name: primary
-#
-#  id              :bigint           not null, primary key
-#  data            :jsonb            not null
-#  kind            :string           not null
-#  created_at      :datetime         not null
-#  actor_id        :bigint
-#  user_id         :bigint
-#  verification_id :bigint           not null
-#
-# Indexes
-#
-#  index_verification_events_on_actor_id         (actor_id)
-#  index_verification_events_on_kind             (kind)
-#  index_verification_events_on_user_id          (user_id)
-#  index_verification_events_on_verification_id  (verification_id)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (actor_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (verification_id => verifications.id)
-#
 RSpec.describe VerificationEvent do
   let(:verification) { create(:verification) }
 

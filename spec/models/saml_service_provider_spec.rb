@@ -2,29 +2,6 @@
 
 require "rails_helper"
 
-# == Schema Information
-#
-# Table name: saml_service_providers
-# Database name: primary
-#
-#  id                   :bigint           not null, primary key
-#  acs_url              :string           not null
-#  attribute_keys       :string           default([]), not null, is an Array
-#  enabled              :boolean          default(TRUE), not null
-#  created_at           :datetime         not null
-#  updated_at           :datetime         not null
-#  entity_id            :string           not null
-#  oauth_application_id :bigint           not null
-#
-# Indexes
-#
-#  index_saml_service_providers_on_entity_id             (entity_id) UNIQUE
-#  index_saml_service_providers_on_oauth_application_id  (oauth_application_id) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (oauth_application_id => oauth_applications.id) ON DELETE => cascade
-#
 RSpec.describe SamlServiceProvider, type: :model do
   let(:service_provider) { create(:saml_service_provider) }
   let(:application) { service_provider.application }

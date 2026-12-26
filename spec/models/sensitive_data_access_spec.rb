@@ -2,28 +2,6 @@
 
 require "rails_helper"
 
-# == Schema Information
-#
-# Table name: sensitive_data_accesses
-# Database name: primary
-#
-#  id         :bigint           not null, primary key
-#  automatic  :boolean          default(FALSE), not null
-#  reason     :text             not null
-#  created_at :datetime         not null
-#  admin_id   :bigint
-#  user_id    :bigint           not null
-#
-# Indexes
-#
-#  index_sensitive_data_accesses_on_admin_id                (admin_id)
-#  index_sensitive_data_accesses_on_user_id_and_created_at  (user_id,created_at)
-#
-# Foreign Keys
-#
-#  fk_rails_...  (admin_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
-#
 RSpec.describe SensitiveDataAccess, type: :model do
   let(:admin) { create(:user, :admin, :verified) }
   let(:member) { create(:user, :verified) }

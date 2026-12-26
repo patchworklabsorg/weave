@@ -2,23 +2,6 @@
 
 require "rails_helper"
 
-# == Schema Information
-#
-# Table name: knots
-# Database name: primary
-#
-#  id          :bigint           not null, primary key
-#  blacklisted :boolean          default(FALSE), not null
-#  user_id     :bigint
-#
-# Indexes
-#
-#  index_knots_on_user_id  (user_id) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
-#
 RSpec.describe Knot do
   it "carries exactly two pieces of state: the flag (here) and the grants (ProgramGrant)" do
     expect(described_class.column_names).to contain_exactly("id", "user_id", "blacklisted")
