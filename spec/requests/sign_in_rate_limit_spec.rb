@@ -93,7 +93,7 @@ RSpec.describe "Sign-in email limits", type: :request do
       expect(page.at_css("a[href='/login']")).to be_present
     end
 
-    ["application/json", "*/*", nil].each do |accept|
+    ["application/json", "*/*", nil, "text/vnd.turbo-stream.html, text/html, application/xhtml+xml"].each do |accept|
       it "is JSON for a client that accepts #{accept.inspect}" do
         refused(accept)
 

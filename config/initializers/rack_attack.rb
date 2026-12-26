@@ -221,10 +221,13 @@ class Rack::Attack
 
   # A browser that posts a form gets a page. Its text also reads well without
   # the time to wait, which the responder puts in the place of "a few minutes".
+  # Turbo gets the JSON, which it ignores: it answers this page with a reload,
+  # because the page has no tracked assets, and the member loses the form.
   THROTTLED_PAGE = Rails.public_path.join("429.html").read.freeze
 
   def self.wants_page?(req)
-    req.get_header("HTTP_ACCEPT").to_s.include?("text/html") && !req.path.start_with?("/api/")
+    accept = req.get_header("HTTP_ACCEPT").to_s
+    accept.include?("text/html") && accept.exclude?("turbo-stream") && !req.path.start_with?("/api/")
   end
 
   # Customize the response for throttled requests
