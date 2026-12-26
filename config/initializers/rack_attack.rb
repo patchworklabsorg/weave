@@ -60,6 +60,17 @@ class Rack::Attack
   # format and extra slashes.
   def self.signup_post?(req) = req.post? && req.path.match?(/\A\/+(signup|join\/+[^\/]+)\/*(\.[^\/]+)?\z/)
 
+  # The client that an IP limit counts: its address from ClientIp
+  # (config/client_ip.rb), because behind Cloudflare req.ip is an edge that
+  # many people share. One person can use every address of an IPv6 /64, so
+  # that counts as one client.
+  def self.client(req)
+    address = IPAddr.new(req.env[ClientIp::ENV_KEY].to_s)
+    (address.ipv6? ? address.mask(64) : address).to_s
+  rescue IPAddr::Error
+    req.ip
+  end
+
   ### Throttle (Rate Limiting) Rules ###
 
   # Throttle login attempts by email address
@@ -78,7 +89,7 @@ class Rack::Attack
   # Throttle login attempts by IP address
   # Limit to 10 requests per minute per IP for any login endpoint
   throttle("logins/ip", limit: 10, period: 1.minute) do |req|
-    req.ip if login_post?(req) || magic_link_post?(req)
+    client(req) if login_post?(req) || magic_link_post?(req)
   end
 
   # Password sign-in, on top of the limits above. A password attempt for a
@@ -91,7 +102,7 @@ class Rack::Attack
   end
 
   throttle("password_logins/ip", limit: 20, period: 15.minutes) do |req|
-    req.ip if password_login?(req)
+    client(req) if password_login?(req)
   end
 
   # The sign-in page asks if an address signs in with a password. The answer
@@ -99,13 +110,13 @@ class Rack::Attack
   # addresses are admins or linked to AD. Over the limit, the page sends an
   # email link.
   throttle("password_checks/ip", limit: 30, period: 5.minutes) do |req|
-    req.ip if req.post? && req.path.sub(FORMAT, "") == "/auth/check_password_login"
+    client(req) if req.post? && req.path.sub(FORMAT, "") == "/auth/check_password_login"
   end
 
   # Password changes check the current password against AD too.
   throttle("password_changes/ip", limit: 10, period: 15.minutes) do |req|
     if req.path.start_with?("/password") && (req.patch? || req.post? || req.put?)
-      req.ip
+      client(req)
     end
   end
 
@@ -114,7 +125,7 @@ class Rack::Attack
   # room for a few tries.
   throttle("passkeys/ip", limit: 20, period: 1.minute) do |req|
     if req.post? && (req.path.start_with?("/auth/passkey") || req.path.start_with?("/profile/passkeys"))
-      req.ip
+      client(req)
     end
   end
 
@@ -126,28 +137,28 @@ class Rack::Attack
 
   # A primary email change emails the account's address, so limit the requests.
   throttle("email_change/ip", limit: 3, period: 1.hour) do |req|
-    req.ip if !req.get? && req.path.match?(/\A\/+profile\/+emails\/+[^\/]+\/+make_primary\/*(\.[^\/.]+)?\z/)
+    client(req) if !req.get? && req.path.match?(/\A\/+profile\/+emails\/+[^\/]+\/+make_primary\/*(\.[^\/.]+)?\z/)
   end
 
   # The links of a primary email change. This also limits guessing.
   throttle("email_change_verify/ip", limit: 10, period: 5.minutes) do |req|
-    req.ip if req.path.match?(/\A\/+email_change\//)
+    client(req) if req.path.match?(/\A\/+email_change\//)
   end
 
   # Step-up codes and passkeys (docs/STEP_UP.md).
   throttle("step_up/ip", limit: 20, period: 1.minute) do |req|
-    req.ip if req.post? && req.path.start_with?("/step_up")
+    client(req) if req.post? && req.path.start_with?("/step_up")
   end
 
   throttle("signups/ip", limit: 5, period: 1.hour) do |req|
-    req.ip if signup_post?(req)
+    client(req) if signup_post?(req)
   end
 
   # Throttle Slack invite and code-of-conduct requests by IP. Each one calls
   # Slack's admin API, which rate-limits the whole workspace.
   throttle("slack_onboarding/ip", limit: 5, period: 10.minutes) do |req|
     if req.path.start_with?("/slack") && req.post?
-      req.ip
+      client(req)
     end
   end
 
@@ -155,7 +166,7 @@ class Rack::Attack
   # member typed.
   throttle("guardian_consent_request/ip", limit: 5, period: 10.minutes) do |req|
     if req.path.start_with?("/guardian-consent") && req.post?
-      req.ip
+      client(req)
     end
   end
 
@@ -163,18 +174,18 @@ class Rack::Attack
   # the member typed, so it has a lower limit (DeveloperAppInvitations also
   # limits each member).
   throttle("developer/ip", limit: 40, period: 10.minutes) do |req|
-    req.ip if req.path.start_with?("/developer") && !req.get? && !req.head?
+    client(req) if req.path.start_with?("/developer") && !req.get? && !req.head?
   end
 
   throttle("developer_invitations/ip", limit: 20, period: 1.hour) do |req|
-    req.ip if req.post? && req.path.match?(/\A\/+developer\/+apps\/+[^\/]+\/+collaborators/)
+    client(req) if req.post? && req.path.match?(/\A\/+developer\/+apps\/+[^\/]+\/+collaborators/)
   end
 
   # Throttle the guardian consent page by IP. A wrong token answers 404, so
   # this also limits guessing.
   throttle("guardian_consent/ip", limit: 20, period: 10.minutes) do |req|
     if req.path.start_with?("/guardian/")
-      req.ip
+      client(req)
     end
   end
 
@@ -182,7 +193,7 @@ class Rack::Attack
   # Limit to 100 requests per minute per IP for API endpoints
   throttle("api/ip", limit: 100, period: 1.minute) do |req|
     if req.path.start_with?("/api/")
-      req.ip
+      client(req)
     end
   end
 
@@ -194,7 +205,7 @@ class Rack::Attack
   SHIPPING_ADDRESS_PATH = /\A\/+api\/+v1\/+directory\/+users\/+[^\/]+\/+shipping_address\/*(\.[^\/.]+)?\z/
 
   throttle("shipping_address/ip", limit: 30, period: 1.minute) do |req|
-    req.ip if req.path.match?(SHIPPING_ADDRESS_PATH)
+    client(req) if req.path.match?(SHIPPING_ADDRESS_PATH)
   end
 
   throttle("shipping_address/token", limit: 30, period: 1.minute) do |req|
@@ -207,14 +218,14 @@ class Rack::Attack
   # Limit to 20 requests per minute per IP
   throttle("oauth/ip", limit: 20, period: 1.minute) do |req|
     if req.path.start_with?("/oauth/")
-      req.ip
+      client(req)
     end
   end
 
   # The SAML endpoints are public, and each request to /saml/sso writes a row.
   # The same limit as OAuth.
   throttle("saml/ip", limit: 20, period: 1.minute) do |req|
-    req.ip if req.path.start_with?("/saml/")
+    client(req) if req.path.start_with?("/saml/")
   end
 
   ### Custom Response ###
@@ -265,7 +276,7 @@ class Rack::Attack
   ActiveSupport::Notifications.subscribe("rack.attack") do |name, start, finish, request_id, payload|
     req = payload[:request]
     if [:throttle].include?(req.env["rack.attack.match_type"])
-      Rails.logger.warn "Rack::Attack THROTTLED: #{req.env['rack.attack.matched']} - IP: #{req.ip} - Path: #{LinkTokenPath.redact(req.path)}"
+      Rails.logger.warn "Rack::Attack THROTTLED: #{req.env['rack.attack.matched']} - IP: #{req.env[ClientIp::ENV_KEY]} - Path: #{LinkTokenPath.redact(req.path)}"
     end
   end
 
