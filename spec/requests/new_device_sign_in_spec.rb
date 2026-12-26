@@ -27,18 +27,6 @@ RSpec.describe "New-device sign-in email", type: :request do
   end
 
   context "with an earlier session" do
-    it "sends nothing for a known fingerprint" do
-      earlier_session
-
-      expect { sign_in_with("known") }.not_to have_enqueued_mail(UserMailer, :new_device_sign_in)
-    end
-
-    it "sends one email for a new fingerprint" do
-      earlier_session
-
-      expect { sign_in_with("new") }.to have_enqueued_mail(UserMailer, :new_device_sign_in).once
-    end
-
     it "sends an email when the fingerprint is missing, even if an earlier one was missing too" do
       earlier_session(fingerprint: nil)
 

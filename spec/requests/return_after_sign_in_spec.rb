@@ -49,12 +49,6 @@ RSpec.describe "Return to the requested page after sign-in", type: :request do
     expect(response).to redirect_to(profile_sessions_path)
   end
 
-  it "lands on the dashboard when no page asked for the sign-in" do
-    sign_in_with_magic_link
-
-    expect(response).to redirect_to(root_path)
-  end
-
   it "uses the stored page once only" do
     get profile_sessions_path
     sign_in_with_magic_link

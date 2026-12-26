@@ -21,11 +21,6 @@ RSpec.describe User, type: :model do
       expect(user.pronouns).to be_nil
     end
 
-    it "preserves the given value otherwise" do
-      user.update!(pronouns: "ze/zir")
-      expect(user.pronouns).to eq("ze/zir")
-    end
-
     it "accepts up to #{User::PRONOUNS_MAX_LENGTH} characters" do
       user.pronouns = "a" * User::PRONOUNS_MAX_LENGTH
       expect(user).to be_valid

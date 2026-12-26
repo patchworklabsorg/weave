@@ -23,10 +23,6 @@ RSpec.describe OidcSigningKey do
 
     before { stub_credential(pem) }
 
-    it "returns it verbatim" do
-      expect(described_class.fetch!).to eq(pem)
-    end
-
     it "prefers it over the generated test key" do
       expect(described_class.fetch!).to eq(pem)
       expect(OpenSSL::PKey::RSA.new(described_class.fetch!).to_pem).to eq(pem)

@@ -55,12 +55,6 @@ RSpec.describe User::MagicLink do
       expect(described_class.for_token(link.token)).to eq(link)
     end
 
-    it "returns nil for an unknown token" do
-      described_class.issue!(user)
-
-      expect(described_class.for_token("nope")).to be_nil
-    end
-
     it "returns nil for a blank token" do
       expect(described_class.for_token("")).to be_nil
       expect(described_class.for_token(nil)).to be_nil

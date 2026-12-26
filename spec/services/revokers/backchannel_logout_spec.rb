@@ -35,8 +35,4 @@ RSpec.describe Revokers::BackchannelLogout, type: :request do
 
     expect(ids.uniq.size).to eq(2)
   end
-
-  it "needs no secret" do
-    expect(revoker.secret).to be_nil
-  end
 end

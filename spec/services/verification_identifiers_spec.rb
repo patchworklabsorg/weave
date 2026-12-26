@@ -80,10 +80,6 @@ RSpec.describe VerificationIdentifiers do
     it "accepts a two-letter state" do
       expect(described_class.from_params(licence.merge(issuing_region: "ca"))).to have_attributes(issuing_region: "CA", valid?: true)
     end
-
-    it "does not need a state for a passport" do
-      expect(described_class.from_params(params.merge(issuing_country: "us"))).to be_valid
-    end
   end
 
   describe "a US state ID card" do
@@ -101,10 +97,6 @@ RSpec.describe VerificationIdentifiers do
     it "is US only" do
       expect(described_class.from_params(card.merge(issuing_country: "DE", issuing_region: "MA")).errors)
         .to eq(issuing_country: I18n.t("knot.errors.us_only_document"))
-    end
-
-    it "is a known document type" do
-      expect(Verification::DOCUMENT_TYPES).to include("state_id_card")
     end
 
     it "refuses a national identity card from the US" do

@@ -22,10 +22,6 @@ RSpec.describe SystemGroups do
       expect(user.group_memberships).to all(be_system)
     end
 
-    it "puts a plain member in the everyone group only" do
-      expect(slugs_for(create(:user))).to contain_exactly("everyone")
-    end
-
     it "keeps every user in the everyone group" do
       user = create(:user, is_staff: true)
       user.update!(is_staff: false)

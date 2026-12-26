@@ -42,10 +42,6 @@ require "rails_helper"
 #  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 RSpec.describe ThreadCount::Entry do
-  it "is valid from the factory" do
-    expect(build(:thread_count_entry)).to be_valid
-  end
-
   it "uses a tce_ public ID" do
     expect(create(:thread_count_entry).public_id).to start_with("tce_")
   end

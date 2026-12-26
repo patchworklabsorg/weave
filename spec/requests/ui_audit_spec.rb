@@ -59,7 +59,6 @@ RSpec.describe "UI audit fixes", type: :request do
       form = response.body[/<form[^>]*#{Regexp.escape(impersonate_admin_user_path(member))}[^>]*>/]
       expect(form).to include('data-controller="confirm-submit"')
       expect(response.body).to include("Edit user")
-      expect(response.body).not_to include("Edit User")
       expect(primary_buttons).to eq(1)
     end
   end

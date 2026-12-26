@@ -121,9 +121,10 @@ RSpec.describe "Identity team governance pages", type: :request do
     end
 
     it "refuses a plain member, an admin and a superadmin without the flag, on every route" do
+      requests = identity_requests + governance_requests
       [create(:user, :verified), create(:user, :admin, :verified), create(:user, :superadmin, :verified)].each do |user|
         sign_in_via_magic_link(user)
-        expect_all_refused(identity_requests + governance_requests)
+        expect_all_refused(requests)
       end
       expect_nothing_changed
     end
@@ -241,16 +242,6 @@ RSpec.describe "Identity team governance pages", type: :request do
       post identity_team_removals_path, params: { user_id: member.p_id, reason: "x" }
 
       expect(member.reload.identity_team).to be(true)
-    end
-  end
-
-  describe "the old owner flag form" do
-    it "is gone from the admin panel" do
-      sign_in_via_magic_link(owner)
-
-      patch "/admin/users/#{create(:user).p_id}/identity_team", params: { identity_team: "1" }
-
-      expect(response).to have_http_status(:not_found)
     end
   end
 

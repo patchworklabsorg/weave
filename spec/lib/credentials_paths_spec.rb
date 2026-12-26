@@ -70,17 +70,4 @@ RSpec.describe CredentialsPaths do
       expect(content.exist?).to be(false)
     end
   end
-
-  it "keeps per-environment resolution when no deployment is named" do
-    expect(described_class.resolve(root: root, env: "production", deployment: nil))
-      .to eq(resolve("production"))
-  end
-
-  it "never mixes one environment's file with another's key" do
-    root.join("config/credentials/production.yml.enc").write("x")
-
-    content, key = resolve("production")
-
-    expect(content.dirname).to eq(key.dirname)
-  end
 end

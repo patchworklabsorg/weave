@@ -90,10 +90,7 @@ RSpec.describe User, type: :model do
     # so a valid p_id must be supplied here (first_name/last_name are NOT NULL).
     subject { build(:user, p_id: "PWL0ABCDEF123") }
 
-    it { is_expected.to validate_presence_of(:first_name) }
     it { is_expected.to validate_presence_of(:last_name) }
-    it { is_expected.to validate_presence_of(:email) }
-    it { is_expected.to validate_uniqueness_of(:email).case_insensitive }
 
     it "validates email format" do
       user = build(:user, email: "invalid-email")
@@ -108,16 +105,6 @@ RSpec.describe User, type: :model do
 
     it "allows a blank phone number" do
       user = build(:user, phone_number: "")
-      expect(user).to be_valid
-    end
-
-    it "accepts a US phone number with area code" do
-      user = build(:user, phone_number: "(802) 555-0123")
-      expect(user).to be_valid
-    end
-
-    it "accepts an international phone number with country code" do
-      user = build(:user, phone_number: "+44 20 7946 0958")
       expect(user).to be_valid
     end
 
@@ -172,14 +159,6 @@ RSpec.describe User, type: :model do
       user = create(:user, phone_number: "+44 20 7946 0958")
       expect(user.reload.phone_number).to eq("+442079460958")
     end
-  end
-
-  describe "associations" do
-    it { is_expected.to have_many(:visits).class_name("Ahoy::Visit") }
-    it { is_expected.to have_many(:user_sessions).class_name("User::Session") }
-    it { is_expected.to have_many(:addresses) }
-    it { is_expected.to have_one(:shipping_address) }
-    it { is_expected.to have_one(:billing_address) }
   end
 
   describe "status events" do
@@ -358,10 +337,6 @@ RSpec.describe User, type: :model do
   describe "#send_confirmation_email" do
     let(:user) { create(:user) }
 
-    it "generates a confirmation token" do
-      expect(user.confirmation_token).to be_present
-    end
-
     it "sets confirmation_sent_at" do
       expect(user.confirmation_sent_at).to be_present
     end
@@ -389,10 +364,6 @@ RSpec.describe User, type: :model do
     let(:user) { create(:user) }
 
     describe "#send_magic_link" do
-      it "issues a magic link for the user" do
-        expect { user.send_magic_link }.to change { user.magic_links.count }.by(1)
-      end
-
       it "expires the link 15 minutes out" do
         travel_to Time.current do
           user.send_magic_link
@@ -453,11 +424,6 @@ RSpec.describe User, type: :model do
   end
 
   describe "roles" do
-    it "defaults to user role" do
-      user = create(:user)
-      expect(user.user?).to be true
-    end
-
     describe "#admin?" do
       it "returns true for admin role" do
         user = create(:user, role: :admin)

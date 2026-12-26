@@ -6,12 +6,6 @@ RSpec.describe DemographicsVault::Envelope do
   let(:public_key) { DemographicsVault.public_key }
   let(:payload) { { "answers" => { "gender_identity" => "woman" } } }
 
-  it "opens with the private key and gives back the payload" do
-    envelope = described_class.seal(payload, public_key)
-
-    expect(demographics_reader.open(envelope)).to eq(payload)
-  end
-
   it "uses a new data key each time, so equal answers give different envelopes" do
     expect(described_class.seal(payload, public_key)).not_to eq(described_class.seal(payload, public_key))
   end

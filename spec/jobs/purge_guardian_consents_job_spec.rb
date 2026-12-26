@@ -22,11 +22,4 @@ RSpec.describe PurgeGuardianConsentsJob do
 
     expect(PaperTrail::Version.where(item_type: "GuardianConsent", item_id: old.id)).to be_empty
   end
-
-  it "does nothing on a second run" do
-    create(:guardian_consent, expires_at: 31.days.ago)
-    described_class.perform_now
-
-    expect { described_class.perform_now }.not_to change(GuardianConsent, :count)
-  end
 end

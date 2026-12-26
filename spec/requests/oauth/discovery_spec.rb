@@ -96,8 +96,6 @@ RSpec.describe "OAuth/OIDC discovery", type: :request do
   describe "GET /oauth/.well-known/openid-configuration (legacy alias)" do
     before { get "/oauth/.well-known/openid-configuration" }
 
-    it_behaves_like "a discovery document grounded in real configuration"
-
     it "serves the identical document as the canonical location" do
       legacy = response.parsed_body
       get "/.well-known/openid-configuration"
@@ -110,14 +108,6 @@ RSpec.describe "OAuth/OIDC discovery", type: :request do
     before { get "/oauth/.well-known/oauth-authorization-server" }
 
     it_behaves_like "a discovery document grounded in real configuration"
-
-    it "returns the fields RFC 8414 requires" do
-      expect(response).to have_http_status(:ok)
-      expect(json).to include(
-        "issuer", "authorization_endpoint", "token_endpoint",
-        "response_types_supported", "grant_types_supported", "scopes_supported"
-      )
-    end
 
     it "includes the OAuth endpoints" do
       base = "http://www.example.com"

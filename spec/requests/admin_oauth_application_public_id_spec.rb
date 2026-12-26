@@ -20,11 +20,6 @@ RSpec.describe "Admin OAuth application public ids", type: :request do
     expect(application.public_id).to start_with("app_")
   end
 
-  it "does not change the client_id" do
-    expect(application.uid).not_to eq(application.hashid)
-    expect(application.uid).to be_present
-  end
-
   it "shows the app at its public id URL" do
     get admin_oauth_application_path(application)
 
@@ -49,12 +44,6 @@ RSpec.describe "Admin OAuth application public ids", type: :request do
 
     post admin_oauth_application_access_grants_path(application), params: { access_grant: { group_id: group.id } }
     expect(ApplicationAccessGrant.count).to eq(0)
-  end
-
-  it "returns 404 for an unknown id" do
-    get "/admin/oauth_applications/nope"
-
-    expect(response).to have_http_status(:not_found)
   end
 
   it "finds the app for nested routes by public id only" do

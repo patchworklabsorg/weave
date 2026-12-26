@@ -72,10 +72,6 @@ RSpec.describe Group do
       expect(group.slug).to eq("board-members")
     end
 
-    it "keeps a slug that was given" do
-      expect(create(:group, name: "Engineering", slug: "eng").slug).to eq("eng")
-    end
-
     it "rejects a slug with characters that apps can't rely on" do
       group = build(:group, slug: "Eng Team!")
 

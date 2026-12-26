@@ -7,19 +7,8 @@ RSpec.describe MagicLinkMailer, type: :mailer do
     let(:user) { create(:user, :verified, first_name: "John", email: "john@example.com") }
     let(:mail) { described_class.login_link(user, "test-token") }
 
-    it "has correct subject" do
-      expect(mail.subject).to eq("Your login link")
-    end
-
-    it "sends to the user's email" do
-      expect(mail.to).to eq(["john@example.com"])
-    end
-
-    it "sends from the configured sender" do
-      expect(mail.from).to eq(["hi@weave.patchworklabs.org"])
-    end
-
-    it "greets the user by first name in the body" do
+    it "greets the user by first name, from the configured sender" do
+      expect(mail).to have_attributes(subject: "Your login link", to: ["john@example.com"], from: ["hi@weave.patchworklabs.org"])
       expect(mail.body.encoded).to match("Hi John")
     end
 

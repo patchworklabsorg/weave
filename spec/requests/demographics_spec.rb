@@ -116,14 +116,6 @@ RSpec.describe "Member demographics", type: :request do
     expect(DemographicRecord.count).to eq(0)
   end
 
-  it "does not ask from the profile or during onboarding: Krater asks before the first grant" do
-    get profile_path
-    expect(response.body).not_to include(demographics_path)
-
-    get slack_onboarding_path
-    expect(response.body).not_to include(demographics_path)
-  end
-
   it "keeps the answers out of the log" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
 

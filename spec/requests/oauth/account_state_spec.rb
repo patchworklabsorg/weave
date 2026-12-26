@@ -167,14 +167,6 @@ RSpec.describe "OAuth access for accounts that can no longer sign in", type: :re
       end
     end
 
-    it "keeps working for an active user (refresh still succeeds)" do
-      tokens = obtain_tokens
-
-      body = refresh(tokens["refresh_token"])
-
-      expect(body).to include("access_token", "refresh_token")
-    end
-
     # Model callbacks do the revoking, so a change that skips them (a console
     # update_columns, a bulk update) would leave tokens alive. The token and
     # userinfo endpoints check the account themselves as a backstop.

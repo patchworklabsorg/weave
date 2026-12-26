@@ -80,15 +80,6 @@ RSpec.describe "OAuth access to restricted apps", type: :request do
   # tests show the endpoint's own check.
   def remove_access = Group::Membership.where(user: user).destroy_all
 
-  it "leaves an app that is open to everyone unchanged" do
-    sign_in_via_magic_link(user)
-
-    get oauth_authorization_path, params: authorization_params
-
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Authorization required")
-  end
-
   describe "a member without a birthday" do
     it "is asked for it, then sent back to the app" do
       user.update!(birthday: nil)

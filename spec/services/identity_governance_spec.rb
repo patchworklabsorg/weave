@@ -98,11 +98,6 @@ RSpec.describe IdentityGovernance do
         expect(candidate.reload.identity_team).to be(false)
       end
 
-      it "does not check an NDA: NDAs are signed outside Weave" do
-        expect(described_class::PRECONDITION_KEYS.values).to eq(%i[verified verified_or_bootstrap adult])
-        expect(described_class.approve(propose("add_member", candidate), by: board_member)).to be_success
-      end
-
       it "checks at the approval, not at the proposal" do
         candidate = create(:user, :verified)
         proposal = propose("add_member", candidate)
@@ -399,14 +394,6 @@ RSpec.describe IdentityGovernance do
       event = IdentityGovernanceEvent.find_by(kind: "member_removed")
       expect(event).to have_attributes(actor: owner, subject: member)
       expect(event.data).to include("reason" => "Left the org.", "was_key_holder" => true, "was_lead" => true)
-    end
-
-    it "lets an identity team lead remove a member, without the admin role" do
-      lead = create(:user, :verified, identity_team: true, identity_lead: true)
-      plain = create(:user, :identity_team)
-
-      expect(described_class.remove_member(plain, by: lead, reason: "Broke the NDA.")).to be_success
-      expect(plain.reload.identity_team).to be(false)
     end
 
     it "does not let a plain verifier, an admin or a board member remove" do

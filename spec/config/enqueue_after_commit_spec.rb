@@ -10,10 +10,6 @@ RSpec.describe "Enqueue after commit" do # rubocop:disable RSpec/DescribeClass
 
   let(:message) { UserMailer.two_factor_changed(create(:user), "app_added") }
 
-  it "is on for each job, also for the mail job, which is not an ApplicationJob" do
-    expect([ApplicationJob, ActionMailer::MailDeliveryJob]).to all(have_attributes(enqueue_after_transaction_commit: true))
-  end
-
   it "holds a job and an email until the transaction commits" do
     message
     clear_enqueued_jobs

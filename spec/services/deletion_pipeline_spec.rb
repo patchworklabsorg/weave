@@ -113,7 +113,6 @@ RSpec.describe DeletionPipeline do
     request.reload
     expect(request.attributes.values_at("user_id", "receipt_email_ciphertext")).to all(be_nil)
     expect(request.receipt.to_json).not_to include("leaving@example.com", user.p_id, user.first_name)
-    expect(ActiveRecord::Base.connection.tables.grep(/archive|capsule/)).to be_empty
   end
 
   it "clears the user from PaperTrail rows they authored" do

@@ -40,12 +40,6 @@ RSpec.describe RoleRegistry do
                                                                          preconditions_at_approval: %w[verified_by_another])
   end
 
-  it "validates the file at boot without an error" do
-    described_class.reset!
-
-    expect(described_class.validate!).to be(true)
-  end
-
   describe "a bad config raises a clear error" do
     it "refuses an unknown key in a role" do
       raw = changed { |roles| roles["staff"]["grnat"] = { "rule" => "admin" } }

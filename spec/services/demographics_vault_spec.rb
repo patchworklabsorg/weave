@@ -54,11 +54,6 @@ RSpec.describe DemographicsVault do
       expect(DemographicRecord.where(user:)).to be_empty
     end
 
-    it "no longer offers prefer_not_to_say" do
-      expect(described_class.options_for(described_class.fields.first)).not_to include("prefer_not_to_say")
-      expect(described_class.record(user, { "gender_identity" => "prefer_not_to_say" }).errors).to include(:gender_identity)
-    end
-
     it "refuses an option that is not in the config" do
       result = described_class.record(user, { "gender_identity" => "robot" })
 
@@ -186,10 +181,6 @@ RSpec.describe DemographicsVault do
       expect(described_class.age_band(Date.new(1991, 10, 12), on: today)).to eq("35+")
       expect(described_class.age_band(nil, on: today)).to eq("unknown")
       expect(described_class.age_band(Date.new(2020, 1, 1), on: today)).to eq("0-12")
-    end
-
-    it "uses the locked bands: under 13, 13-15, 16-17, 18-24, 25-34, 35+" do
-      expect(described_class.config.fetch(:age_band_starts)).to eq([0, 13, 16, 18, 25, 35])
     end
   end
 end

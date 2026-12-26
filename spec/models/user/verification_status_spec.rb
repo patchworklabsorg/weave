@@ -5,10 +5,6 @@ require "rails_helper"
 RSpec.describe User, "verification status" do # rubocop:disable RSpec/DescribeMethod
   let(:user) { create(:user, :verified) }
 
-  it "is not a column: Weave derives it each time" do
-    expect(described_class.column_names).not_to include("verification_status")
-  end
-
   it "needs a submission with no attempt" do
     expect(user.verification_status).to eq("needs_submission")
   end

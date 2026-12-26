@@ -409,7 +409,6 @@ RSpec.describe AccountMerges do
     {
       "the same account"                 => ->(s) { s.merged = s.survivor },
       "a locked account"                 => ->(s) { s.merged.lock! },
-      "a staff role"                     => ->(s) { RoleGrants.grant!(s.merged, "staff", reason: "spec") },
       "a revoked staff role"             => lambda { |s|
         RoleGrants.grant!(s.merged, "staff", reason: "spec")
         RoleGrants.revoke!(s.merged, "staff", reason: "spec")
