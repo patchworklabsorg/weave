@@ -119,11 +119,7 @@ class UsersController < ApplicationController
 
       # The email changes only through EmailAddressesController (a step-up) and
       # EmailChangeRequest (both addresses agree).
-      sanitized = sanitized_user_params.except(:cropped_image_data, :email)
-      if sanitized[:billing_same_as_shipping] == "1" && sanitized[:billing_address_attributes].blank?
-        sanitized[:billing_address_attributes] = sanitized[:shipping_address_attributes].dup
-        sanitized[:billing_address_attributes].delete(:id) if sanitized[:billing_address_attributes][:id]
-      end
+      sanitized = profile_address_params(sanitized_user_params.except(:cropped_image_data, :email))
 
       if @user.update(sanitized)
         redirect_to root_path, notice: "Account successfully updated!"
@@ -179,6 +175,31 @@ class UsersController < ApplicationController
     end
 
     sanitized
+  end
+
+  # The form always posts both addresses and the "same as shipping" flag, which
+  # is not an attribute of the user.
+  def profile_address_params(attributes)
+    same_as_shipping = attributes.delete(:billing_same_as_shipping) == "1"
+
+    # Addresses are optional, so an empty form for one that was never saved is not an error.
+    %i[shipping billing].each do |kind|
+      key = :"#{kind}_address_attributes"
+      attributes.delete(key) if @user.public_send(:"#{kind}_address").nil? && blank_address?(attributes[key])
+    end
+
+    if same_as_shipping && attributes[:shipping_address_attributes].present? && attributes[:billing_address_attributes].blank?
+      # With the id, Rails updates the saved billing address. Without it, Rails
+      # deletes that address before it checks the new one.
+      attributes[:billing_address_attributes] = attributes[:shipping_address_attributes].except(:id).merge(id: @user.billing_address&.id)
+    end
+
+    attributes
+  end
+
+  # Checkboxes always post a value, so they do not count.
+  def blank_address?(address)
+    address.blank? || address.except(:id, :residential, :supports_weekend_deliveries).values.all?(&:blank?)
   end
 
   # Asked only at signup, so update does not permit these.

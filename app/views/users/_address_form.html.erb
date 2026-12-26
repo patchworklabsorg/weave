@@ -39,7 +39,7 @@
   </div>
   <div class="field-group">
     <%= form.label :country, "Country", class: "field-label" %>
-    <%= form.text_field :country, placeholder: "e.g., US, GB, CA", class: "field" %>
+    <%= form.text_field :country, value: form.object[:country], placeholder: "e.g., US, GB, CA", class: "field" %>
   </div>
 
   <%# Only the shipping address carries delivery details. %>
