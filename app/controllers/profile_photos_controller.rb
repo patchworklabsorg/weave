@@ -5,25 +5,12 @@ class ProfilePhotosController < ApplicationController
   before_action :set_user
 
   def show
-    # Redirect to avatar or initials based on whether user has uploaded photo
-    if @user.cropped_image_data.present?
-      redirect_to user_avatar_path(@user.p_id, :medium)
-    else
-      redirect_to user_initials_path(@user.p_id)
-    end
+    redirect_to user_initials_path(@user.p_id)
   end
 
   def avatar
-    variant = params[:variant] || "medium"
-
-    if @user.cropped_image_data.blank?
-      redirect_to user_initials_path(@user.p_id, variant)
-      return
-    end
-
     # TODO: Implement ActiveStorage variant generation
-    # For now, redirect to initials
-    redirect_to user_initials_path(@user.p_id, variant)
+    redirect_to user_initials_path(@user.p_id, params[:variant])
   end
 
   def avatar_square
