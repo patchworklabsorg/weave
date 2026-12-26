@@ -84,9 +84,6 @@ Rails.application.configure do
   # the I18n.default_locale when a translation cannot be found).
   config.i18n.fallbacks = true
 
-  # Prepend all log lines with the following tags.
-  config.log_tags = [:request_id]
-
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false
 

@@ -4,7 +4,6 @@
 en:
   demographics:
     data_page_link: "What we do with your data"
-    nav_title: "Demographics for funder reports"
     form:
       title: "Demographics for funder reports"
       intro: "The funders who pay for Patchwork Labs programs ask how many members are in each age band and gender."

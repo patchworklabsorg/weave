@@ -38,7 +38,6 @@ test:
     database: patchwork-idp_test<%= worktree %>
   queue:
     <<: *primary_test
-    host: localhost
     database: patchwork-idp_test<%= worktree %>_queue
     url: <%= local_queue_url %>
     migrations_paths: db/queue_migrate
@@ -54,17 +53,4 @@ production:
   queue:
     <<: *primary_production
     database: <%= ENV.fetch('POSTGRES_DB') { 'idp_production' } %>_queue
-    migrations_paths: db/queue_migrate
-
-staging:
-  primary: &primary_staging
-    <<: *default
-    host: <%= ENV.fetch('DB_HOST') { 'idp-db' } %>
-    port: <%= ENV.fetch('DB_PORT') { 5432 } %>
-    database: <%= ENV.fetch('POSTGRES_DB') { 'idp_staging' } %>
-    username: <%= ENV.fetch('POSTGRES_USER') { 'idp' } %>
-    password: <%= ENV['POSTGRES_PASSWORD'] %>
-  queue:
-    <<: *primary_staging
-    database: <%= ENV.fetch('POSTGRES_DB') { 'idp_staging' } %>_queue
     migrations_paths: db/queue_migrate

@@ -55,7 +55,6 @@ gem "net-ldap", "~> 0.20" # Active Directory password checks and changes (LDAPS)
 ###############################################################################
 gem "redis"
 gem "solid_queue"                        # Database-backed Active Job adapter
-gem "solid_cable"                        # Database-backed Action Cable
 gem "mission_control-jobs"               # Job monitoring
 
 ###############################################################################
