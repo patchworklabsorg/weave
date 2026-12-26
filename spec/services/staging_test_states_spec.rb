@@ -60,6 +60,7 @@ RSpec.describe StagingTestStates do
 
     described_class.set!(member, area: "residency", state: "none", by: owner)
     expect(member.us_residency_status).to eq("needs_check")
+    expect(ResidencyCheck.count).to eq(0)
   end
 
   it "sets guardian consent for a member under 18, even for the owner's peers" do

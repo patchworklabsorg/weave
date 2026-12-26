@@ -137,7 +137,8 @@ module StagingTestStates
   end
 
   def clear_residency!(user)
-    checks = user.residency_checks
+    # Not user.residency_checks: delete_all on it only clears user_id.
+    checks = ResidencyCheck.where(user:)
     SealedResidencyDocument.where(residency_check: checks).delete_all
     checks.find_each { |check| check.document.purge }
     checks.delete_all
