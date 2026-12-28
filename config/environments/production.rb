@@ -59,7 +59,7 @@ Rails.application.configure do
   # which must be verified with the mail provider; see lib/weave.rb.
   config.action_mailer.default_options = {
     from: Weave.mail_from,
-    reply_to: Weave.mail_address
+    reply_to: Weave.contact_address
   }
 
   # Refuse signups whose email domain can't receive mail (example.com, *.test).

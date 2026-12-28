@@ -3,7 +3,7 @@
 class ApplicationMailer < ActionMailer::Base
   has_history
   utm_params
-  default from: -> { Weave.mail_from }, reply_to: -> { Weave.mail_address }
+  default from: -> { Weave.mail_from }, reply_to: -> { Weave.contact_address }
   layout "mailer"
 
   def env_subject(base_subject)

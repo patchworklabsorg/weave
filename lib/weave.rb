@@ -128,12 +128,20 @@ module Weave
       value.empty? ? PRODUCTION_HOST : value
     end
 
+    # Sender address. Mail goes out from here, on the verified sending domain.
     def mail_address(env = ENV)
       "hi@#{mail_domain(env)}"
     end
 
     def mail_from(env = ENV)
       "Weave <#{mail_address(env)}>"
+    end
+
+    # Address people write to: Reply-To on Weave mail and the contact address
+    # on pages and notices. It is a checked team inbox on the root domain.
+    # The sender address is on the sending subdomain and is not a team inbox.
+    def contact_address
+      "team@patchworklabs.org"
     end
 
   end
