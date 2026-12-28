@@ -9,10 +9,21 @@
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f7f5fb; padding: 32px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; width: 100%; background-color: #fefdff; border: 1px solid #e3ddf2; border-radius: 12px;">
+          <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; width: 100%; background-color: #fefdff; border: 2px dashed #b9b3cf; border-radius: 12px;">
             <tr>
-              <td style="padding: 28px 32px 20px 32px; border-bottom: 1px solid #ebe3f9;">
-                <span style="font-family: 'Geist', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; color: #6c3ec1; letter-spacing: 0.01em;">
+              <td style="padding: 28px 32px 20px 32px; border-bottom: 2px dashed #d4cee6;">
+                <%# Six patches in the logo colors. They are table cells, not an
+                    image, so they show when a mail app blocks pictures. %>
+                <table role="presentation" align="left" cellpadding="0" cellspacing="0" border="0" style="margin-right: 12px;">
+                  <% [ %w[#9345DB #5B1BA6 #48128A], %w[#6A28CC #2F74E0 #0BAA9A] ].each do |row| %>
+                    <tr>
+                      <% row.each do |color| %>
+                        <td width="12" height="12" bgcolor="<%= color %>" style="width: 12px; height: 12px; background-color: <%= color %>; font-size: 1px; line-height: 1px;">&nbsp;</td>
+                      <% end %>
+                    </tr>
+                  <% end %>
+                </table>
+                <span style="font-family: 'Geist', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; line-height: 24px; font-weight: 700; color: #6c3ec1; letter-spacing: 0.01em;">
                   Patchwork Labs
                 </span>
               </td>
@@ -23,7 +34,7 @@
               </td>
             </tr>
             <tr>
-              <td style="padding: 20px 32px 28px 32px; border-top: 1px solid #ebe3f9;">
+              <td style="padding: 20px 32px 28px 32px; border-top: 2px dashed #d4cee6;">
                 <p style="margin: 0; color: #8a83a8; font-size: 12px; font-style: italic; line-height: 1.5;">
                   Please note: This email is sent from an automated system. We do not actively monitor replies to this address.
                   If you need assistance, please visit our support resources.
