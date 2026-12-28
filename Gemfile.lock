@@ -133,7 +133,7 @@ GEM
     blind_index (2.8.1)
       activesupport (>= 7.2)
       argon2-kdf (>= 1)
-    bootsnap (1.27.0)
+    bootsnap (1.27.1)
       msgpack (~> 1.5)
     brakeman (8.1.1)
       racc
