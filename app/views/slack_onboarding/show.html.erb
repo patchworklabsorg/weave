@@ -65,7 +65,7 @@
                     required: true, max: Date.current, autocomplete: "bday",
                     aria: { describedby: "birthday_hint", invalid: (true if @form_errors&.key?(:birthday)) },
                     class: "field" %>
-              <p id="birthday_hint" class="field-hint"><%= t("birthday.once", email: Weave.mail_address) %></p>
+              <p id="birthday_hint" class="field-hint"><%= t("birthday.once", email: Weave.contact_address) %></p>
               <% if @form_errors&.key?(:birthday) %>
                 <p class="field-error"><%= @form_errors[:birthday] %></p>
               <% end %>
@@ -74,7 +74,7 @@
           <% end %>
 
         <% when :under_minimum_age %>
-          <p class="text-sm text-ink"><%= t("birthday.under_minimum_age", email: Weave.mail_address) %></p>
+          <p class="text-sm text-ink"><%= t("birthday.under_minimum_age", email: Weave.contact_address) %></p>
 
         <% when :request_invite %>
           <p class="text-sm text-ink">

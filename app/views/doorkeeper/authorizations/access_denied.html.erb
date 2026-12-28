@@ -18,7 +18,7 @@
 
       <% if @decision&.reason == :under_minimum_age %>
         <p class="text-sm text-ink-soft text-center">
-          <%= t("birthday.under_minimum_age", email: Weave.mail_address) %>
+          <%= t("birthday.under_minimum_age", email: Weave.contact_address) %>
         </p>
       <% elsif @decision&.reason == :guardian_consent %>
         <p class="text-sm text-ink-soft text-center">

@@ -165,11 +165,12 @@ RSpec.describe Weave do
     end
   end
 
-  describe ".mail_domain, .mail_address and .mail_from" do
+  describe ".mail_domain, .mail_address, .mail_from and .contact_address" do
     it "default to the production host" do
       expect(described_class.mail_domain({})).to eq("weave.patchworklabs.org")
       expect(described_class.mail_address({})).to eq("hi@weave.patchworklabs.org")
       expect(described_class.mail_from({})).to eq("Weave <hi@weave.patchworklabs.org>")
+      expect(described_class.contact_address).to eq("team@patchworklabs.org")
     end
 
     it "follow MAIL_DOMAIN" do

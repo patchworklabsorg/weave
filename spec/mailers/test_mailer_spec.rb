@@ -16,6 +16,7 @@ RSpec.describe TestMailer, type: :mailer do
     # the diagnostic lie. This guards both rendered formats.
     it "reports the real sender and reply-to in the body" do
       expect(mail.body.encoded).to include("hi@weave.patchworklabs.org")
+      expect(mail.body.encoded).to include("team@patchworklabs.org")
       expect(mail.body.encoded).not_to include("idp@patchworklabs.org")
       expect(mail.body.encoded).not_to include("no-reply@patchworklabs.org")
     end
