@@ -4,7 +4,6 @@
 #
 # Routes for application:
 #                                        Prefix Verb        URI Pattern                                                                                       Controller#Action
-#                    native_oauth_authorization GET         /oauth/authorize/native(.:format)                                                                 oauth/authorizations#show
 #                           oauth_authorization GET         /oauth/authorize(.:format)                                                                        oauth/authorizations#new
 #                                               DELETE      /oauth/authorize(.:format)                                                                        oauth/authorizations#destroy
 #                                               POST        /oauth/authorize(.:format)                                                                        oauth/authorizations#create
@@ -14,6 +13,7 @@
 #                 oauth_authorized_applications GET         /oauth/authorized_applications(.:format)                                                          doorkeeper/authorized_applications#index
 #                  oauth_authorized_application DELETE      /oauth/authorized_applications/:id(.:format)                                                      doorkeeper/authorized_applications#destroy
 #                              oauth_token_info GET         /oauth/token/info(.:format)                                                                       doorkeeper/token_info#show
+#                                               GET         /.well-known/oauth-authorization-server(.:format)                                                 doorkeeper/metadata#show
 #                                     webfinger GET         /.well-known/webfinger(.:format)                                                                  oauth/webfinger#show
 #                          oauth_discovery_keys GET         /oauth/discovery/keys(.:format)                                                                   doorkeeper/openid_connect/discovery#keys
 #                      oauth_discovery_provider GET         /.well-known/openid-configuration(.:format)                                                       doorkeeper/openid_connect/discovery#provider
